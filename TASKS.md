@@ -4,23 +4,24 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 
 ## Phase 1 — Environment & Data Audit
 - [x] Repo scaffold: `.gitignore`, `.env.example`, `TASKS.md`, `configs/*.yaml`, `pixi.toml`, `pyproject.toml`, `Dockerfile` (pipeline stage)
-- [~] Environment: pixi env (conda-forge) installs on win-64, but **Windows Smart App Control blocks the unsigned conda DLLs** → native pixi Python cannot run. Docker `pipeline` image built from the same `pixi.lock` is the working path.
+- [x] Environment: Docker-only (decision 2026-12-04; Smart App Control stays enabled). `pipeline` image built from `pixi.lock`.
 - [x] GDAL ≥ 3.7 smoke test + open a raster inside the geodatabase (`scripts/smoke_test_gdal.py`): GDAL 3.12.3, passed in Docker
 - [x] Scripted download of Dataset 1, Dataset 2, and reference files with HTTP/size/SHA-256/readability checks (`scripts/download_data.py`): all 6 OK
 - [x] Pin verified SHA-256 + byte sizes into `configs/data_sources.yaml`
 - [x] Full package layer inventory (2 gdbs + nested ZIPs) → `reports/gdb_inventory.{csv,json,md}`: 87 layers, 0 failed, 1 unreadable (CDF polygon; shapefile copy readable)
 - [x] Appendix A column/class inspection → `reports/appendix_a_inspection.{json,md}`
-- [ ] Layer audit: every layer → `feature` / `baseline_only` / `excluded` (+ reason), thin-coverage rule per layer
-- [ ] **DECISION NEEDED:** grid extent / valid-cell mask (brief bbox vs raster extent vs investigation polygon), see `reports/phase1_summary.md`
-- [ ] 2 km `EPSG:3577` grid + valid-cell mask + metadata; lat/lon ↔ cell round-trip
-- [ ] Strict IOCG classes committed in `configs/deposit_classes.yaml` (with Appendix C refs)
-- [ ] Labels with counts after every filter step (study area → class → snap → de-dup)
+- [x] Layer audit (`scripts/layer_audit.py`): 86 layers → 31 feature / 10 baseline_only / 45 excluded; S/D/P/T decoded; thin + missing rules per layer; rule-6 scan clean; S4 ≡ T1a (pixel-identical) recorded
+- [x] Decision: grid extent = GA raster footprint; sea cells kept + documented (no data-derived coastline, `reports/sea_boundary_probe.md`)
+- [x] 2 km `EPSG:3577` grid + valid-cell mask + metadata (`scripts/build_grid.py`): 434×479, 191,718 valid cells; lat/lon ↔ cell round-trip tested
+- [x] Strict IOCG classes committed in `configs/deposit_classes.yaml` (DG 801) + sensitivity set (4 named deposits) + IOA exclusion
+- [x] Labels with counts after every filter step (`scripts/build_labels.py`): 28 strict deposits → 25 positive cells; sensitivity +4 cells
 - [x] Tests: download verification helpers + locked places config (7 passing)
-- [ ] Tests: grid/CRS, label counts
+- [x] Tests: grid/CRS, labels, layer audit/leakage (36 passing in total)
 
 ## Phase 2 — Features & Baseline (MUST)
-- [ ] `configs/features.yaml` populated for all 4 components (source / energy / pathway / deposition)
-- [ ] Per-cell feature table (Parquet), correct resampling per layer type, NoData preserved
+- [x] `configs/features.yaml` populated for all 4 components (31 features: source 7, energy 8, pathway 5, deposition 11)
+- [ ] Per-cell feature table (Parquet), correct resampling per layer type, NoData preserved (D3/P3 zero = missing)
+- [ ] **DECISION NEEDED:** S4/T1a duplicate handling (proposal in `configs/features.yaml`)
 - [ ] Label-free baseline: component scores in [ε,1], weighted geometric mean → 0–100; a-priori weights
 - [ ] Leakage guard tests (no deposit-derived or GA-potential columns)
 

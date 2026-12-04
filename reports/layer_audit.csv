@@ -1,0 +1,87 @@
+container,name,kind,decision,reason,component
+IOCG_Input_Data.gdb,D3_norm_int,raster,feature,component=energy; mafic intrusive heat sources mid-deep crust (Vp > 7.1 km/s),energy
+IOCG_Input_Data.gdb,P3_norm_int,raster,feature,component=pathway; lithosphere-scale weak zones (horizontal Vsv gradient),pathway
+IOCG_Input_Data.gdb,D1a_norm_int,raster,feature,"component=energy; large-volume high-T crustal melts, sub-class a",energy
+IOCG_Input_Data.gdb,D1b_norm_int,raster,feature,"component=energy; criterion D1, sub-class b",energy
+IOCG_Input_Data.gdb,D1c_norm_int,raster,feature,"component=energy; criterion D1, sub-class c",energy
+IOCG_Input_Data.gdb,D2a_norm_int,raster,feature,"component=energy; mafic-ultramafic magmatism, sub-class a",energy
+IOCG_Input_Data.gdb,D2b_norm_int,raster,feature,"component=energy; criterion D2, sub-class b",energy
+IOCG_Input_Data.gdb,D2c_norm_int,raster,feature,"component=energy; criterion D2, sub-class c",energy
+IOCG_Input_Data.gdb,D2d_norm_int,raster,feature,"component=energy; criterion D2, sub-class d",energy
+IOCG_Input_Data.gdb,P1_norm_int,raster,feature,component=pathway; faults/shears (permeable structures),pathway
+IOCG_Input_Data.gdb,P2a_norm_int,raster,feature,"component=pathway; crustal-scale weak zones, sub-class a",pathway
+IOCG_Input_Data.gdb,P2b_norm_int,raster,feature,"component=pathway; criterion P2, sub-class b",pathway
+IOCG_Input_Data.gdb,S1b_norm_int,raster,feature,component=source; sulfate- and evaporite-bearing units (non-magmatic brine source),source
+IOCG_Input_Data.gdb,S2_norm_int,raster,feature,component=source; granites (magmatic-hydrothermal brine source),source
+IOCG_Input_Data.gdb,S3a_norm_int,raster,feature,"component=source; mafic/ultramafic units (magmatic Cu-Au source), sub-class a",source
+IOCG_Input_Data.gdb,S3b_norm_int,raster,feature,"component=source; criterion S3, sub-class b",source
+IOCG_Input_Data.gdb,S4_norm_int,raster,feature,component=source; hematite/ironstone/BIF/magnetic sediments (pre-IOCG Fe-rich basin),source
+IOCG_Input_Data.gdb,S5_norm_int,raster,feature,component=source; sodic-altered units,source
+IOCG_Input_Data.gdb,T1a_norm_int,raster,feature,component=deposition; Fe-rich lithologies (chemical trap),deposition
+IOCG_Input_Data.gdb,T1b1_norm_int,raster,feature,component=deposition; inversion proxy class b1,deposition
+IOCG_Input_Data.gdb,T1b2_norm_int,raster,feature,component=deposition; inversion proxy class b2,deposition
+IOCG_Input_Data.gdb,T1b3_norm_int,raster,feature,component=deposition; inversion proxy class b3,deposition
+IOCG_Input_Data.gdb,T1b4_norm_int,raster,feature,component=deposition; inversion proxy class b4,deposition
+IOCG_Input_Data.gdb,T1c1_norm_int,raster,feature,component=deposition; inversion proxy class c1,deposition
+IOCG_Input_Data.gdb,T1c2_norm_int,raster,feature,component=deposition; inversion proxy class c2,deposition
+IOCG_Input_Data.gdb,T1c3_norm_int,raster,feature,component=deposition; inversion proxy class c3,deposition
+IOCG_Input_Data.gdb,T1c4_norm_int,raster,feature,component=deposition; inversion proxy class c4,deposition
+IOCG_Input_Data.gdb,T3_norm_int,raster,feature,component=deposition; potassic-altered units (physico-chemical gradient),deposition
+IOCG_Input_Data.gdb,Blank_raster,raster,excluded,"constant value 1 everywhere (template raster, no information)",
+IOCG_Input_Data.gdb,T2_norm_int,raster,feature,component=deposition; redox gradient derived from T1b and T1c,deposition
+IOCG_Input_Data.gdb,S6_norm_int,raster,feature,"component=source; mantle conductors 100 km to Moho, projected vertically",source
+IOCG_Input_Data.gdb,P4_norm_int,raster,feature,component=pathway; crustal conductors above Moho to 15 km,pathway
+IOCG_Prospectivity.gdb,TISA_Investigation_Area,vector,excluded,unreadable (Esri CDF compression); readable shapefile copy exists in IOCG_Prospectivity.zip,
+IOCG_Prospectivity.gdb,IOCG_Final,raster,baseline_only,"GA potential map (comprehensive, final)",
+IOCG_Prospectivity.gdb,IOCG_Final_S_norm,raster,baseline_only,"GA potential map (comprehensive, source)",
+IOCG_Prospectivity.gdb,IOCG_Final_D_norm,raster,baseline_only,"GA potential map (comprehensive, energy)",
+IOCG_Prospectivity.gdb,IOCG_Final_P_norm,raster,baseline_only,"GA potential map (comprehensive, pathway)",
+IOCG_Prospectivity.gdb,IOCG_Final_T_norm,raster,baseline_only,"GA potential map (comprehensive, deposition)",
+IOCG_Prospectivity.gdb,IOCG_C,raster,baseline_only,"GA potential map (coverage, final)",
+IOCG_Prospectivity.gdb,IOCG_C_S_norm,raster,baseline_only,"GA potential map (coverage, source)",
+IOCG_Prospectivity.gdb,IOCG_C_D_norm,raster,baseline_only,"GA potential map (coverage, energy)",
+IOCG_Prospectivity.gdb,IOCG_C_P_norm,raster,baseline_only,"GA potential map (coverage, pathway)",
+IOCG_Prospectivity.gdb,IOCG_C_T_norm,raster,baseline_only,"GA potential map (coverage, deposition)",
+IOCG_Input_Data.zip,Blank_raster,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D1a_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D1b_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D1c_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D2a_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D2b_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D2c_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D2d_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,D3_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,P1_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,P2a_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,P2b_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,P3_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,P4_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S1b_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S2_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S3a_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S3b_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S4_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S5_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,S6_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1a_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1b1_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1b2_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1b3_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1b4_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1c1_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1c2_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1c3_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T1c4_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T2_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Input_Data.zip,T3_norm_int,raster,excluded,"GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical",
+IOCG_Prospectivity.zip,IOCG_C,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_C_D_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_C_P_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_C_S_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_C_T_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_Final,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_Final_D_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_Final_P_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_Final_S_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,IOCG_Final_T_norm,raster,excluded,GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature),
+IOCG_Prospectivity.zip,TISA_Investigation_Area,vector,excluded,"data-acquisition focus-area boundary (Minerals FutureX), not geology; smaller than raster extent; context only",

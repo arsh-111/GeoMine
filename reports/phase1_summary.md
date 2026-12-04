@@ -20,8 +20,8 @@ See `download_manifest.md`. Dataset 1 ZIP is 102,321,657 bytes (1,005 members). 
 - **1 layer is unreadable:** `IOCG_Prospectivity.gdb/TISA_Investigation_Area` uses Esri Compressed Data Format, which GDAL's OpenFileGDB driver doesn't support. A readable copy of the layer exists in the nested ZIP (shapefile, 1 polygon, EPSG:4283).
 - The inventory found **no deposit or occurrence vector layers** in the package.
 - Input rasters: names `S*`, `T*`, `P*`, `D*` with suffix `_norm_int` (values 0–1000). Most are binary (about 2 unique values). `S6`, `P4` and `D3` are multi-valued, and `P3` has about 232 values. `Blank_raster` is all 1s.
-- GA potential maps: `IOCG_Final*` and `IOCG_C*`, each with `_S/_T/_P/_D_norm` components. These are **baseline-only under Rule 1**. Their component letters suggest S = source, T = energy (thermal?), P = pathway, D = deposition. **Not yet confirmed**; check against `IOCG Assessment Criteria Table.xlsx` (sheet `TISA IOCG ASSESSMENT`, 37 rows, weight columns IMPORTANCE / APPLICABILITY / CONFIDENCE / FINAL).
-- Observation to verify in the audit: the means of `IOCG_C_S_norm` and `S6_norm_int`/1000 are equal (0.449345), and so are those of `IOCG_C_D_norm` and `D3_norm_int`/1000 (0.420341). The consistently-mapped components may be single input layers.
+- GA potential maps: `IOCG_Final*` and `IOCG_C*`, each with `_S/_D/_P/_T_norm` components. These are **baseline-only under Rule 1**. **Corrected 2026-12-04:** the earlier guess here (D = deposition, T = thermal) was wrong. GA's assessment-criteria table gives S = sources -> source, **D = energy drivers -> energy**, P = pathways -> pathway, **T = depositional gradients (traps) -> deposition**. `IOCG_Final` = Comprehensive model; `IOCG_C` = Coverage (consistently-mapped) model (see `layer_audit.md`).
+- **Verified 2026-12-04 (pixel-wise, `layer_audit.md`):** the means of `IOCG_C_S_norm` and `S6_norm_int`/1000 are equal (0.449345), and so are those of `IOCG_C_D_norm` and `D3_norm_int`/1000 (0.420341). The full-resolution comparison shows these layers are identical pixel for pixel.
 
 ### Quirks to handle in Phase 2
 1. The geodatabase input rasters have **no NoData value set** (valid fraction ≈ 1.0 everywhere). Their GeoTIFF copies declare NoData = 2147483647. The difference has not been examined yet.
@@ -37,7 +37,14 @@ See `download_manifest.md`. Dataset 1 ZIP is 102,321,657 bytes (1,005 members). 
 - Candidate strict filter (**not yet committed**): `Principal deposit group == "Iron oxide copper-gold"`. It gives 43 deposits nationally with coordinates and **29 in the brief's bbox**. Of those 29, **16** are inside the `TISA_Investigation_Area` polygon and **28** are inside the raster extent (Osborne, lat −22.09, is outside).
 - Records that mention IOCG only in secondary type columns, found in a study-area search: Lady Ella, Nobles Nob and Northern Star (principal type supergene/oxide; `Deposit type 1` is IOCG), and Mount Colin (principal type `Skarn copper`). These are candidates for a "broad" sensitivity variant only.
 
-## Open decisions (need approval before Phase 1 labels/grid)
+## Open decisions at end of Phase 1 audit (all resolved 2026-12-04, see "Decisions taken")
 1. **Grid extent and valid-cell mask:** brief bbox vs GA raster extent vs investigation polygon. The choice changes the positive count (29 / 28 / 16).
 2. **Strict IOCG rule:** principal group only, or also count deposits whose primary IOCG type sits under a supergene overprint.
 3. **Native Windows environment:** keep Docker-only execution, or turn Smart App Control off (it can't be turned back on without reinstalling Windows).
+
+## Decisions taken (2026-12-04)
+
+1. Grid extent = GA raster footprint. Grid: 434 x 479 cells of 2 km in EPSG:3577; 191,718 valid cells. This is fewer than CLAUDE.md's "~330,000", which assumed the brief's bbox.
+2. Strict labels = principal group `Iron oxide copper-gold`: 28 deposits in 25 unique cells. Sensitivity set: +4 deposits / +4 cells (`label_counts.md`). Osborne is dropped at the footprint step.
+3. Docker-only execution; Smart App Control stays enabled.
+4. Sea cells: no reliable data-derived boundary was found (`sea_boundary_probe.md`), so sea cells are kept and documented as a limitation.

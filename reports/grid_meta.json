@@ -1,0 +1,33 @@
+{
+  "crs": "EPSG:3577",
+  "source_crs": "EPSG:4283",
+  "cell": 2000.0,
+  "x_min": 80000.0,
+  "y_max": -1502000.0,
+  "nrows": 434,
+  "ncols": 479,
+  "lon_min": 132.794677734,
+  "lon_max": 141.514677734,
+  "lat_min": -21.69048584,
+  "lat_max": -14.18548584,
+  "x_max": 1038000.0,
+  "y_min": -2370000.0,
+  "cell_id_format": "c_{row}_{col}",
+  "row_order": "north_to_south",
+  "col_order": "west_to_east",
+  "valid_rule": "cell centre (EPSG:4283) inside GA raster footprint",
+  "n_cells_rectangle": 207886,
+  "n_valid_cells": 191718,
+  "footprint_check": {
+    "status": "passed",
+    "raster_bounds": {
+      "lon_min": 132.794677734,
+      "lon_max": 141.51467773414055,
+      "lat_min": -21.69048584,
+      "lat_max": -14.185485839879062
+    },
+    "max_abs_diff_deg": 1.4054535313334782e-10
+  },
+  "sea_mask": null,
+  "sea_mask_note": "Gulf of Carpentaria cells are NOT masked: no reliable data-derived coastline in the primary files (reports/sea_boundary_probe.md)."
+}
