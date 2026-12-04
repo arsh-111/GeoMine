@@ -5,7 +5,6 @@ import { ApiError, type Explanation, type LayerInfo, type Target } from "../api/
 import explain from "../test/fixtures/explain_cloncurry.json";
 import layersJson from "../test/fixtures/layers.json";
 import targetsJson from "../test/fixtures/targets.json";
-import { AskPanel } from "./AskPanel";
 import { ExplainPanel } from "./ExplainPanel";
 import { Footer } from "./Footer";
 import { LayerControls } from "./LayerControls";
@@ -102,11 +101,6 @@ describe("Legend, controls, ask, footer", () => {
     expect(onOverlay).toHaveBeenCalledWith("confidence", true);
   });
 
-  it("ask panel is a disabled placeholder that shows the provider", () => {
-    render(<AskPanel provider="deterministic" />);
-    expect(screen.getByLabelText("Question")).toBeDisabled();
-    expect(screen.getByText("deterministic")).toBeInTheDocument();
-  });
 
   it("footer carries the exact attribution", () => {
     render(<Footer />);

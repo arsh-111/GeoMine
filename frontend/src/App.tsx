@@ -67,13 +67,14 @@ export default function App() {
       .catch((error) => dispatch({ type: "failure", requestId, error }));
   }, []);
 
-  const selectTarget = useCallback(
-    (t: Target) => {
-      setFlyTo({ lat: t.lat, lon: t.lon, key: Date.now() });
-      explain(t.lat, t.lon);
+  const focus = useCallback(
+    (lat: number, lon: number) => {
+      setFlyTo({ lat, lon, key: Date.now() });
+      explain(lat, lon);
     },
     [explain],
   );
+  const selectTarget = useCallback((t: Target) => focus(t.lat, t.lon), [focus]);
 
   const selected = selection.status === "idle" ? null : { lat: selection.lat, lon: selection.lon };
   const byName = new Map(layers.map((l) => [l.name, l]));
@@ -132,7 +133,11 @@ export default function App() {
       </main>
       <aside className="panel">
         <ExplainPanel state={selection} />
-        <AskPanel provider={health?.llm_provider} />
+        <AskPanel
+          provider={health?.llm_provider}
+          selected={selection.status === "ready" ? { lat: selection.data.lat, lon: selection.data.lon } : null}
+          onCite={(c) => focus(c.lat, c.lon)}
+        />
       </aside>
       <Footer />
     </div>

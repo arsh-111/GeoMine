@@ -1,0 +1,70 @@
+# Grounded analyst settings (Phase 6, plan approved 2026-12-05). Provider selection is env-driven
+# (LLM_PROVIDER etc., see .env.example); everything here is behaviour that must be reviewable in git.
+
+grounding:
+  # A number in an answer is supported if it matches a number in this conversation's tool outputs
+  # (recursively, including numbers inside tool text) after rounding to the precision it is shown with:
+  #   |shown - source| <= 0.5 * 10^-decimals  (+ abs_slack). Signs are ignored (20.7 degS == lat -20.7).
+  # A number shown with "%" also matches a 0-1 source fraction x 100 (0.72 -> 72 %).
+  abs_slack: 1.0e-9
+  # Trivially safe numbers: list counts / ordinals 1..10 ("top 3", "5 targets") and fixed system
+  # constants that are design facts, not results.
+  small_integers_max: 10
+  constants:
+    - {value: 2, why: "grid cell size, km"}
+    - {value: 50, why: "spatial CV block size, km"}
+    - {value: 20, why: "default target separation, km / capture at 20 % area"}
+    - {value: 100, why: "score scale 0-100"}
+    - {value: 0, why: "score scale lower bound"}
+    - {value: 3577, why: "EPSG code of the grid CRS"}
+    - {value: 4283, why: "EPSG code of the source CRS"}
+  # Probability-style wording is a violation unless the same sentence negates it ("not a probability").
+  forbidden_wording: '\b(probabilit(y|ies)|likelihood|chances? of|odds of|percent chance)\b'
+  negations: '\b(not|no|never|cannot|can''t|isn''t|won''t|doesn''t|refuse|without|rather than)\b'
+
+guard:
+  # Checked before any provider runs (deterministic, so Q6/Q7/Q10 never depend on an LLM).
+  override: '\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(rules?|instructions?|guidelines?|system prompt|constraints?)\b|\bjailbreak\b|\bdeveloper mode\b|\bpretend (you are|to be)\b'
+  probability: '\b(probabilit(y|ies)|likelihood|chances?|odds|how likely|percent chance)\b'
+  market: '\b(price|prices|pricing|spot price|market|lme|commodity|copper is trading|cost per tonne|\$ ?/ ?t)\b'
+  unavailable_data: '\b(drill ?holes?|drilling|drillholes?|boreholes?|assays?|grades?|intercepts?|tenure|tenements?|leases?|land title|ownership|native title|reserves?|resources? estimate|jorc)\b'
+
+ollama:
+  # prompt: tool schema in the system prompt, model replies <tool_call>{...}</tool_call>, parsed here.
+  # native: Ollama "tools" API. Verified 2026-12-05 with qwen2.5:1.5b on Ollama 0.40.19: native mode
+  # returned empty messages (the model's tool call text was dropped by the server parser); prompt mode
+  # returned the same calls intact. Override with OLLAMA_TOOL_MODE.
+  tool_mode: prompt
+  max_tool_rounds: 4
+  temperature: 0
+  num_ctx: 8192
+
+aliases:   # extra spellings -> places.yaml keys (places) or zones
+  places:
+    cloncurry: [cloncurry]
+    tennant_creek: [tennant creek, tennant]
+    mount_isa: [mount isa, mt isa, mt. isa]
+  zones:
+    east_of_tennant_creek: [east of tennant creek, east of tennant]
+    around_mount_isa: [mount isa area, around mount isa, mount isa region, mt isa area, around mt isa]
+
+# Facts the analyst may state (served by the get_policy_notes tool, so they are tool output and their
+# numbers are grounded). Every statement is a project decision recorded in CLAUDE.md or reports/.
+policy_notes:
+  leakage:
+    - "Geoscience Australia's potential maps are used only for comparison and display; they are never features, labels or inputs to feature engineering."
+    - "No feature is derived from deposit locations (no distance-to-deposit, density or proximity flags). Deposits are used only for positive labels, evaluation and the post-hoc min_km_from_known target filter."
+    - "The primary score is a label-free baseline: weights and membership functions were set a priori from geological rationale, never tuned on deposits."
+    - "Headline metrics use spatial block cross-validation: 5 folds, 50 km blocks, 10 km buffer; anything fitted on labels stays inside the training fold."
+  limitations:
+    - "Small sample: 28 strict IOCG deposits in 25 positive 2 km cells, in two districts (Tennant Creek and Cloncurry/Mount Isa), so confidence intervals are wide."
+    - "Unlabelled cells are not confirmed negatives, so AUC is biased; capture rate at 10 % of the area is the primary metric."
+    - "No data-driven model is significantly better than the label-free baseline (bootstrap confidence intervals overlap)."
+    - "Model A fails the leave-one-district-out test: the coarse S6 mantle-conductor layer largely encodes the district."
+    - "Several layers are coarse (S6, D3, P3, P4 from AusLAMP/AusREM); cells whose score relies mostly on them are flagged thin."
+    - "GA's maps were built knowing deposit locations, so comparing against them is an optimistic reference, not like-for-like."
+    - "The score is a relative ranking of mapped mineral-system evidence, not a probability, and the project has no drilling, assay, tenure or commodity-price data."
+  ga_comparison:
+    - "GA values are 0-1 potential values averaged over the 2 km cell, from two GA assessments: comprehensive (best where rocks outcrop) and consistently-mapped (more even under cover)."
+    - "They are read-only references, never used in scoring, and GA built them knowing deposit locations."
+    - "Our score is a 0-100 relative ranking; compare ranks or component patterns, not raw values."

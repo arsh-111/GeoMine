@@ -14,6 +14,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 
+from src.analyst.service import Analyst, AnalystUnavailable
 from src.api import schemas as S
 from src.api import services
 from src.api.store import ArtefactStore
@@ -40,11 +41,12 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
                 " - run `python scripts/run_all.py` (step 1) before `docker compose up`."
             )
         app.state.store = store
+        app.state.analyst = Analyst(store) if store.ready else None
         yield
 
     app = FastAPI(
         title="GeoMine IOCG prospectivity API",
-        version="0.4.0",
+        version="0.6.0",
         lifespan=lifespan,
         description=S.INTERPRETATION,
     )
@@ -164,6 +166,20 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         if name not in store.layers:
             raise HTTPException(404, detail=f"unknown layer {name!r}; see /layers")
         return FileResponse(store.layer_dir / f"{name}.png", media_type="image/png")
+
+    @app.post("/ask", response_model=S.AskResponse)
+    def ask(req: S.AskRequest, request: Request, store: ArtefactStore = Depends(store_dep)):
+        """Grounded analyst. Numbers in the answer are validated against this request's tool outputs;
+        LLM failures fall back to the deterministic provider (LLM_FALLBACK_TO_DETERMINISTIC)."""
+        ctx = req.context
+        if ctx is not None and not (
+            _SA["lat_min"] <= ctx.lat <= _SA["lat_max"] and _SA["lon_min"] <= ctx.lon <= _SA["lon_max"]
+        ):
+            raise HTTPException(422, detail="context lat/lon must be inside the study area")
+        try:
+            return request.app.state.analyst.ask(req.question, ctx.model_dump() if ctx else None)
+        except AnalystUnavailable as e:
+            raise HTTPException(503, detail=f"LLM unavailable and fallback disabled: {e}") from None
 
     return app
 

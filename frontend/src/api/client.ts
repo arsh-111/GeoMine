@@ -15,6 +15,8 @@ export type LayerInfo = components["schemas"]["LayerInfo"];
 export type Health = components["schemas"]["Health"];
 export type Driver = components["schemas"]["Driver"];
 export type ComponentName = Driver["component"];
+export type AskResponse = components["schemas"]["AskResponse"];
+export type Citation = components["schemas"]["Citation"];
 
 export interface DepositProps {
   name: string;
@@ -76,6 +78,10 @@ export const getTargets = (n: number, minKmFromKnown: number) =>
 
 export const getDeposits = () =>
   unwrap<unknown>(client.GET("/layers/deposits.geojson")).then((d) => d as DepositCollection);
+
+/** Grounded analyst. `context` is the map-selected cell ("this cell" / "here"). */
+export const askAnalyst = (question: string, context?: { lat: number; lon: number } | null) =>
+  unwrap<AskResponse>(client.POST("/ask", { body: { question, context: context ?? null } }));
 
 /** URL of a pre-rendered overlay PNG (loaded by MapLibre as an image source). */
 export const layerImageUrl = (name: string) => `${API_BASE}/layers/${encodeURIComponent(name)}.png`;

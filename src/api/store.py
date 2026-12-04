@@ -20,6 +20,7 @@ REQUIRED = (
     "outputs/manifest.json",
     "outputs/layers/layers.json",
     "outputs/layers/deposits.geojson",
+    "outputs/failure_cases.json",
 )
 
 
@@ -60,6 +61,7 @@ class ArtefactStore:
         }
         self.layer_dir = out / "layers"
         self.deposits_geojson = json.loads((out / "layers/deposits.geojson").read_text(encoding="utf-8"))
+        self.failure_cases = json.loads((out / "failure_cases.json").read_text(encoding="utf-8"))
         self.index = np.full((self.spec.nrows, self.spec.ncols), -1, dtype=np.int64)
         self.index[self.table.row.to_numpy(), self.table.col.to_numpy()] = np.arange(len(self.table))
         t = self.table

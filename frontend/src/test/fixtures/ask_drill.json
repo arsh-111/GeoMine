@@ -1,0 +1,22 @@
+{
+ "answer": "There is no drilling data in this project, so I can't answer that and I won't guess. GeoMine holds only Geoscience Australia's IOCG mineral-potential layers and the Appendix A deposit locations. I can give the prospectivity score, its drivers and its coverage for a cell instead.",
+ "provider": "deterministic",
+ "requested_provider": "deterministic",
+ "fallback_used": false,
+ "fallback_reason": null,
+ "route": "policy_guard",
+ "intent": "unavailable_data",
+ "grounded": true,
+ "grounding": {
+  "grounded": true,
+  "numbers_checked": [],
+  "unsupported": [],
+  "wording_violations": []
+ },
+ "tool_calls": [],
+ "citations": [],
+ "attempts": [],
+ "model_version": "baseline-363212d8",
+ "latency_ms": 27.7,
+ "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only."
+}

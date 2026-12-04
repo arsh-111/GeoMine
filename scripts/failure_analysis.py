@@ -4,11 +4,13 @@ A positive cell "fails" if its within-fold percentile is below ``THRESHOLD`` for
 Each gets: component values, which baseline components sit at the epsilon floor, missing layers, the
 mapped (non-zero) binary evidence, edge coverage, and how many positives its training folds had in the same
 district. Reasons are rule-generated from those facts (no free text invented per deposit).
-Output: reports/failure_analysis.md
+Output: reports/failure_analysis.md and data/outputs/failure_cases.json (served by the analyst tool
+``get_failure_cases``; same rows, untruncated deposit names, cell-centre lat/lon).
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -82,6 +84,9 @@ def main() -> int:
         rows.append(
             {
                 "cell_id": r.cell_id,
+                "lat": round(float(r.lat), 4),
+                "lon": round(float(r.lon), 4),
+                "deposits_full": str(r.deposits),
                 "deposits": r.deposits[:40],
                 "fold": int(r.fold),
                 "pct_A": round(r.pct_A, 1),
@@ -95,6 +100,31 @@ def main() -> int:
             }
         )
     res = pd.DataFrame(rows).sort_values("pct_A")
+    fail = res[res.failed]
+    cases = {
+        "threshold_percentile": THRESHOLD,
+        "definition": f"a known strict-IOCG cell fails if its out-of-fold within-fold percentile is below "
+        f"{THRESHOLD:.0f} for Model A or the baseline (spatial block CV)",
+        "n_positive_cells": int(len(res)),
+        "n_failed": int(len(fail)),
+        "cells": [
+            {
+                "cell_id": r["cell_id"],
+                "deposits": r["deposits_full"],
+                "lat": r["lat"],
+                "lon": r["lon"],
+                "pct_baseline": r["pct_baseline"],
+                "pct_A": r["pct_A"],
+                "pct_B": r["pct_B"],
+                "components": {c: r[c[:3]] for c in COMPONENTS},
+                "failed": bool(r["failed"]),
+                "reasons": r["reasons"].split("; ") if r["reasons"] else [],
+            }
+            for r in res.to_dict("records")
+        ],
+    }
+    (OUT / "failure_cases.json").write_text(json.dumps(cases, indent=1), encoding="utf-8")
+    res = res.drop(columns=["lat", "lon", "deposits_full"])
     fail = res[res.failed]
     lines = [
         "# Failure analysis: known IOCG cells ranking low out-of-fold",

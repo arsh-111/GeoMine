@@ -34,6 +34,7 @@ export function errorMessage(err: unknown): string {
         }
         return `Invalid request: ${err.message}`;
       case 503:
+        if (/LLM/.test(err.message)) return `Analyst unavailable: ${err.message}`;
         return "Model artefacts are not available: run step 1 (python scripts/run_all.py) first.";
       default:
         return `API error ${err.status}: ${err.message}`;
