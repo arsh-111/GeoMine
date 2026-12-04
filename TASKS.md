@@ -37,10 +37,13 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [ ] **DECISION NEEDED (Phase 4):** which score the API serves (recommendation: label-free baseline primary; A/B as comparison)
 
 ## Phase 4 — Explanations & API (MUST)
-- [ ] Exact log-decomposition (baseline) / linear attributions (ML), tested to sum
-- [ ] Layer-level top-3 drivers with component tag; coverage flag (missing / thin / confidence)
-- [ ] FastAPI `/health /meta /cell /explain /targets /layers/... POST /ask`, typed schemas, validation, 422/404/503
-- [ ] API Dockerfile stage; startup artefact check (fail fast); API tests
+- [x] Exact decompositions: baseline (deductions sum to 100 − S; layer points sum to S − floor; max error 4e-14) and Model A/B linear attributions (sum + intercept = log-odds; 1.4e-14), tested
+- [x] Layer-level top-3 drivers tagged with component; coverage flags (missing / thin / edge / far / unstable / disagree / offshore) → confidence high/medium/low (rule revised once from label-free distributions; see configs/explanations.yaml)
+- [x] FastAPI `/health /meta /cell /explain /targets /layers` (+ `/layers/{name}.png`, `/layers/{name}/meta`, `deposits.geojson`, `targets.geojson`), typed schemas, 422/404/503
+- [x] Offshore: approximate hand-drawn Gulf polygon (places.yaml), confidence low, excluded from targets by default
+- [x] `min_km_from_known` uses all 113 in-grid Appendix A deposits (`known_deposits.parquet`), post-hoc only
+- [x] Docker `api` stage + `docker-compose.yml`; strict startup fails fast (exit 3) without artefacts; container healthy
+- [ ] `POST /ask` (Phase 6, with the analyst)
 
 ## Phase 5 — Map UI & Layer Overlays (MUST)
 - [ ] PNG + bounds overlays (score, 4 components, coverage/uncertainty); GeoJSON deposits/targets

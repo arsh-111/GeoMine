@@ -27,6 +27,9 @@ class LabelResult:
     sensitivity_cells: pd.DataFrame  # one row per positive cell (strict + sensitivity deposits)
     counts: pd.DataFrame  # step-by-step counts
     dropped: pd.DataFrame  # every class-relevant deposit dropped at a step, with the step name
+    # ALL deposits (any commodity/class) surviving step 5: used only for post-hoc target filtering
+    # (/targets min_km_from_known, decision 2026-12-04) - never for labels, features or metrics.
+    known_deposits: pd.DataFrame | None = None
 
 
 def read_appendix_a(path: Path, cols: dict) -> pd.DataFrame:
@@ -193,4 +196,20 @@ def build_labels(appendix_a: Path, cfg: dict, grid: GridSpec, study_area: dict) 
             d["lon"],
             d["lat"],
         )
-    return LabelResult(dep.reset_index(drop=True), strict_cells, sens_cells, counts, pd.DataFrame(dropped))
+    known = df.loc[final, keep_cols].copy()
+    known["cell_id"] = cell[final]
+    known["strict_iocg"] = is_strict[final]
+    known[c["id"]] = known[c["id"]].map(lambda v: _eno_str(v) if pd.notna(v) and str(v).strip() else None)
+    known = known.rename(
+        columns={
+            c["name"]: "deposit",
+            c["id"]: "eno",
+            c["principal_group"]: "principal_group",
+            c["principal_type"]: "principal_type",
+            c["lon"]: "lon",
+            c["lat"]: "lat",
+        }
+    ).reset_index(drop=True)
+    return LabelResult(
+        dep.reset_index(drop=True), strict_cells, sens_cells, counts, pd.DataFrame(dropped), known
+    )

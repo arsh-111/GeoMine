@@ -1,0 +1,36 @@
+# Explanations, coverage/reliability and API settings (Phase 4, plan approved 2026-12-04).
+# All thresholds are set a priori from data/definition considerations; none is tuned on deposits.
+
+drivers:
+  n: 3                       # top drivers per cell (largest |points|, supporting layers or limiting components)
+
+coverage:
+  edge_footprint_frac: 0.9   # cell less than 90 % inside the GA data footprint -> "edge"
+  # "thin": >= thin_score_share of the cell's points above the no-evidence floor come from layers tagged with
+  # one of thin_categories in configs/features.yaml (S6, D3, P3, P4: AusLAMP/AusREM, resolution >> 2 km).
+  # low_ga_confidence is GA metadata we do not use for scoring, so it is not used here either.
+  thin_categories: [coarse_geophysics]
+  thin_score_share: 0.75
+  far_from_validation_km: 100  # beyond this from the nearest known IOCG cell: outside the validated districts
+  refit_pct_std: 15          # Model A refit spread (percentile points) above this -> "unstable"
+  model_disagreement_pct: 30 # |baseline percentile - Model A percentile| above this -> "disagree"
+  # Confidence = high / medium / low. Levels lost = (# data-quality flags: missing, thin, edge)
+  #   + 1 if unstable OR disagree (both describe weak support from the data-driven models).
+  # 0 -> high, 1 -> medium, >= 2 -> low. Offshore (places.yaml, approximate) -> always low.
+  # "far" is reported as a flag + reason but costs no level.
+  # Revision 2026-12-04 (before any API use): the first rule (thin = component-level share incl.
+  # low_ga_confidence; far costs a level) flagged 96 % of cells thin and 91 % low - uninformative.
+  # Revised from label-free distributions only (reports/explanations_summary.md); no deposit was used.
+
+targets:
+  default_n: 10
+  max_n: 50
+  default_min_separation_km: 20
+  # Known deposits for min_km_from_known: ALL Appendix A deposits inside the valid grid (113, any commodity;
+  # decision 2026-12-04). Post-hoc filter only; never a feature.
+  # Ranking: baseline score desc, then Model A percentile desc, then refit spread asc, then cell_id
+  # (the baseline plateaus at 100 for many cells, so a deterministic tie-break is needed).
+
+layers:
+  resolution_m: 1000         # Web Mercator pixel size of the pre-rendered PNG overlays (2 km cells -> 2 px)
+  alpha: 0.85
