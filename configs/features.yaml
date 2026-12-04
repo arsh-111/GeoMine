@@ -1,5 +1,7 @@
 # Layer audit + layer -> mineral-system component mapping (CLAUDE.md §3 rule 6, §7).
 # Adding a layer later = adding an entry here (no code change).
+# Notes are shown to users as driver text; wording follows GA's 'IOCG Assessment Criteria Table.xlsx'
+# (sub-class definitions incl. buffer distances), revised 2026-12-05.
 #
 # GA criterion codes -> components (decoded from 'IOCG Assessment Criteria Table.xlsx', sheet
 # 'TISA IOCG ASSESSMENT'):  S = 1. Sources of metals, fluids and ligands   -> source
@@ -34,28 +36,28 @@ components:
     features:
       - {layer: S1b_norm_int, ga_criterion: S1b, kind: binary, source_data: "Solid Geology", note: "sulfate- and evaporite-bearing units (non-magmatic brine source)"}
       - {layer: S2_norm_int,  ga_criterion: S2,  kind: binary, source_data: "Solid Geology", note: "granites (magmatic-hydrothermal brine source)"}
-      - {layer: S3a_norm_int, ga_criterion: S3a, kind: binary, source_data: "Solid Geology", note: "mafic/ultramafic units (magmatic Cu-Au source), sub-class a"}
-      - {layer: S3b_norm_int, ga_criterion: S3b, kind: binary, source_data: "Solid Geology", note: "criterion S3, sub-class b"}
+      - {layer: S3a_norm_int, ga_criterion: S3a, kind: binary, source_data: "Solid Geology", note: "within 5 km of abundant mafic-ultramafic igneous rocks (magmatic Cu-Au-S-Fe source)"}
+      - {layer: S3b_norm_int, ga_criterion: S3b, kind: binary, source_data: "Solid Geology", note: "within 5 km of minor mafic-ultramafic igneous rocks (magmatic Cu-Au-S-Fe source)"}
       - {layer: S4_norm_int,  ga_criterion: S4,  kind: binary, source_data: "Solid Geology", note: "hematite/ironstone/BIF/magnetic sediments (pre-IOCG Fe-rich basin)"}
       - {layer: S5_norm_int,  ga_criterion: S5,  kind: binary, source_data: "Solid Geology", note: "sodic-altered units"}
       - {layer: S6_norm_int,  ga_criterion: S6,  kind: ordinal, source_data: "AusLAMP (mantle)", note: "mantle conductors 100 km to Moho, projected vertically", thin: [coarse_geophysics]}
   energy:
     description: "Energy sources / fluid-flow drivers (GA criteria D1-D3)"
     features:
-      - {layer: D1a_norm_int, ga_criterion: D1a, kind: binary, source_data: "Solid Geology", note: "large-volume high-T crustal melts, sub-class a", thin: [low_ga_confidence]}
-      - {layer: D1b_norm_int, ga_criterion: D1b, kind: binary, source_data: "Solid Geology", note: "criterion D1, sub-class b", thin: [low_ga_confidence]}
-      - {layer: D1c_norm_int, ga_criterion: D1c, kind: binary, source_data: "Solid Geology", note: "criterion D1, sub-class c", thin: [low_ga_confidence]}
-      - {layer: D2a_norm_int, ga_criterion: D2a, kind: binary, source_data: "Solid Geology", note: "mafic-ultramafic magmatism, sub-class a"}
-      - {layer: D2b_norm_int, ga_criterion: D2b, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class b"}
-      - {layer: D2c_norm_int, ga_criterion: D2c, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class c"}
-      - {layer: D2d_norm_int, ga_criterion: D2d, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class d"}
+      - {layer: D1a_norm_int, ga_criterion: D1a, kind: binary, source_data: "Solid Geology", note: "within 10 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source)", thin: [low_ga_confidence]}
+      - {layer: D1b_norm_int, ga_criterion: D1b, kind: binary, source_data: "Solid Geology", note: "within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source)", thin: [low_ga_confidence]}
+      - {layer: D1c_norm_int, ga_criterion: D1c, kind: binary, source_data: "Solid Geology", note: "within 10 km of other I-type intrusive rocks (heat source)", thin: [low_ga_confidence]}
+      - {layer: D2a_norm_int, ga_criterion: D2a, kind: binary, source_data: "Solid Geology", note: "within 10 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source)"}
+      - {layer: D2b_norm_int, ga_criterion: D2b, kind: binary, source_data: "Solid Geology", note: "within 10 km of minor mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source)"}
+      - {layer: D2c_norm_int, ga_criterion: D2c, kind: binary, source_data: "Solid Geology", note: "within 30 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source)"}
+      - {layer: D2d_norm_int, ga_criterion: D2d, kind: binary, source_data: "Solid Geology", note: "within 30 km of minor mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source)"}
       - {layer: D3_norm_int,  ga_criterion: D3,  kind: continuous, source_data: "AusREM (crust)", note: "mafic intrusive heat sources mid-deep crust (Vp > 7.1 km/s)", thin: [coarse_geophysics, low_ga_confidence], missing: zero_is_missing}
   pathway:
     description: "Fluid-flow pathways and architecture (GA criteria P1-P4)"
     features:
       - {layer: P1_norm_int,  ga_criterion: P1,  kind: binary, source_data: "Solid Geology", note: "faults/shears (permeable structures)"}
-      - {layer: P2a_norm_int, ga_criterion: P2a, kind: binary, source_data: "Major Crustal Boundaries", note: "crustal-scale weak zones, sub-class a", thin: [low_ga_confidence]}
-      - {layer: P2b_norm_int, ga_criterion: P2b, kind: binary, source_data: "Major Crustal Boundaries", note: "criterion P2, sub-class b", thin: [low_ga_confidence]}
+      - {layer: P2a_norm_int, ga_criterion: P2a, kind: binary, source_data: "Major Crustal Boundaries", note: "within 75 km of a crustal domain boundary, hanging-wall side (crustal-scale fluid pathway)", thin: [low_ga_confidence]}
+      - {layer: P2b_norm_int, ga_criterion: P2b, kind: binary, source_data: "Major Crustal Boundaries", note: "within 10 km of a crustal domain boundary, footwall side (crustal-scale fluid pathway)", thin: [low_ga_confidence]}
       - {layer: P3_norm_int,  ga_criterion: P3,  kind: continuous, source_data: "AusREM (mantle)", note: "lithosphere-scale weak zones (horizontal Vsv gradient)", thin: [coarse_geophysics], missing: zero_is_missing}
       - {layer: P4_norm_int,  ga_criterion: P4,  kind: ordinal, source_data: "AusLAMP (crust)", note: "crustal conductors above Moho to 15 km", thin: [coarse_geophysics]}
   deposition:
@@ -64,15 +66,15 @@ components:
       # T1a is PIXEL-IDENTICAL to S4 (scripts/layer_audit.py, full resolution). GA uses the same Fe-rich rocks as
       # Fe source (S4) and chemical trap (T1a). Phase 2 decision: keep in both components for the baseline
       # (GA rationale) but feed the ML model only once to avoid perfectly collinear features.
-      - {layer: T1a_norm_int,  ga_criterion: T1a,  kind: binary, source_data: "Solid Geology", note: "Fe-rich lithologies (chemical trap)", duplicate_of: S4_norm_int}
-      - {layer: T1b1_norm_int, ga_criterion: T1b1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b1"}
-      - {layer: T1b2_norm_int, ga_criterion: T1b2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b2"}
-      - {layer: T1b3_norm_int, ga_criterion: T1b3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b3"}
-      - {layer: T1b4_norm_int, ga_criterion: T1b4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b4"}
-      - {layer: T1c1_norm_int, ga_criterion: T1c1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c1"}
-      - {layer: T1c2_norm_int, ga_criterion: T1c2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c2"}
-      - {layer: T1c3_norm_int, ga_criterion: T1c3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c3"}
-      - {layer: T1c4_norm_int, ga_criterion: T1c4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c4"}
+      - {layer: T1a_norm_int,  ga_criterion: T1a,  kind: binary, source_data: "Solid Geology", note: "pre- or syn-IOCG iron oxide-rich rocks (chemical trap)", duplicate_of: S4_norm_int}
+      - {layer: T1b1_norm_int, ga_criterion: T1b1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "magnetite-rich rocks from geophysical inversion: magnetic (>0.030 SI) and dense (>2.80 g/cm3)"}
+      - {layer: T1b2_norm_int, ga_criterion: T1b2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "magnetite-rich rocks from geophysical inversion: magnetic (0.026-0.030 SI) and dense (>2.80 g/cm3)"}
+      - {layer: T1b3_norm_int, ga_criterion: T1b3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "magnetite-rich rocks from geophysical inversion: magnetic (0.022-0.026 SI) and dense (>2.80 g/cm3)"}
+      - {layer: T1b4_norm_int, ga_criterion: T1b4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "magnetite-rich rocks from geophysical inversion: magnetic (0.018-0.022 SI) and dense (>2.80 g/cm3)"}
+      - {layer: T1c1_norm_int, ga_criterion: T1c1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "hematite-rich rocks from geophysical inversion: weakly magnetic (<0.01 SI) and dense (>2.85 g/cm3)"}
+      - {layer: T1c2_norm_int, ga_criterion: T1c2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "hematite-rich rocks from geophysical inversion: weakly magnetic (<0.01 SI), density 2.84-2.85 g/cm3"}
+      - {layer: T1c3_norm_int, ga_criterion: T1c3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "hematite-rich rocks from geophysical inversion: weakly magnetic (<0.01 SI), density 2.83-2.84 g/cm3"}
+      - {layer: T1c4_norm_int, ga_criterion: T1c4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "hematite-rich rocks from geophysical inversion: weakly magnetic (<0.01 SI), density 2.82-2.83 g/cm3"}
       - {layer: T2_norm_int,   ga_criterion: T2,   kind: binary, source_data: "Magnetite/Hematite inversions", note: "redox gradient derived from T1b and T1c"}
       - {layer: T3_norm_int,   ga_criterion: T3,   kind: binary, source_data: "Solid Geology", note: "potassic-altered units (physico-chemical gradient)"}
 

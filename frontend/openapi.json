@@ -1,0 +1,1334 @@
+{
+  "components": {
+    "schemas": {
+      "CellSummary": {
+        "properties": {
+          "cell_id": {
+            "title": "Cell Id",
+            "type": "string"
+          },
+          "components": {
+            "$ref": "#/components/schemas/Components"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "interpretation": {
+            "default": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "lat": {
+            "description": "cell-centre latitude (EPSG:4283)",
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "description": "cell-centre longitude (EPSG:4283)",
+            "title": "Lon",
+            "type": "number"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "percentile": {
+            "description": "regional percentile of the score",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percentile",
+            "type": "number"
+          },
+          "score": {
+            "description": "baseline prospectivity score (primary)",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cell_id",
+          "lat",
+          "lon",
+          "score",
+          "percentile",
+          "components",
+          "confidence",
+          "model_version"
+        ],
+        "title": "CellSummary",
+        "type": "object"
+      },
+      "Components": {
+        "properties": {
+          "deposition": {
+            "title": "Deposition",
+            "type": "number"
+          },
+          "energy": {
+            "title": "Energy",
+            "type": "number"
+          },
+          "pathway": {
+            "title": "Pathway",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "energy",
+          "pathway",
+          "deposition"
+        ],
+        "title": "Components",
+        "type": "object"
+      },
+      "Coverage": {
+        "properties": {
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "dist_any_deposit_km": {
+            "description": "to nearest Appendix A deposit of any class",
+            "title": "Dist Any Deposit Km",
+            "type": "number"
+          },
+          "dist_known_iocg_km": {
+            "description": "to nearest known strict-IOCG cell (validation context)",
+            "title": "Dist Known Iocg Km",
+            "type": "number"
+          },
+          "flags": {
+            "description": "missing, thin, edge, far, unstable, disagree, offshore",
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "footprint_frac": {
+            "title": "Footprint Frac",
+            "type": "number"
+          },
+          "missing_layers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Layers",
+            "type": "array"
+          },
+          "offshore": {
+            "description": "inside the APPROXIMATE hand-drawn Gulf polygon (not data-derived)",
+            "title": "Offshore",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "thin_layers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Thin Layers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "confidence",
+          "missing_layers",
+          "thin_layers",
+          "flags",
+          "reasons",
+          "footprint_frac",
+          "dist_known_iocg_km",
+          "dist_any_deposit_km",
+          "offshore"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "Decomposition": {
+        "properties": {
+          "component_gains": {
+            "$ref": "#/components/schemas/Components",
+            "description": "points above the floor per component"
+          },
+          "deductions": {
+            "$ref": "#/components/schemas/Components",
+            "description": "points below 100 per component; sum = 100 - score"
+          },
+          "floor_score": {
+            "description": "score with no evidence in any component (all at epsilon)",
+            "title": "Floor Score",
+            "type": "number"
+          },
+          "identity": {
+            "default": "score = 100 - sum(deductions) = floor_score + sum(layer_points)",
+            "title": "Identity",
+            "type": "string"
+          },
+          "layer_points": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "points above the floor per layer (non-zero only); sum = score - floor_score",
+            "title": "Layer Points",
+            "type": "object"
+          }
+        },
+        "required": [
+          "floor_score",
+          "deductions",
+          "component_gains",
+          "layer_points"
+        ],
+        "title": "Decomposition",
+        "type": "object"
+      },
+      "Driver": {
+        "properties": {
+          "component": {
+            "enum": [
+              "source",
+              "energy",
+              "pathway",
+              "deposition"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "kind": {
+            "description": "supporting layer or limiting component",
+            "enum": [
+              "layer",
+              "component"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "layer column (e.g. 'S6') or component name",
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "description": "score points: + supporting (above floor), - limiting (below 100)",
+            "title": "Points",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "component",
+          "points",
+          "text"
+        ],
+        "title": "Driver",
+        "type": "object"
+      },
+      "Explanation": {
+        "properties": {
+          "cell_id": {
+            "title": "Cell Id",
+            "type": "string"
+          },
+          "components": {
+            "$ref": "#/components/schemas/Components"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "decomposition": {
+            "$ref": "#/components/schemas/Decomposition"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/Driver"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "interpretation": {
+            "default": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "lat": {
+            "description": "cell-centre latitude (EPSG:4283)",
+            "title": "Lat",
+            "type": "number"
+          },
+          "layer_values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "cell value of every input layer (0-1)",
+            "title": "Layer Values",
+            "type": "object"
+          },
+          "lon": {
+            "description": "cell-centre longitude (EPSG:4283)",
+            "title": "Lon",
+            "type": "number"
+          },
+          "ml": {
+            "$ref": "#/components/schemas/MLBlock"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "percentile": {
+            "description": "regional percentile of the score",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percentile",
+            "type": "number"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/Reference"
+          },
+          "score": {
+            "description": "baseline prospectivity score (primary)",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "top_drivers": {
+            "description": "three plain-language layer/component drivers",
+            "items": {
+              "type": "string"
+            },
+            "title": "Top Drivers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cell_id",
+          "lat",
+          "lon",
+          "score",
+          "percentile",
+          "components",
+          "confidence",
+          "model_version",
+          "top_drivers",
+          "drivers",
+          "decomposition",
+          "coverage",
+          "ml",
+          "reference",
+          "layer_values"
+        ],
+        "title": "Explanation",
+        "type": "object"
+      },
+      "GAModel": {
+        "properties": {
+          "components": {
+            "$ref": "#/components/schemas/Components"
+          },
+          "final": {
+            "title": "Final",
+            "type": "number"
+          }
+        },
+        "required": [
+          "final",
+          "components"
+        ],
+        "title": "GAModel",
+        "type": "object"
+      },
+      "GAReference": {
+        "properties": {
+          "comprehensive": {
+            "$ref": "#/components/schemas/GAModel"
+          },
+          "consistently_mapped": {
+            "$ref": "#/components/schemas/GAModel"
+          }
+        },
+        "required": [
+          "comprehensive",
+          "consistently_mapped"
+        ],
+        "title": "GAReference",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "llm_provider": {
+            "title": "Llm Provider",
+            "type": "string"
+          },
+          "missing_artefacts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Artefacts",
+            "type": "array"
+          },
+          "model_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Model Versions",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "model_versions",
+          "llm_provider",
+          "missing_artefacts",
+          "detail"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "LayerInfo": {
+        "properties": {
+          "bounds": {
+            "description": "[west, south, east, north] lon/lat",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bounds",
+            "type": "array"
+          },
+          "coordinates": {
+            "description": "MapLibre image corners: TL, TR, BR, BL",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "legend": {
+            "additionalProperties": true,
+            "title": "Legend",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "url",
+          "bounds",
+          "coordinates",
+          "width",
+          "height",
+          "legend"
+        ],
+        "title": "LayerInfo",
+        "type": "object"
+      },
+      "MLBlock": {
+        "properties": {
+          "model_A": {
+            "$ref": "#/components/schemas/MLExplanation"
+          },
+          "model_B": {
+            "$ref": "#/components/schemas/MLExplanation"
+          },
+          "note": {
+            "default": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test (reports/validation.md).",
+            "title": "Note",
+            "type": "string"
+          },
+          "uncertainty": {
+            "$ref": "#/components/schemas/Uncertainty"
+          }
+        },
+        "required": [
+          "model_A",
+          "model_B",
+          "uncertainty"
+        ],
+        "title": "MLBlock",
+        "type": "object"
+      },
+      "MLExplanation": {
+        "properties": {
+          "component_contributions": {
+            "$ref": "#/components/schemas/Components",
+            "description": "exact linear contributions to log_odds vs the training-mean cell; sum + intercept = log_odds"
+          },
+          "intercept": {
+            "title": "Intercept",
+            "type": "number"
+          },
+          "log_odds": {
+            "title": "Log Odds",
+            "type": "number"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "percentile": {
+            "description": "regional percentile of the model's log-odds ranking value",
+            "title": "Percentile",
+            "type": "number"
+          }
+        },
+        "required": [
+          "model_version",
+          "percentile",
+          "log_odds",
+          "intercept",
+          "component_contributions"
+        ],
+        "title": "MLExplanation",
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "confidence_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Confidence Counts",
+            "type": "object"
+          },
+          "crs": {
+            "additionalProperties": true,
+            "title": "Crs",
+            "type": "object"
+          },
+          "grid": {
+            "additionalProperties": true,
+            "title": "Grid",
+            "type": "object"
+          },
+          "interpretation": {
+            "default": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "model_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Model Versions",
+            "type": "object"
+          },
+          "primary_score": {
+            "title": "Primary Score",
+            "type": "string"
+          },
+          "region": {
+            "additionalProperties": true,
+            "title": "Region",
+            "type": "object"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "validation": {
+            "additionalProperties": true,
+            "title": "Validation",
+            "type": "object"
+          }
+        },
+        "required": [
+          "region",
+          "grid",
+          "crs",
+          "sources",
+          "model_versions",
+          "primary_score",
+          "validation",
+          "confidence_counts",
+          "attribution"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
+      "Reference": {
+        "properties": {
+          "ga_potential": {
+            "$ref": "#/components/schemas/GAReference"
+          },
+          "note": {
+            "default": "Geoscience Australia potential values (2 km cell mean, 0-1), read-only for comparison; never used in scoring. GA built its maps knowing deposit locations.",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ga_potential"
+        ],
+        "title": "Reference",
+        "type": "object"
+      },
+      "Target": {
+        "properties": {
+          "cell_id": {
+            "title": "Cell Id",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "dist_any_deposit_km": {
+            "title": "Dist Any Deposit Km",
+            "type": "number"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "percentile": {
+            "title": "Percentile",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "top_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Top Drivers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rank",
+          "cell_id",
+          "lat",
+          "lon",
+          "score",
+          "percentile",
+          "confidence",
+          "dist_any_deposit_km",
+          "reason",
+          "top_drivers"
+        ],
+        "title": "Target",
+        "type": "object"
+      },
+      "TargetsResponse": {
+        "properties": {
+          "bbox": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox"
+          },
+          "include_offshore": {
+            "title": "Include Offshore",
+            "type": "boolean"
+          },
+          "interpretation": {
+            "default": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "min_km_from_known": {
+            "title": "Min Km From Known",
+            "type": "number"
+          },
+          "min_separation_km": {
+            "title": "Min Separation Km",
+            "type": "number"
+          },
+          "n_requested": {
+            "title": "N Requested",
+            "type": "integer"
+          },
+          "n_returned": {
+            "title": "N Returned",
+            "type": "integer"
+          },
+          "ranking": {
+            "title": "Ranking",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "n_requested",
+          "n_returned",
+          "min_km_from_known",
+          "min_separation_km",
+          "bbox",
+          "include_offshore",
+          "ranking",
+          "targets"
+        ],
+        "title": "TargetsResponse",
+        "type": "object"
+      },
+      "Uncertainty": {
+        "properties": {
+          "note": {
+            "default": "Refit instability of the data-driven ranking; not an extrapolation measure.",
+            "title": "Note",
+            "type": "string"
+          },
+          "refit_p10_p90_width": {
+            "title": "Refit P10 P90 Width",
+            "type": "number"
+          },
+          "refit_pct_std": {
+            "description": "Model A percentile std over 55 refits",
+            "title": "Refit Pct Std",
+            "type": "number"
+          },
+          "top10_share": {
+            "description": "share of refits ranking the cell in the regional top 10 %",
+            "title": "Top10 Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "refit_pct_std",
+          "refit_p10_p90_width",
+          "top10_share"
+        ],
+        "title": "Uncertainty",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+    "title": "GeoMine IOCG prospectivity API",
+    "version": "0.4.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/cell": {
+      "get": {
+        "operationId": "cell_cell_get",
+        "parameters": [
+          {
+            "description": "latitude, EPSG:4283, inside the study area",
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "description": "latitude, EPSG:4283, inside the study area",
+              "maximum": -13.11,
+              "minimum": -22.55,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "description": "longitude, EPSG:4283, inside the study area",
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "description": "longitude, EPSG:4283, inside the study area",
+              "maximum": 142.12,
+              "minimum": 130.25,
+              "title": "Lon",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CellSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cell"
+      }
+    },
+    "/explain": {
+      "get": {
+        "operationId": "explain_explain_get",
+        "parameters": [
+          {
+            "description": "latitude, EPSG:4283, inside the study area",
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "description": "latitude, EPSG:4283, inside the study area",
+              "maximum": -13.11,
+              "minimum": -22.55,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "description": "longitude, EPSG:4283, inside the study area",
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "description": "longitude, EPSG:4283, inside the study area",
+              "maximum": 142.12,
+              "minimum": 130.25,
+              "title": "Lon",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/layers": {
+      "get": {
+        "operationId": "layers_layers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LayerInfo"
+                  },
+                  "title": "Response Layers Layers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Layers"
+      }
+    },
+    "/layers/deposits.geojson": {
+      "get": {
+        "operationId": "deposits_layers_deposits_geojson_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Deposits"
+      }
+    },
+    "/layers/targets.geojson": {
+      "get": {
+        "operationId": "targets_geojson_layers_targets_geojson_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "n",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "N",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "post-hoc filter: km from any Appendix A deposit",
+            "in": "query",
+            "name": "min_km_from_known",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "description": "post-hoc filter: km from any Appendix A deposit",
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Min Km From Known",
+              "type": "number"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat",
+              "title": "Bbox"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_separation_km",
+            "required": false,
+            "schema": {
+              "default": 20.0,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Min Separation Km",
+              "type": "number"
+            }
+          },
+          {
+            "description": "include cells in the approximate offshore polygon",
+            "in": "query",
+            "name": "include_offshore",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "include cells in the approximate offshore polygon",
+              "title": "Include Offshore",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Targets Geojson"
+      }
+    },
+    "/layers/{name}.png": {
+      "get": {
+        "operationId": "layer_png_layers__name__png_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Layer Png"
+      }
+    },
+    "/layers/{name}/meta": {
+      "get": {
+        "operationId": "layer_meta_layers__name__meta_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Layer Meta"
+      }
+    },
+    "/meta": {
+      "get": {
+        "operationId": "meta_meta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Meta"
+      }
+    },
+    "/targets": {
+      "get": {
+        "operationId": "targets_targets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "n",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "N",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "post-hoc filter: km from any Appendix A deposit",
+            "in": "query",
+            "name": "min_km_from_known",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "description": "post-hoc filter: km from any Appendix A deposit",
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Min Km From Known",
+              "type": "number"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat",
+              "title": "Bbox"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_separation_km",
+            "required": false,
+            "schema": {
+              "default": 20.0,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Min Separation Km",
+              "type": "number"
+            }
+          },
+          {
+            "description": "include cells in the approximate offshore polygon",
+            "in": "query",
+            "name": "include_offshore",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "include cells in the approximate offshore polygon",
+              "title": "Include Offshore",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Targets"
+      }
+    }
+  }
+}

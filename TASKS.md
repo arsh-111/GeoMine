@@ -46,10 +46,14 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [ ] `POST /ask` (Phase 6, with the analyst)
 
 ## Phase 5 — Map UI & Layer Overlays (MUST)
-- [ ] PNG + bounds overlays (score, 4 components, coverage/uncertainty); GeoJSON deposits/targets
-- [ ] React + TS + MapLibre: score map, deposits, click-to-explain, targets list (pan/zoom), component toggles, legend, coverage, loading/error states, footer attribution
-- [ ] Verify PNG crispness at 2 km
-- [ ] Vitest + tsc + ESLint
+- [x] PNG + bounds overlays (score, 4 components, Model A/B, confidence, uncertainty) served by the API; GeoJSON deposits/targets
+- [x] React 19 + TS 5.9 + Vite 8 + MapLibre 6: score map (`raster-resampling: nearest`), deposits (strict IOCG rings / other dots), click-to-explain, numbered targets list (fly-to + explain), component radio + overlay toggles/opacity, legend from `/layers` meta ("Relative ranking, not probability."), confidence badge + missing/thin layers, loading skeletons, 404/422/503/unreachable messages, footer attribution
+- [x] OSM raster basemap with attribution; offline fallback banner verified (tiles blocked → overlays, deposits, explanations still work)
+- [x] Typed client generated from `frontend/openapi.json` (snapshot drift test `tests/test_openapi_snapshot.py`); ESLint bans raw `fetch` outside `src/api/client.ts`
+- [x] Driver notes rewritten from GA's criteria workbook wording (`test_feature_notes_are_specific`)
+- [x] Verify PNG crispness at 2 km: headless Chrome at zoom 6/9/11 — crisp 2 km blocks, no XYZ tiles needed (`reports/figures/phase5/`)
+- [x] Vitest (26 tests) + tsc + ESLint + build, also enforced in the `frontend` Docker build stage; nginx proxies `/api`, compose `frontend` service (`UI_PORT`, default 8080)
+- [ ] AskPanel is a disabled placeholder until Phase 6 (`POST /ask`)
 
 ## Phase 6 — Grounded Analyst & Eval (MUST)
 - [ ] `LLMProvider` base + `deterministic` + `ollama`; env-driven selection; timeout/retry/fallback

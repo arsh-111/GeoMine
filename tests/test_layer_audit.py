@@ -100,3 +100,16 @@ def test_ga_potential_layer_cannot_be_promoted_to_feature(cfg):
     )
     f = {x["layer"] for x in feature_entries(cfg)}
     assert any(DENY.search(x) for x in f)  # the denylist guard above would catch this config
+
+
+def test_feature_notes_are_specific():
+    """Driver text comes from these notes: no generic 'criterion X, sub-class y' wording."""
+    import re
+
+    from src.features.layer_audit import feature_entries
+    from src.utils.config import load_yaml
+
+    generic = re.compile(r"criterion [SDPT]\d|sub-class [a-z0-9]|inversion proxy class", re.I)
+    entries = feature_entries(load_yaml("features"))
+    bad = [e["ga_criterion"] for e in entries if generic.search(e.get("note", ""))]
+    assert not bad, bad

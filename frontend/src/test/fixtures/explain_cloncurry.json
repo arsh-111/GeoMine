@@ -1,0 +1,167 @@
+{
+  "cell_id": "c_374_399",
+  "lat": -20.69787212195125,
+  "lon": 140.49408729163832,
+  "score": 44.37193295427315,
+  "percentile": 91.33571182674554,
+  "components": {
+    "source": 1.0,
+    "energy": 0.3360000000000001,
+    "pathway": 1.0,
+    "deposition": 0.11537032472587871
+  },
+  "confidence": "high",
+  "model_version": "baseline-363212d8",
+  "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+  "top_drivers": [
+    "-37.0 pts (deposition): limited deposition evidence (component 0.12 of 1)",
+    "-18.7 pts (energy): limited energy evidence (component 0.34 of 1)",
+    "+13.2 pts (source): S6 - mantle conductors 100 km to Moho, projected vertically [AusLAMP (mantle)]"
+  ],
+  "drivers": [
+    {
+      "kind": "component",
+      "name": "deposition",
+      "component": "deposition",
+      "points": -36.9617,
+      "text": "-37.0 pts (deposition): limited deposition evidence (component 0.12 of 1)"
+    },
+    {
+      "kind": "component",
+      "name": "energy",
+      "component": "energy",
+      "points": -18.6664,
+      "text": "-18.7 pts (energy): limited energy evidence (component 0.34 of 1)"
+    },
+    {
+      "kind": "layer",
+      "name": "S6",
+      "component": "source",
+      "points": 13.1661,
+      "text": "+13.2 pts (source): S6 - mantle conductors 100 km to Moho, projected vertically [AusLAMP (mantle)]"
+    }
+  ],
+  "decomposition": {
+    "floor_score": 1.0000000000000002,
+    "deductions": {
+      "source": -0.0,
+      "energy": 18.66637414947219,
+      "pathway": -0.0,
+      "deposition": 36.96169289625466
+    },
+    "component_gains": {
+      "source": 13.16608376257606,
+      "energy": 10.047955388112253,
+      "pathway": 13.16608376257606,
+      "deposition": 6.991810041008773
+    },
+    "layer_points": {
+      "S6": 13.166083335876465,
+      "D3": 10.047955513000488,
+      "P2a": 6.583041667938232,
+      "P4": 6.583041667938232,
+      "T1b4": 6.991809844970703
+    },
+    "identity": "score = 100 - sum(deductions) = floor_score + sum(layer_points)"
+  },
+  "coverage": {
+    "confidence": "high",
+    "missing_layers": [],
+    "thin_layers": [],
+    "flags": [],
+    "reasons": [],
+    "footprint_frac": 1.0,
+    "dist_known_iocg_km": 2.8284271247461903,
+    "dist_any_deposit_km": 3.0489616317440484,
+    "offshore": false
+  },
+  "ml": {
+    "model_A": {
+      "model_version": "modelA-C0.003-07bff567",
+      "percentile": 93.94057939264962,
+      "log_odds": -0.056076245112877565,
+      "intercept": -5.80405173654632,
+      "component_contributions": {
+        "source": 4.361760011029715,
+        "energy": 0.0029608987945119805,
+        "pathway": 1.3167943043089474,
+        "deposition": 0.06646027730026743
+      }
+    },
+    "model_B": {
+      "model_version": "modelB-babcd3c3",
+      "percentile": 94.77461688521683,
+      "log_odds": 1.317450849840963,
+      "intercept": -19.9308223423411,
+      "component_contributions": {
+        "source": 20.058811480816626,
+        "energy": -0.06083843635535717,
+        "pathway": 0.22676178703143135,
+        "deposition": 1.023538360689359
+      }
+    },
+    "uncertainty": {
+      "refit_pct_std": 1.5156033970546678,
+      "refit_p10_p90_width": 3.8313564714841704,
+      "top10_share": 1.0,
+      "note": "Refit instability of the data-driven ranking; not an extrapolation measure."
+    },
+    "note": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test (reports/validation.md)."
+  },
+  "reference": {
+    "ga_potential": {
+      "comprehensive": {
+        "final": 0.17067788541316986,
+        "components": {
+          "source": 0.08101851493120193,
+          "energy": 0.024455927312374115,
+          "pathway": 0.561427652835846,
+          "deposition": 0.015809496864676476
+        }
+      },
+      "consistently_mapped": {
+        "final": 0.5482828617095947,
+        "components": {
+          "source": 1.0,
+          "energy": 0.335999995470047,
+          "pathway": 0.8413218259811401,
+          "deposition": 0.0
+        }
+      }
+    },
+    "note": "Geoscience Australia potential values (2 km cell mean, 0-1), read-only for comparison; never used in scoring. GA built its maps knowing deposit locations."
+  },
+  "layer_values": {
+    "S1b": 0.0,
+    "S2": 0.0,
+    "S3a": 0.0,
+    "S3b": 0.0,
+    "S4": 0.0,
+    "S5": 0.0,
+    "S6": 1.0,
+    "D1a": 0.0,
+    "D1b": 0.0,
+    "D1c": 0.0,
+    "D2a": 0.0,
+    "D2b": 0.0,
+    "D2c": 0.0,
+    "D2d": 0.0,
+    "D3": 0.335999995470047,
+    "P1": 0.0,
+    "P2a": 1.0,
+    "P2b": 0.0,
+    "P3": 0.3490000069141388,
+    "P4": 1.0,
+    "T1a": 0.0,
+    "T1b1": 0.0,
+    "T1b2": 0.0,
+    "T1b3": 0.024733759462833405,
+    "T1b4": 0.11537032574415207,
+    "T1c1": 0.0,
+    "T1c2": 0.0,
+    "T1c3": 0.0,
+    "T1c4": 0.0,
+    "T2": 0.0,
+    "T3": 0.0
+  }
+}

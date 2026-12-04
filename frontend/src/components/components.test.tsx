@@ -1,0 +1,117 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError, type Explanation, type LayerInfo, type Target } from "../api/client";
+import explain from "../test/fixtures/explain_cloncurry.json";
+import layersJson from "../test/fixtures/layers.json";
+import targetsJson from "../test/fixtures/targets.json";
+import { AskPanel } from "./AskPanel";
+import { ExplainPanel } from "./ExplainPanel";
+import { Footer } from "./Footer";
+import { LayerControls } from "./LayerControls";
+import { Legend } from "./Legend";
+import { TargetList } from "./TargetList";
+
+const data = explain as unknown as Explanation;
+const layers = layersJson as unknown as LayerInfo[];
+const targets = targetsJson.targets as unknown as Target[];
+
+describe("ExplainPanel", () => {
+  it("shows score, percentile, 4 component bars, 3 drivers, coverage, GA reference, model version", () => {
+    render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: -20.7, lon: 140.5, data }} />);
+    expect(screen.getByLabelText(/Score 44\.4 out of 100/)).toBeInTheDocument();
+    expect(screen.getByText("p91")).toBeInTheDocument();
+    expect(screen.getAllByRole("meter")).toHaveLength(4);
+    const drivers = document.querySelectorAll(".drivers li");
+    expect(drivers).toHaveLength(3);
+    expect(drivers[0]?.textContent).toBe(data.top_drivers[0]);
+    expect(screen.getByLabelText(`Confidence ${data.coverage.confidence}`)).toBeInTheDocument();
+    expect(screen.getByText("GA comprehensive").nextSibling?.textContent).toBe(
+      data.reference.ga_potential.comprehensive.final.toFixed(3),
+    );
+    expect(screen.getByText(data.model_version)).toBeInTheDocument();
+    expect(screen.getByText("Relative ranking, not probability.")).toBeInTheDocument();
+  });
+
+  it("has loading and error states", () => {
+    const { rerender } = render(<ExplainPanel state={{ status: "loading", requestId: 1, lat: 0, lon: 0 }} />);
+    expect(screen.getByLabelText("Loading explanation")).toHaveAttribute("aria-busy", "true");
+    rerender(
+      <ExplainPanel state={{ status: "error", requestId: 1, lat: 0, lon: 0, error: new ApiError(404, "x") }} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(/outside the 2 km grid/);
+  });
+
+  it("lists missing / thin layers and reasons when present", () => {
+    const thin: Explanation = {
+      ...data,
+      coverage: { ...data.coverage, confidence: "low", missing_layers: ["D3"], thin_layers: ["S6", "P4"],
+        reasons: ["missing layer(s) D3 (no AusREM data in this cell)"] },
+    };
+    render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0, data: thin }} />);
+    expect(screen.getByText("Missing layers").nextSibling?.textContent).toBe("D3");
+    expect(screen.getByText("Thin layers").nextSibling?.textContent).toBe("S6, P4");
+    expect(screen.getByText(/no AusREM data/)).toBeInTheDocument();
+  });
+});
+
+describe("TargetList", () => {
+  it("renders targets as buttons and selects by click and keyboard", async () => {
+    const onSelect = vi.fn();
+    render(<TargetList state={{ status: "ready", targets }} onSearch={vi.fn()} onSelect={onSelect} />);
+    const buttons = within(screen.getByRole("list")).getAllByRole("button");
+    expect(buttons).toHaveLength(targets.length);
+    await userEvent.click(buttons[0]!);
+    expect(onSelect).toHaveBeenCalledWith(targets[0]);
+    buttons[1]!.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith(targets[1]);
+  });
+
+  it("submits filters and shows loading / error states", async () => {
+    const onSearch = vi.fn();
+    const { rerender } = render(<TargetList state={{ status: "loading" }} onSearch={onSearch} onSelect={vi.fn()} />);
+    expect(screen.getByLabelText("Loading targets")).toBeInTheDocument();
+    const count = screen.getByLabelText("Count");
+    await userEvent.clear(count);
+    await userEvent.type(count, "5");
+    await userEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(onSearch).toHaveBeenCalledWith(5, 10);
+    rerender(<TargetList state={{ status: "error", error: new ApiError(503, "x") }} onSearch={onSearch}
+      onSelect={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/run_all/);
+  });
+});
+
+describe("Legend, controls, ask, footer", () => {
+  it("always states the ranking note and shows the active layer", () => {
+    render(<Legend base={layers.find((l) => l.name === "score")} overlays={[layers.find((l) => l.name === "confidence")!]} />);
+    expect(screen.getByText("Relative ranking, not probability.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /viridis colour ramp/ })).toBeInTheDocument();
+    expect(screen.getByText("medium")).toBeInTheDocument();
+  });
+
+  it("switches base layer and toggles overlays", async () => {
+    const onBase = vi.fn();
+    const onOverlay = vi.fn();
+    render(<LayerControls layers={layers} base="score" onBase={onBase} overlays={{ confidence: false, uncertainty: false }}
+      onOverlay={onOverlay} opacity={0.7} onOpacity={vi.fn()} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Deposition component" }));
+    expect(onBase).toHaveBeenCalledWith("component_deposition");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Coverage / confidence" }));
+    expect(onOverlay).toHaveBeenCalledWith("confidence", true);
+  });
+
+  it("ask panel is a disabled placeholder that shows the provider", () => {
+    render(<AskPanel provider="deterministic" />);
+    expect(screen.getByLabelText("Question")).toBeDisabled();
+    expect(screen.getByText("deterministic")).toBeInTheDocument();
+  });
+
+  it("footer carries the exact attribution", () => {
+    render(<Footer />);
+    expect(screen.getByText("Contains data from Geoscience Australia, licensed under CC BY 4.0.")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/Murr et al\. \(2019\)/);
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/Huston et al\. \(2021; 2024 update\)/);
+  });
+});
