@@ -20,3 +20,28 @@ zones:
   around_mount_isa:
     bbox: [138.80, -21.40, 140.20, -20.00]
     note: "Acceptance Q4 comparison zone"
+
+# Offshore flag (Phase 4 decision 2026-12-04, option a).
+# APPROXIMATE, GENERAL KNOWLEDGE - hand-drawn coarse outline of the Gulf of Carpentaria, inset ~10-20 km
+# seaward of the coast so coastal land cells are not flagged. It is NOT derived from the project data (none
+# of the GA layers contains a coastline, reports/sea_boundary_probe.md). Islands inside it (e.g. Mornington
+# Island) are flagged offshore. Used ONLY to force confidence "low" and to exclude cells from /targets by
+# default; never used in any score, feature, label or metric.
+offshore:
+  gulf_of_carpentaria:
+    approximate: true
+    source: "general geographic knowledge; coarse hand-drawn polygon (lon, lat)"
+    polygon:
+      - [136.00, -14.00]
+      - [135.75, -14.80]
+      - [135.85, -15.20]
+      - [136.55, -15.75]
+      - [137.25, -16.25]
+      - [138.00, -16.70]
+      - [139.00, -17.20]
+      - [139.80, -17.35]
+      - [140.70, -17.30]
+      - [141.05, -16.60]
+      - [141.30, -15.70]
+      - [141.50, -15.00]
+      - [141.70, -14.00]

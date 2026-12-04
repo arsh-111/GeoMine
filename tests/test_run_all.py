@@ -20,6 +20,12 @@ def test_step_order_is_pipeline_order():
         "labels",
         "features",
         "baseline",
+        "ga_reference",
+        "train_evaluate",
+        "failure_analysis",
+        "stretch",
+        "explanations",
+        "layers",
     ]
     for _, cmd in run_all.STEPS:
         assert (REPO_ROOT / cmd[0]).exists(), cmd
@@ -28,7 +34,7 @@ def test_step_order_is_pipeline_order():
 def test_only_and_skip():
     assert [n for n, _ in run_all.select_steps(["features", "baseline"], None)] == ["features", "baseline"]
     sel = [n for n, _ in run_all.select_steps(None, ["inventory", "layer_audit"])]
-    assert "inventory" not in sel and sel[0] == "download" and sel[-1] == "baseline"
+    assert "inventory" not in sel and sel[0] == "download" and sel[-1] == "layers"
 
 
 def test_unknown_step_rejected():

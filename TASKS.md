@@ -27,18 +27,23 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Initial `scripts/run_all.py` (download → smoke → inventory → layer_audit → grid → labels → features → baseline; `--only/--skip`)
 
 ## Phase 3 — ML Model & Spatial Validation (MUST)
-- [ ] Regularised logistic regression (PU: positives vs. background sample outside buffer)
-- [ ] Spatial block CV (≥ 50 km blocks, buffer), nested inner CV for hyperparameters
-- [ ] Metrics: AUC, capture @5/10/20 % area, success-rate curves, deposits tested — baseline, ML, **both GA maps**
-- [ ] Pooled OOF + per-fold spread + bootstrap CIs; random-CV contrast (labelled)
-- [ ] Failure analysis of low-scoring known deposits
-- [ ] (optional) gradient boosting
+- [x] Regularised logistic regression, PU background = all unlabelled training cells >10 km from training positives (Model A: 30 layers; Model B: 4 log-components)
+- [x] Spatial block CV: 50 km blocks, 5 folds × 5 positive cells, 10 km buffer (25 km sensitivity), nested inner spatial CV for C
+- [x] Metrics: AUC, capture @5/10/20 %, success-rate curves, n tested: baseline, A, B, GBDT, **both GA maps** (`reports/validation.md`)
+- [x] Pooled OOF (within-fold percentiles) + per-fold spread + block-bootstrap CIs + paired differences; random-CV contrast; leave-one-district-out
+- [x] Failure analysis (`reports/failure_analysis.md`): 9/25 positive cells < p80
+- [x] GBDT (depth 2, monotone): not kept (paired capture@10 −0.04 [−0.16, 0.00]), reported as a negative result
+- [x] Stretch 1: per-cell uncertainty (55 refits) + component and ε ablations (`reports/ablation_uncertainty.md`)
+- [ ] **DECISION NEEDED (Phase 4):** which score the API serves (recommendation: label-free baseline primary; A/B as comparison)
 
 ## Phase 4 — Explanations & API (MUST)
-- [ ] Exact log-decomposition (baseline) / linear attributions (ML), tested to sum
-- [ ] Layer-level top-3 drivers with component tag; coverage flag (missing / thin / confidence)
-- [ ] FastAPI `/health /meta /cell /explain /targets /layers/... POST /ask`, typed schemas, validation, 422/404/503
-- [ ] API Dockerfile stage; startup artefact check (fail fast); API tests
+- [x] Exact decompositions: baseline (deductions sum to 100 − S; layer points sum to S − floor; max error 4e-14) and Model A/B linear attributions (sum + intercept = log-odds; 1.4e-14), tested
+- [x] Layer-level top-3 drivers tagged with component; coverage flags (missing / thin / edge / far / unstable / disagree / offshore) → confidence high/medium/low (rule revised once from label-free distributions; see configs/explanations.yaml)
+- [x] FastAPI `/health /meta /cell /explain /targets /layers` (+ `/layers/{name}.png`, `/layers/{name}/meta`, `deposits.geojson`, `targets.geojson`), typed schemas, 422/404/503
+- [x] Offshore: approximate hand-drawn Gulf polygon (places.yaml), confidence low, excluded from targets by default
+- [x] `min_km_from_known` uses all 113 in-grid Appendix A deposits (`known_deposits.parquet`), post-hoc only
+- [x] Docker `api` stage + `docker-compose.yml`; strict startup fails fast (exit 3) without artefacts; container healthy
+- [ ] `POST /ask` (Phase 6, with the analyst)
 
 ## Phase 5 — Map UI & Layer Overlays (MUST)
 - [ ] PNG + bounds overlays (score, 4 components, coverage/uncertainty); GeoJSON deposits/targets

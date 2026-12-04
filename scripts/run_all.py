@@ -30,6 +30,12 @@ STEPS: list[tuple[str, list[str]]] = [
     ("labels", ["scripts/build_labels.py"]),
     ("features", ["scripts/build_features.py"]),
     ("baseline", ["scripts/build_baseline.py"]),
+    ("ga_reference", ["scripts/build_ga_reference.py"]),
+    ("train_evaluate", ["scripts/train_evaluate.py"]),
+    ("failure_analysis", ["scripts/failure_analysis.py"]),
+    ("stretch", ["scripts/stretch_uncertainty_ablation.py"]),
+    ("explanations", ["scripts/build_explanations.py"]),
+    ("layers", ["scripts/render_layers.py"]),
 ]
 log = logging.getLogger("run_all")
 

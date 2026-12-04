@@ -4,7 +4,9 @@
 # Stage "pipeline": GDAL/geo stack for building artefacts. Run with the repo mounted at /app:
 #   docker build --target pipeline -t geomine-pipeline .
 #   docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/smoke_test_gdal.py
-# (The api stage is added in Phase 4.)
+#
+# Stage "api": FastAPI service (step 2 of the two-step run; see docker-compose.yml). Code and configs are
+# baked in; data/ (built by step 1) is mounted read-only at /app/data.
 
 FROM ghcr.io/prefix-dev/pixi:0.85.0 AS pipeline
 
@@ -20,3 +22,11 @@ ENV PYTHONPATH=/app \
     PYTHONDONTWRITEBYTECODE=1
 ENTRYPOINT ["/bin/bash", "/shell-hook.sh"]
 CMD ["python", "scripts/smoke_test_gdal.py"]
+
+FROM pipeline AS api
+COPY src /app/src
+COPY configs /app/configs
+ENV GEOMINE_STRICT_STARTUP=true     LLM_PROVIDER=deterministic
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5   CMD ["/bin/bash", "/shell-hook.sh", "python", "-c",        "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status == 200 else 1)"]
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
