@@ -1,0 +1,72 @@
+# Data sources (CLAUDE.md §4). URLs are taken verbatim from the brief; never add guessed URLs.
+# sha256 / bytes pinned from the first verified download (2026-12-04, reports/download_manifest.json)
+# so later downloads are checked against them (mismatch = loud failure).
+
+study_area:
+  crs_source: "EPSG:4283"      # GDA94 geographic
+  crs_metric: "EPSG:3577"      # GDA94 / Australian Albers
+  lon_min: 130.25
+  lon_max: 142.12
+  lat_min: -22.55
+  lat_max: -13.11
+
+licence: "CC BY 4.0"
+attribution: "Contains data from Geoscience Australia, licensed under CC BY 4.0."
+
+sources:
+  iocg_potential:
+    role: primary            # Dataset 1
+    description: "IOCG mineral potential assessment, Tennant Creek - Mount Isa (Murr et al. 2019), Esri File Geodatabase in ZIP"
+    ga_catalogue_id: 130587
+    url: "https://d28rz98at9flks.cloudfront.net/130587/130587_00_1.zip"
+    dest: "data/raw/130587_00_1.zip"
+    extract_to: "data/raw/130587_00_1"
+    sha256: "bcf574cd765e725fd116bb98e16efec395ea77800208b47c6dea741b9fdbc468"
+    bytes: 102321657
+    citation: "Murr et al. (2019). Tennant Creek - Mount Isa IOCG mineral potential assessment. Geoscience Australia. (full reference to be completed from the GA catalogue record)"
+
+  deposits_appendix_a:
+    role: primary            # Dataset 2
+    description: "Major Australian mineral deposits 2024 update, Appendix A (deposits)"
+    ga_catalogue_id: 149917
+    url: "https://d28rz98at9flks.cloudfront.net/149917/149917_01_1.xlsx"
+    dest: "data/raw/149917_01_1.xlsx"
+    sha256: "615c5d1c6d3e45761efd427f0123b191c483c32e7f63b167f16acb2e07265aca"
+    bytes: 1052874
+    citation: "Huston et al. (2021; 2024 update). Major Australian mineral deposits. Geoscience Australia. (full reference to be completed from the GA catalogue record)"
+
+  ref_report:
+    role: reference
+    description: "Compilation report (pdf), GA record 149917"
+    ga_catalogue_id: 149917
+    url: "https://d28rz98at9flks.cloudfront.net/149917/149917_00_0.pdf"
+    dest: "data/raw/ref/149917_00_0.pdf"
+    sha256: "84e57bb3c92a8caf3418fc0e14bc07f4c4b55375970ab8b0f9d01124ae62a6cc"
+    bytes: 456441
+
+  ref_appendix_b:
+    role: reference
+    description: "Appendix B (geological provinces)"
+    ga_catalogue_id: 149917
+    url: "https://d28rz98at9flks.cloudfront.net/149917/149917_02_0.xlsx"
+    dest: "data/raw/ref/149917_02_0.xlsx"
+    sha256: "1969f3bdbf30b04c47aa3b83db66c77e577eeac27fda5972d9f00471e4b56d6e"
+    bytes: 15412
+
+  ref_appendix_c:
+    role: reference
+    description: "Appendix C (deposit classification) - used for provenance/verification of configs/deposit_classes.yaml"
+    ga_catalogue_id: 149917
+    url: "https://d28rz98at9flks.cloudfront.net/149917/149917_03_0.xlsx"
+    dest: "data/raw/ref/149917_03_0.xlsx"
+    sha256: "524fac9f68299f2990c8f05026938e7ab6ac9518751b746e7ce7dd42dc4adba9"
+    bytes: 19763
+
+  ref_appendix_d:
+    role: reference
+    description: "Appendix D (mineral abbreviations)"
+    ga_catalogue_id: 149917
+    url: "https://d28rz98at9flks.cloudfront.net/149917/149917_04_0.xlsx"
+    dest: "data/raw/ref/149917_04_0.xlsx"
+    sha256: "9cd565a7826e22d4917300348cb4ac361904a76eb17147c76b5e0b5fdf57f096"
+    bytes: 17072

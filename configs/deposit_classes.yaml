@@ -1,0 +1,63 @@
+# Deposit class decisions for positive labels (CLAUDE.md §6, rules 7 & 9).
+# Label construction reads THIS file + Appendix A only. The downloaded Appendix C
+# (data/raw/ref/149917_03_0.xlsx) is used for provenance/verification, never at build time.
+#
+# Appendix C hierarchy (sheet 'Deposit Classification', verified 2026-12-04):
+#   DE 8   Regional metasomatic
+#     DG 801 Iron oxide copper-gold
+#       DT 80101 Olympic Dam-type copper-gold-uranium
+#       DT 80102 Ernest Henry-type copper-gold
+#       DT 80103 Tennant Creek-type copper-gold
+#     DG 802 Iron oxide apatite        (excluded, see below)
+
+columns:                       # real Appendix A column names (reports/appendix_a_inspection.md)
+  sheet: "Australia"
+  name: "Deposit"
+  id: "ENO"                    # NOT unique / not complete: 1 IOCG row (Mauretania) has no ENO, ENO has duplicates
+  lon: "Longitude"
+  lat: "Latitude"
+  principal_group: "Principal deposit group"
+  principal_type: "Principal deposit type"
+coordinate_crs: "EPSG:4283"    # assumption: Appendix A lon/lat are GDA94 (brief §4); GDA94 vs WGS84 << 2 km
+
+strict:
+  description: "Primary positive labels"
+  include_principal_groups:
+    - value: "Iron oxide copper-gold"
+      appendix_c: {DE: 8, DG: 801}
+      rationale: >-
+        Strict IOCG = deposits whose principal (dominant) classification is the IOCG group.
+        Includes Tennant Creek-type and Ernest Henry-type, the two styles that define the
+        Tennant Creek - Mount Isa IOCG mineral system targeted by the GA assessment.
+  # Verification only: every included row's principal type must be one of these (build fails loudly otherwise).
+  expected_principal_types:
+    - {value: "Olympic Dam-type copper-gold-uranium", DT: 80101}
+    - {value: "Ernest Henry-type copper-gold", DT: 80102}
+    - {value: "Tennant Creek-type copper-gold", DT: 80103}
+
+excluded_classes:
+  - value: "Iron oxide apatite"
+    appendix_c: {DE: 8, DG: 802}
+    rationale: >-
+      Iron oxide-apatite systems are a related but distinct (Cu-Au-poor) family; including them
+      would broaden the target beyond IOCG Cu-Au (rule 9).
+
+# Sensitivity variant ONLY (never used for headline metrics). Deposits whose IOCG classification is
+# secondary. Identified by exact name + ENO; build fails if any is not found exactly once.
+sensitivity:
+  description: "strict + IOCG recorded in a secondary classification column"
+  deposits:
+    - name: "Lady Ella"
+      eno: 334360
+      reason: "Principal = Supergene/oxide copper (overprint); Deposit type 1 = Ernest Henry-type copper-gold (hypogene IOCG origin)."
+    - name: "Nobles Nob"
+      eno: 334637
+      reason: "Principal = Supergene/oxide gold (overprint); Deposit type 1 = Tennant Creek-type copper-gold."
+    - name: "Northern Star"
+      eno: 333878
+      reason: "Principal = Supergene/oxide gold (overprint); Deposit type 1 = Tennant Creek-type copper-gold."
+    - name: "Mount Colin"
+      eno: 334400
+      reason: "Principal = Skarn copper; IOCG (Ernest Henry-type) only as Deposit type 3 - weakest case, reported separately."
+
+dedupe_per_cell: true          # one positive per 2 km cell

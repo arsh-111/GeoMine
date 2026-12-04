@@ -1,0 +1,37 @@
+criterion,mappable,in_comprehensive,in_coverage,parent_dataset,importance,applicability,confidence,final_weight,key
+S1a,False,False,False,Solid Geology,0.8,0.2,0.8,0.128,s1a
+S1b,True,True,False,Solid Geology,0.8,0.4,0.8,0.256,s1b
+S2,True,True,False,Solid Geology,0.8,0.4,0.6,0.192,s2
+S3a,True,True,False,Solid Geology,0.8,0.6,0.8,0.384,s3a
+S3b,True,True,False,Solid Geology,0.8,0.2,0.8,0.128,s3b
+S4,True,True,False,Solid Geology,0.6,0.7,0.8,0.336,s4
+S5,True,True,False,Solid Geology,0.9,0.5,0.7,0.315,s5
+S6,True,True,True,AUSLAMP (Mantle),0.5,0.3,0.7,0.105,s6
+D1a,True,True,False,Solid Geology,0.8,0.6,0.4,0.192,d1a
+D1b,True,True,False,Solid Geology,0.8,0.4,0.4,0.128,d1b
+D1c,True,True,False,Solid Geology,0.8,0.2,0.4,0.064,d1c
+D2a,True,True,False,Solid Geology,0.8,0.6,0.8,0.384,d2a
+D2b,True,True,False,Solid Geology,0.8,0.2,0.8,0.128,d2b
+D2c,True,True,False,Solid Geology,0.8,0.4,0.8,0.256,d2c
+D2d,True,True,False,Solid Geology,0.8,0.1,0.8,0.064,d2d
+D3,True,True,True,AusREM (Crust),0.5,0.3,0.4,0.06,d3
+P1,True,True,False,Solid Geology,0.8,0.7,0.5,0.28,p1
+P2a,True,True,True,Major Crustal Boundaries,1.0,0.8,0.4,0.32,p2a
+P2b,True,True,True,Major Crustal Boundaries,1.0,0.3,0.4,0.12,p2b
+P3,True,True,True,AusREM (Mantle),0.8,0.4,0.5,0.16,p3
+P4,True,True,True,AUSLAMP (Crust),0.5,0.3,0.7,0.105,p4
+T1a,True,True,False,Solid Geology,0.5,0.4,0.6,0.12,t1a
+T1b1,True,True,True,Magnetite/Hematite Inversions,1.0,0.6,0.5,0.3,t1b1
+T1b2,True,True,True,Magnetite/Hematite Inversions,1.0,0.5,0.5,0.25,t1b2
+T1b3,True,True,True,Magnetite/Hematite Inversions,1.0,0.4,0.5,0.2,t1b3
+T1b4,True,True,True,Magnetite/Hematite Inversions,1.0,0.3,0.5,0.15,t1b4
+T1C1,True,True,True,Magnetite/Hematite Inversions,1.0,0.8,0.5,0.4,t1c1
+T1c2,True,True,True,Magnetite/Hematite Inversions,1.0,0.7,0.5,0.35,t1c2
+T1c3,True,True,True,Magnetite/Hematite Inversions,1.0,0.6,0.5,0.3,t1c3
+T1c4,True,True,True,Magnetite/Hematite Inversions,1.0,0.5,0.5,0.25,t1c4
+T2,True,True,True,Magnetite/Hematite Inversions,1.0,0.9,0.5,0.45,t2
+T3,True,True,False,Solid Geology,0.9,0.7,0.5,0.315,t3
+T4,False,False,False,Solid Geology,0.7,0.2,0.3,0.041999999999999996,t4
+T5,False,False,False,Solid Geology,0.9,0.7,0.5,0.315,t5
+T6,False,False,False,Solid Geology,0.9,0.7,0.5,0.315,t6
+T7,False,False,False,Hyperspectral satellite imagery,,,,,t7

@@ -1,0 +1,53 @@
+# --- Data (raw datasets, intermediates, outputs are never committed; CLAUDE.md rule 12)
+data/
+*.gdb/
+*.zip
+*.parquet
+*.tif
+*.tiff
+
+# --- Secrets / credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.yaml
+.claude/settings.local.json
+
+# --- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- pixi (pixi.lock IS committed)
+.pixi/
+
+# --- Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# --- Pipeline caches / logs
+.cache/
+logs/
+*.log
+
+# --- OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

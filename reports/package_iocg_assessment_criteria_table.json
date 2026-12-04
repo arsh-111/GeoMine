@@ -1,0 +1,384 @@
+{
+  "file": "IOCG Assessment Criteria Table.xlsx",
+  "sheets": {
+    "TISA IOCG ASSESSMENT": {
+      "raw_shape": [
+        39,
+        18
+      ],
+      "header_row_guess": 1,
+      "preamble_rows": [
+        []
+      ],
+      "n_rows": 37,
+      "columns": {
+        "Unnamed: 0": {
+          "dtype": "float64",
+          "non_null": 0,
+          "n_unique": 0
+        },
+        "MINERAL SYSTEM COMPONENT": {
+          "dtype": "str",
+          "non_null": 4,
+          "n_unique": 4,
+          "values": {
+            "1. Sources of metals, fluids and ligands": 1,
+            "2. Energy sources / fluid-flow drivers": 1,
+            "\n\n3. Fluid-flow pathways and architecture\n\n": 1,
+            "4. Ore depositional gradients": 1
+          }
+        },
+        "CRITERION CODE": {
+          "dtype": "str",
+          "non_null": 20,
+          "n_unique": 20,
+          "values": {
+            "S1": 1,
+            "S2": 1,
+            "S3": 1,
+            "S4": 1,
+            "S5": 1,
+            "S6": 1,
+            "D1": 1,
+            "D2": 1,
+            "D3": 1,
+            "P1": 1,
+            "P2": 1,
+            "P3": 1,
+            "P4": 1,
+            "T1": 1,
+            "T2": 1,
+            "T3": 1,
+            "^T4": 1,
+            "^T5": 1,
+            "^T6": 1,
+            "*T7": 1
+          }
+        },
+        "Dataset_name": {
+          "dtype": "str",
+          "non_null": 36,
+          "n_unique": 36,
+          "values": {
+            "^S1a": 1,
+            "S1b": 1,
+            "S2": 1,
+            "S3a": 1,
+            "S3b": 1,
+            "S4": 1,
+            "S5": 1,
+            "S6": 1,
+            "D1a": 1,
+            "D1b": 1,
+            "D1c": 1,
+            "D2a": 1,
+            "D2b": 1,
+            "D2c": 1,
+            "D2d": 1,
+            "D3": 1,
+            "P1": 1,
+            "P2a": 1,
+            "P2b": 1,
+            "P3": 1,
+            "P4": 1,
+            "T1a": 1,
+            "T1b1": 1,
+            "T1b2": 1,
+            "T1b3": 1,
+            "T1b4": 1,
+            "T1C1": 1,
+            "T1c2": 1,
+            "T1c3": 1,
+            "T1c4": 1,
+            "T2": 1,
+            "T3": 1,
+            "^T4": 1,
+            "^T5": 1,
+            "^T6": 1,
+            "*T7": 1
+          }
+        },
+        "Model/s": {
+          "dtype": "str",
+          "non_null": 32,
+          "n_unique": 2,
+          "values": {
+            "Y": 31,
+            "IOCG_Comprehensive": 1
+          }
+        },
+        "Unnamed: 5": {
+          "dtype": "str",
+          "non_null": 32,
+          "n_unique": 3,
+          "values": {
+            "N": 16,
+            "Y": 15,
+            "IOCG_Coverage": 1
+          }
+        },
+        "CRITERIA": {
+          "dtype": "str",
+          "non_null": 20,
+          "n_unique": 20,
+          "values": {
+            "THEORETICAL": 1,
+            "Non-magmatic host-rock-sourced brine": 1,
+            "Magmatic-hydrothermal source of brine": 1,
+            "Magmatic (or leached-igneous) sources of Cu and/or Au and/or S and/or Fe": 1,
+            "Non-magmatic source of Fe: pre-IOCG Fe-rich basinal sequence, e.g. BIF": 1,
+            "Non-magmatic sources of Fe, Cu, Au, K, REE, U, etc.": 1,
+            "Magmatic (mantle) sources of Cu and/or Au and/or S": 1,
+            "Large volume, high-temperature crustal melts": 1,
+            "Mafic-ultramafic (intrusive and extrusive) magmatism": 1,
+            "Mafic intrusive heat sources in mid to deep crust": 1,
+            "Fluid flow along permeable structures": 1,
+            "Crustal-scale weak zones favourable for fluid and melt transfer from mantle to crust": 1,
+            "Lithosphere-scale weak zones favourable for fluid and melt transfer from mantle to crust": 1,
+            "Chemical reduction, oxidation, or desulfidation of ore fluid by Fe oxide": 1,
+            "Chemical redox gradient - reduction or oxidation of ore fluid across hematite-to-magnetite zoning": 1,
+            "Physico-chemical gradients - pH change and/or decreasing temperature/pressure": 1,
+            "Physico-chemical gradients - decreasing temperature/pressure and/or pH change": 1,
+            "Chemical gradients - reduction": 1,
+            "Chemical gradients - reduction, and/or source of local sulfur": 1,
+            "Physico-chemical gradients - PT gradients at tops of systems, in outflow zones": 1
+          }
+        },
+        "Unnamed: 7": {
+          "dtype": "str",
+          "non_null": 37,
+          "n_unique": 37,
+          "values": {
+            "MAPPABLE": 1,
+            "^ S1a: Calc-silicate rocks  (No units in Study region)": 1,
+            "S1b: Evaporite-bearing rocks; no buffer": 1,
+            "I- and A-type felsic igneous rocks; 5 km buffer": 1,
+            "S3a: Mafic-ultramafic igneous rocks (abundant); 5 km buffer": 1,
+            "S3b: Mafic-ultramafic igneous rocks (minor); 5 km buffer": 1,
+            "Fe-oxide-rich (meta)sedimentary rocks incl. BIF, epigenetic ironstones, magnetic rocks, hematitic rocks": 1,
+            "Na- and Na-Ca regional alteration zones, affecting any host rock type including mafic igneous; (20km buffer)": 1,
+            "Metasomatised lithospheric mantle": 1,
+            "D1a: A- and high-temperature I-type felsic intrusive and volcanic rocks; 10 km buffer": 1,
+            "D1b: A- and high-temp I-type felsic intrusive and volcanic rocks; 30 km buffer": 1,
+            "D1c Other I-type intrusive (10 km Buffer)": 1,
+            "D2a: Mafic-ultramafic intrusive and extrusive igneous rocks (abundant); 10 km buffer": 1,
+            "D2b: Mafic-ultramafic intrusive and extrusive igneous rocks (minor); 10 km buffer": 1,
+            "D2c: Mafic-ultramafic intrusive and extrusive igneous rocks (abundant); 30 km buffer": 1,
+            "D2d: Mafic-ultramafic intrusive and extrusive igneous rocks (minor); 30 km buffer": 1,
+            "Mafic intrusive complexes in crust and/or underplates": 1,
+            "Faults; 2.5 km buffer": 1,
+            "P2a: Crustal domain boundaries; 75 km buffer (hanging wall)": 1,
+            "P2b: Crustal domain boundaries; 10 km buffer (footwall)": 1,
+            "Lithospheric block boundary zones": 1,
+            "Fluid and/or melt pathways mapped by high-conductivity zones in crust": 1,
+            "T1a: Pre- or syn-IOCG iron oxide-rich rocks": 1,
+            "T1b1: Magnetite-rich rocks - magnetic (>0.030 SI) and dense (>2.80 g/cm)": 1,
+            "T1b2: Magnetite-rich rocks - magnetic (0.026-0.030 SI) and dense (>2.80 g/cm)": 1,
+            "T1b3: Magnetite-rich rocks - magnetic (0.022-0.026 SI) and dense (>2.80 g/cm)": 1,
+            "T1b4: Magnetite-rich rocks - magnetic (0.018-0.022SI) and dense (>2.80 g/cm)": 1,
+            "T1c1: Hematite-rich rocks - low magnetic sus. (<0.01 SI) and dense (>2.85 g/cm)": 1,
+            "T1c2: Hematite-rich rocks - low magnetic sus. (<0.01 SI) and dense (2.84-2.85g/cm)": 1,
+            "T1c3: Hematite-rich rocks - low magnetic sus. (<0.01 SI) and dense (2.83-2.84 g/cm)": 1,
+            "T1c4 Hematite-rich rocks - low magnetic sus. (<0.01 SI) and dense (2.82-2.83 g/cm)": 1,
+            "Spatial intersection between T1c hematite and T1b magnetite projected areas, each buffered 500 m": 1,
+            "Potassic alteration (K-feldspar, biotite, sericite)": 1,
+            "Chlorite-sericite-carbonate alteration": 1,
+            "Carbonaceous rocks": 1,
+            "Sulfidic rocks": 1,
+            "Epithermal style silica-rich alteration; clay-rich alteration; U-bearing zones": 1
+          }
+        },
+        "INPUT DATASET(S)": {
+          "dtype": "str",
+          "non_null": 22,
+          "n_unique": 9,
+          "values": {
+            "Solid Geology": 13,
+            "Magnetite/Hematite Inversions": 2,
+            "Parent Spatial Dataset": 1,
+            "AUSLAMP (Mantle) ": 1,
+            "AusREM (Crust)": 1,
+            "Major Crustal Boundaries": 1,
+            "AusREM (Mantle)": 1,
+            "AUSLAMP (Crust)": 1,
+            "Hyperspectral satellite imagery": 1
+          }
+        },
+        "Unnamed: 9": {
+          "dtype": "str",
+          "non_null": 22,
+          "n_unique": 5,
+          "values": {
+            "ESRI Feature class": 14,
+            "ESRI Raster ": 3,
+            "S-grid": 2,
+            "Rasters (.tiff)": 2,
+            "Original Data Format ": 1
+          }
+        },
+        "Unnamed: 10": {
+          "dtype": "str",
+          "non_null": 21,
+          "n_unique": 7,
+          "values": {
+            "ASUD": 10,
+            "\u00a0N/A": 5,
+            "Australian MoHo": 2,
+            "Other Contributing Datasets": 1,
+            "ASUD;\nWhole Rock Geochem": 1,
+            "Whole Rock Geochem": 1,
+            "Outcrop geology,\nWhole-rock geochem,\nRadiometrics\n": 1
+          }
+        },
+        "Unnamed: 11": {
+          "dtype": "str",
+          "non_null": 23,
+          "n_unique": 23,
+          "values": {
+            "Data Extraction": 1,
+            "Calc-silicate-rich units extracted from Solid Geology informed from ASUD. \n^No Mappable proxies identified in investigation area": 1,
+            "Sulfate- and evaporite-bearing units extracted from Solid Geology as informed from ASUD": 1,
+            "Granites extracted from Solid Geology, informed from whole-rock geochemical data used to classify granite type, cross referenced with ASUD.": 1,
+            "Mafic and ultramafic units extracted from solid geology, informed and classified as major or minor component of unit;  as inferred by ASUD": 1,
+            "Solid geology; hematite-bearing, ironstone, BIF or magnetic sediment polygons extracted; as inferred by ASUD": 1,
+            "Solid geology; sodic-altered units extracted; As inferred by ASUD": 1,
+            "3D model, conductive highs identified between 100km and at the MoHo, projected vertically up to 2D surface, exported as ESRI raster.": 1,
+            "Solid geology polygons; whole-rock geochemical data used for classification; zircon saturation temperatures used to subdivide high-temp (>850\u00b0C, more favourable) and lower temperature (<850\u00b0C) units": 1,
+            "Polygons extracted from Solid Geology, based on presence of  abundant or minor component of mafic igneous in unit as inferred by ASUD.": 1,
+            "Proxy for mafic igneous rocks in crust derived from AuSREM seismic tomography, Vp>7.1 km/s above Moho.": 1,
+            "Polylines extracted from Solid Geology": 1,
+            "Updated from Korsch and Doublier (2016) based on seismic reflection, passive seismic, gravity, magnetic, and Nd and Pb isotope data": 1,
+            "AusREM mantle component, horizontal gradient of Vsv.": 1,
+            "3D model, crustal conductive highs identified above MoHo to 15 km depth, projected vertically up to 2D surface, exported as ESRI raster.": 1,
+            "Polygons of Solid Geology, Fe-rich lithologies, as inferred by ASUD, extracted and classified as abundant or minor based on description of Fe in the unit": 1,
+            "3D inversion model of magnetic and gravity data; volumes of magnetite and hematite proxies modelled separately then projected up to 2D surface. Exported as .Tiff, converted to ESRI Raster.": 1,
+            "Derived from the outputs of T1b and T1c": 1,
+            "Solid geology polygons extracted, based on potassic altered units identified by ASUD": 1,
+            "Solid geology polygons extracted, based on potassic altered units identified by ASUD\n^No Mappable proxies identified/incomplete datasets in investigation area": 1,
+            "Solid geology polygons extracted, based on Carbonaceous units identified by ASUD\n^No Mappable proxies identified/incomplete datasets in investigation area": 1,
+            "Solid geology polygons extracted, based on sulfidic units identified by ASUD\n^No Mappable proxies identified/incomplete datasets in investigation area": 1,
+            "Epithermal alteration, identified by hyperspectral satellite imagery and spectral  radiometric signatures (high U/Th), checked against outcrop geology descriptions and whole rock geochemistry.\n*Not used so as to remove bias towards outcrop": 1
+          }
+        },
+        "WEIGHT": {
+          "dtype": "object",
+          "non_null": 36,
+          "n_unique": 7,
+          "values": {
+            "0.8": 14,
+            "1": 11,
+            "0.9": 4,
+            "0.5": 4,
+            "IMPORTANCE": 1,
+            "0.6": 1,
+            "0.7": 1
+          }
+        },
+        "Unnamed: 13": {
+          "dtype": "object",
+          "non_null": 36,
+          "n_unique": 10,
+          "values": {
+            "0.4": 7,
+            "0.7": 6,
+            "0.2": 5,
+            "0.6": 5,
+            "0.3": 5,
+            "0.5": 3,
+            "0.8": 2,
+            "APPLICABILITY": 1,
+            "0.1": 1,
+            "0.9": 1
+          }
+        },
+        "Unnamed: 14": {
+          "dtype": "object",
+          "non_null": 36,
+          "n_unique": 7,
+          "values": {
+            "0.5": 14,
+            "0.8": 9,
+            "0.4": 6,
+            "0.7": 3,
+            "0.6": 2,
+            "CONFIDENCE": 1,
+            "0.3": 1
+          }
+        },
+        "Unnamed: 15": {
+          "dtype": "object",
+          "non_null": 36,
+          "n_unique": 22,
+          "values": {
+            "0.128": 4,
+            "0.315": 4,
+            "0.256": 2,
+            "0.192": 2,
+            "0.384": 2,
+            "0.105": 2,
+            "0.064": 2,
+            "0.12": 2,
+            "0.3": 2,
+            "0.25": 2,
+            "FINAL": 1,
+            "0.336": 1,
+            "0.06": 1,
+            "0.28": 1,
+            "0.32": 1,
+            "0.16": 1,
+            "0.2": 1,
+            "0.15": 1,
+            "0.4": 1,
+            "0.35": 1,
+            "0.45": 1,
+            "0.041999999999999996": 1
+          }
+        },
+        "RATIONALE \n(See Skirrow et al. 2019)": {
+          "dtype": "str",
+          "non_null": 21,
+          "n_unique": 21,
+          "values": {
+            "Calc-silicate rocks may represent metamorphosed evaporite-bearing lithologies; but low Applicability due to many possible origins of calc-silicates": 1,
+            "Most IOCG deposit show evidence of non-magmatic basinal or metamorphic fluid contributions with influence of evaporites or evaporated seawater": 1,
+            "Some IOCG deposits show evidence of contributions of deep-sourced, plausibly magma-derived (magmatic-hydrothermal), fluids": 1,
+            "Nd isotope evidence for mafic-ultramafic source of some Cu and/or Au, via leaching of igneous rocks or directly via magmatic-hydrothermal fluids": 1,
+            "Empirical relationship observed between IOCG deposits and Fe-oxide rich pre-IOCG regional host rock packages": 1,
+            "Fe, Cu, Au, K, REE, U are depleted in regional Na-Ca alteration zones, and may represent sources of these metals in some or all IOCG deposits": 1,
+            "Possible lithospheric mantle source of ore metals and sulfur, but uncertainty in linkages to deposits reflected in low Applicability": 1,
+            "High temperature felsics favourable for driving fluid flow via steep thermal gradients": 1,
+            "Mafic magmas are favourable for driving fluid flow via steep thermal gradients": 1,
+            "Mafic underplates may represent deep heat sources driving large-scale fluid flow": 1,
+            "Locations of IOCG deposits are fault- and shear-controlled": 1,
+            "Several major IOCG deposits are located in the hanging walls of major crustal domain boundaries. Therefore, the hanging wall has been assigned a wider buffer and higher weighting than footwall": 1,
+            "Gawler and Mt Isa IOCG provinces and others globally are located at/near margins of lithospheric blocks": 1,
+            "Several  major IOCG deposits are located at tops of 'fingers' of high conductivity in crust": 1,
+            "Magnetite and hematite can provide strong redox and sulfur gradients for Cu-Au deposition, whether pre- or syn-IOCG; presence of hematite more favourable for Olympic Dam type IOCG mineralisation": 1,
+            "Redox gradient across transition from magnetite and hematite zones is the most favourable location for Cu-Au deposition of Olympic Dam type": 1,
+            "Potassic alteration is typical of most IOCG mineralised zones (deeper K-feldspar & biotite, shallower sericite) and also some regional alteration (e.g. biotite); can represent gradients in pH or temperature": 1,
+            "Chlorite-sericite-carbonate alteration is typical of upper-crustal levels of IOCG systems; may represent pH or other gradients": 1,
+            "Reduced carbon can act as a reductant for oxidised Cu-Au-bearing ore fluids": 1,
+            "Pre-existing sulfide minerals can cause reduction of fluids, and hence destabilise Cl-complexed metals": 1,
+            "Strong decreases in temperature and pressure across sharp gradients (e.g. near surface) can cause sulfide, oxide and silica deposition": 1
+          }
+        },
+        "SOURCES OF DATA": {
+          "dtype": "str",
+          "non_null": 21,
+          "n_unique": 9,
+          "values": {
+            "Stewart (2019); ASUD": 10,
+            "Duan et al. (2019)": 2,
+            "Dulfer et al. (2016 and references therein)": 2,
+            "Goodwin and Skirrow (2019 and references therein)": 2,
+            "Stewart (2019); ASUD; OZCHEM": 1,
+            "Stewart (2019); ASUD; OZCHEM; Watson and Harrison (1983);": 1,
+            "Stewart (2019)": 1,
+            "Korsch and Doublier (2016)": 1,
+            "various": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Locked named places and Q4 comparison zones (CLAUDE.md §11). Do not edit without updating CLAUDE.md.
+# Coordinates are GDA94 geographic (EPSG:4283), decimal degrees.
+# bbox order: [min_lon, min_lat, max_lon, max_lat]
+
+places:
+  cloncurry:
+    lat: -20.70
+    lon: 140.50
+  tennant_creek:
+    lat: -19.65
+    lon: 134.19
+  mount_isa:
+    lat: -20.7261
+    lon: 139.4938
+
+zones:
+  east_of_tennant_creek:
+    bbox: [134.50, -20.50, 137.50, -18.50]
+    note: "Acceptance Q4 comparison zone"
+  around_mount_isa:
+    bbox: [138.80, -21.40, 140.20, -20.00]
+    note: "Acceptance Q4 comparison zone"

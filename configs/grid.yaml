@@ -1,0 +1,23 @@
+# Locked analysis grid (CLAUDE.md §1, §6). Decision 2026-12-04: extent = GA raster footprint.
+crs: "EPSG:3577"            # GDA94 / Australian Albers (metric work)
+source_crs: "EPSG:4283"     # GDA94 geographic (all source data)
+cell_size_m: 2000
+
+# GA raster footprint (EPSG:4283), copied from the geotransform of the canonical rasters in
+# IOCG_Input_Data.gdb / IOCG_Prospectivity.gdb (reports/gdb_inventory.csv). tests/test_grid.py checks
+# these numbers against the real raster when data/raw is present.
+footprint:
+  lon_min: 132.794677734
+  lon_max: 141.514677734
+  lat_min: -21.690485840
+  lat_max: -14.185485840
+  provenance: "IOCG_Input_Data.gdb:D3_norm_int geotransform (10464 x 9006 px at 0.000833333 deg)"
+
+# A cell is valid iff its centre (back-projected to EPSG:4283) lies inside the footprint.
+# Grid origin = footprint bounds in EPSG:3577 snapped outward to multiples of cell_size_m.
+footprint_densify_points: 400   # points per footprint edge when projecting (Albers curves lon/lat edges)
+
+# Sea / Gulf of Carpentaria cells: NOT masked. No layer in the two primary files gives a reliable
+# coastline (tested: AusLAMP S6/P4, AusREM D3/P3 zeros, union of solid-geology proxies). See
+# reports/sea_boundary_probe.md. Documented as a known limitation (decision 2026-12-04, option a->c fallback).
+sea_mask: null

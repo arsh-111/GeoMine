@@ -1,0 +1,110 @@
+# Layer audit + layer -> mineral-system component mapping (CLAUDE.md §3 rule 6, §7).
+# Adding a layer later = adding an entry here (no code change).
+#
+# GA criterion codes -> components (decoded from 'IOCG Assessment Criteria Table.xlsx', sheet
+# 'TISA IOCG ASSESSMENT'):  S = 1. Sources of metals, fluids and ligands   -> source
+#                           D = 2. Energy sources / fluid-flow drivers      -> energy
+#                           P = 3. Fluid-flow pathways and architecture     -> pathway
+#                           T = 4. Ore depositional gradients (traps)       -> deposition
+# GA importance/applicability/confidence weights are joined from that table into
+# reports/layer_audit.md as METADATA ONLY. They are not used for scoring: GA built its assessment
+# knowing deposit locations, so baseline weights are decided separately in Phase 2 (rule 5).
+#
+# Rule 6 check (scripts/layer_audit.py scans every criterion text): no proxy is derived from deposit
+# or occurrence locations. Criteria were *chosen* using published deposit-geology associations
+# (e.g. "IOCG deposits are fault- and shear-controlled"); that is mineral-systems knowledge, not a
+# location-derived layer. Stated as a caveat in REPORT.md.
+#
+# Value encoding of every input layer: Int32 0..1000 (GA-normalised), NO NoData value set.
+#   kind binary  : {0, 1000} presence of a mapped unit/structure; 0 = absent OR unmapped (indistinguishable)
+#   kind ordinal : {0, 333, 666, 1000} AusLAMP conductivity classes
+#   kind continuous: 0..1000 AusREM-derived; 0 occurs only in isolated blocks -> treated as missing
+# Resampling to 2 km (Phase 2): average (binary -> fraction of cell covered; others -> mean).
+#
+# thin categories (static, per layer; per-cell confidence combines them in Phase 4):
+#   coarse_geophysics : long-wavelength model (AusREM tomography / AusLAMP MT) much coarser than 2 km
+#   low_ga_confidence : GA's own CONFIDENCE weight <= 0.4 for the criterion
+# missing rule: zero_is_missing -> value 0 means "no data" for this layer (cell flagged missing_layers)
+
+source_container: "IOCG_Input_Data.gdb"
+
+components:
+  source:
+    description: "Sources of metals, fluids and ligands (GA criteria S1-S6)"
+    features:
+      - {layer: S1b_norm_int, ga_criterion: S1b, kind: binary, source_data: "Solid Geology", note: "sulfate- and evaporite-bearing units (non-magmatic brine source)"}
+      - {layer: S2_norm_int,  ga_criterion: S2,  kind: binary, source_data: "Solid Geology", note: "granites (magmatic-hydrothermal brine source)"}
+      - {layer: S3a_norm_int, ga_criterion: S3a, kind: binary, source_data: "Solid Geology", note: "mafic/ultramafic units (magmatic Cu-Au source), sub-class a"}
+      - {layer: S3b_norm_int, ga_criterion: S3b, kind: binary, source_data: "Solid Geology", note: "criterion S3, sub-class b"}
+      - {layer: S4_norm_int,  ga_criterion: S4,  kind: binary, source_data: "Solid Geology", note: "hematite/ironstone/BIF/magnetic sediments (pre-IOCG Fe-rich basin)"}
+      - {layer: S5_norm_int,  ga_criterion: S5,  kind: binary, source_data: "Solid Geology", note: "sodic-altered units"}
+      - {layer: S6_norm_int,  ga_criterion: S6,  kind: ordinal, source_data: "AusLAMP (mantle)", note: "mantle conductors 100 km to Moho, projected vertically", thin: [coarse_geophysics]}
+  energy:
+    description: "Energy sources / fluid-flow drivers (GA criteria D1-D3)"
+    features:
+      - {layer: D1a_norm_int, ga_criterion: D1a, kind: binary, source_data: "Solid Geology", note: "large-volume high-T crustal melts, sub-class a", thin: [low_ga_confidence]}
+      - {layer: D1b_norm_int, ga_criterion: D1b, kind: binary, source_data: "Solid Geology", note: "criterion D1, sub-class b", thin: [low_ga_confidence]}
+      - {layer: D1c_norm_int, ga_criterion: D1c, kind: binary, source_data: "Solid Geology", note: "criterion D1, sub-class c", thin: [low_ga_confidence]}
+      - {layer: D2a_norm_int, ga_criterion: D2a, kind: binary, source_data: "Solid Geology", note: "mafic-ultramafic magmatism, sub-class a"}
+      - {layer: D2b_norm_int, ga_criterion: D2b, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class b"}
+      - {layer: D2c_norm_int, ga_criterion: D2c, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class c"}
+      - {layer: D2d_norm_int, ga_criterion: D2d, kind: binary, source_data: "Solid Geology", note: "criterion D2, sub-class d"}
+      - {layer: D3_norm_int,  ga_criterion: D3,  kind: continuous, source_data: "AusREM (crust)", note: "mafic intrusive heat sources mid-deep crust (Vp > 7.1 km/s)", thin: [coarse_geophysics, low_ga_confidence], missing: zero_is_missing}
+  pathway:
+    description: "Fluid-flow pathways and architecture (GA criteria P1-P4)"
+    features:
+      - {layer: P1_norm_int,  ga_criterion: P1,  kind: binary, source_data: "Solid Geology", note: "faults/shears (permeable structures)"}
+      - {layer: P2a_norm_int, ga_criterion: P2a, kind: binary, source_data: "Major Crustal Boundaries", note: "crustal-scale weak zones, sub-class a", thin: [low_ga_confidence]}
+      - {layer: P2b_norm_int, ga_criterion: P2b, kind: binary, source_data: "Major Crustal Boundaries", note: "criterion P2, sub-class b", thin: [low_ga_confidence]}
+      - {layer: P3_norm_int,  ga_criterion: P3,  kind: continuous, source_data: "AusREM (mantle)", note: "lithosphere-scale weak zones (horizontal Vsv gradient)", thin: [coarse_geophysics], missing: zero_is_missing}
+      - {layer: P4_norm_int,  ga_criterion: P4,  kind: ordinal, source_data: "AusLAMP (crust)", note: "crustal conductors above Moho to 15 km", thin: [coarse_geophysics]}
+  deposition:
+    description: "Ore depositional gradients / traps (GA criteria T1-T3)"
+    features:
+      # T1a is PIXEL-IDENTICAL to S4 (scripts/layer_audit.py, full resolution). GA uses the same Fe-rich rocks as
+      # Fe source (S4) and chemical trap (T1a). Phase 2 decision: keep in both components for the baseline
+      # (GA rationale) but feed the ML model only once to avoid perfectly collinear features.
+      - {layer: T1a_norm_int,  ga_criterion: T1a,  kind: binary, source_data: "Solid Geology", note: "Fe-rich lithologies (chemical trap)", duplicate_of: S4_norm_int}
+      - {layer: T1b1_norm_int, ga_criterion: T1b1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b1"}
+      - {layer: T1b2_norm_int, ga_criterion: T1b2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b2"}
+      - {layer: T1b3_norm_int, ga_criterion: T1b3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b3"}
+      - {layer: T1b4_norm_int, ga_criterion: T1b4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class b4"}
+      - {layer: T1c1_norm_int, ga_criterion: T1c1, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c1"}
+      - {layer: T1c2_norm_int, ga_criterion: T1c2, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c2"}
+      - {layer: T1c3_norm_int, ga_criterion: T1c3, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c3"}
+      - {layer: T1c4_norm_int, ga_criterion: T1c4, kind: binary, source_data: "Magnetite/Hematite inversions", note: "inversion proxy class c4"}
+      - {layer: T2_norm_int,   ga_criterion: T2,   kind: binary, source_data: "Magnetite/Hematite inversions", note: "redox gradient derived from T1b and T1c"}
+      - {layer: T3_norm_int,   ga_criterion: T3,   kind: binary, source_data: "Solid Geology", note: "potassic-altered units (physico-chemical gradient)"}
+
+# Every row of reports/gdb_inventory.csv must resolve to exactly one decision (tests/test_layer_audit.py).
+# Resolution order: components.features (container = source_container) -> explicit entries -> container rules.
+layer_audit:
+  baseline_only:       # GA potential maps: comparison/visualisation only, never features/labels (rule 1)
+    container: "IOCG_Prospectivity.gdb"
+    layers:
+      IOCG_Final:        {ga_model: comprehensive, component: final}
+      IOCG_Final_S_norm: {ga_model: comprehensive, component: source}
+      IOCG_Final_D_norm: {ga_model: comprehensive, component: energy}
+      IOCG_Final_P_norm: {ga_model: comprehensive, component: pathway}
+      IOCG_Final_T_norm: {ga_model: comprehensive, component: deposition}
+      IOCG_C:            {ga_model: coverage, component: final}
+      IOCG_C_S_norm:     {ga_model: coverage, component: source}
+      IOCG_C_D_norm:     {ga_model: coverage, component: energy}
+      IOCG_C_P_norm:     {ga_model: coverage, component: pathway}
+      IOCG_C_T_norm:     {ga_model: coverage, component: deposition}
+    model_mapping_evidence: >-
+      'C' = GA 'IOCG_Coverage' (consistently-mapped) model: its source and energy components equal the only
+      coverage-model criteria in those components (S6, D3), checked pixel-wise by scripts/layer_audit.py.
+      'Final' = 'IOCG_Comprehensive' model by elimination.
+  excluded:
+    - {container: "IOCG_Input_Data.gdb", name: "Blank_raster", reason: "constant value 1 everywhere (template raster, no information)"}
+    - {container: "IOCG_Prospectivity.gdb", name: "TISA_Investigation_Area", reason: "unreadable (Esri CDF compression); readable shapefile copy exists in IOCG_Prospectivity.zip"}
+    - {container: "IOCG_Prospectivity.zip", name: "TISA_Investigation_Area", reason: "data-acquisition focus-area boundary (Minerals FutureX), not geology; smaller than raster extent; context only"}
+  excluded_containers:
+    IOCG_Input_Data.zip: "GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical"
+    IOCG_Prospectivity.zip: "GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature)"
+
+# Phase 2 placeholders (label-free baseline, rule 5). Proposed above for S4/T1a - awaiting Phase 2 approval.
+baseline:
+  epsilon: 0.01
+  weights: null        # decided in Phase 2 with a-priori geological rationale
