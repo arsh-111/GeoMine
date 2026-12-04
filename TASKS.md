@@ -27,12 +27,14 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Initial `scripts/run_all.py` (download → smoke → inventory → layer_audit → grid → labels → features → baseline; `--only/--skip`)
 
 ## Phase 3 — ML Model & Spatial Validation (MUST)
-- [ ] Regularised logistic regression (PU: positives vs. background sample outside buffer)
-- [ ] Spatial block CV (≥ 50 km blocks, buffer), nested inner CV for hyperparameters
-- [ ] Metrics: AUC, capture @5/10/20 % area, success-rate curves, deposits tested — baseline, ML, **both GA maps**
-- [ ] Pooled OOF + per-fold spread + bootstrap CIs; random-CV contrast (labelled)
-- [ ] Failure analysis of low-scoring known deposits
-- [ ] (optional) gradient boosting
+- [x] Regularised logistic regression, PU background = all unlabelled training cells >10 km from training positives (Model A: 30 layers; Model B: 4 log-components)
+- [x] Spatial block CV: 50 km blocks, 5 folds × 5 positive cells, 10 km buffer (25 km sensitivity), nested inner spatial CV for C
+- [x] Metrics: AUC, capture @5/10/20 %, success-rate curves, n tested: baseline, A, B, GBDT, **both GA maps** (`reports/validation.md`)
+- [x] Pooled OOF (within-fold percentiles) + per-fold spread + block-bootstrap CIs + paired differences; random-CV contrast; leave-one-district-out
+- [x] Failure analysis (`reports/failure_analysis.md`): 9/25 positive cells < p80
+- [x] GBDT (depth 2, monotone): not kept (paired capture@10 −0.04 [−0.16, 0.00]), reported as a negative result
+- [x] Stretch 1: per-cell uncertainty (55 refits) + component and ε ablations (`reports/ablation_uncertainty.md`)
+- [ ] **DECISION NEEDED (Phase 4):** which score the API serves (recommendation: label-free baseline primary; A/B as comparison)
 
 ## Phase 4 — Explanations & API (MUST)
 - [ ] Exact log-decomposition (baseline) / linear attributions (ML), tested to sum

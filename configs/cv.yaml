@@ -1,0 +1,39 @@
+# Spatial validation settings (CLAUDE.md §7, rule 3-4). Approved 2026-12-04 (Phase 3 plan).
+seed: 20261204
+
+blocks:
+  size_m: 50000            # >= 50 km square blocks aligned to the 2 km grid (25 x 25 cells)
+folds:
+  k: 5                     # positive blocks assigned greedily (largest first) to the fold with fewest positives
+buffer_m: 10000            # training cells within this distance (centre-to-centre) of any test cell are dropped
+buffer_sensitivity_m: 25000
+
+background:
+  # PU handling: positives vs ALL unlabelled training cells farther than this from any training positive.
+  # Unlabelled cells are never treated as confirmed negatives; class_weight='balanced' equalises influence.
+  exclusion_m: 10000
+
+model_a:                   # L2 logistic regression on the ML feature list (30 layers)
+  C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 1.0, 10.0]
+  inner_folds: 3           # inner spatial CV over training blocks only (same block/buffer rules)
+  inner_metric: auc
+model_b:                   # logistic regression on log(baseline component scores): learned version of the baseline
+  C: 1.0                   # 4 features -> mild regularisation, not tuned
+gbdt:                      # conditional model: kept only if it beats Model A on the paired block bootstrap
+  max_depth: 2
+  learning_rate: 0.05
+  max_iter: 200
+  l2_regularization: 1.0
+  min_samples_leaf: 50
+
+district_split:            # leave-one-district-out (labelled extra test): west half vs east half of the grid
+  lon: 137.0               # Tennant Creek district lies west, Cloncurry-Mount Isa district east
+
+evaluation:
+  area_fractions: [0.05, 0.10, 0.20]
+  bootstrap_reps: 2000     # resampling positive BLOCKS (positives are clustered)
+  ci: 0.95
+
+stretch:
+  uncertainty_refits: 50   # bootstrap refits of Model A on resampled positive blocks
+  epsilon_grid: [0.001, 0.01, 0.05]
