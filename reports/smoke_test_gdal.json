@@ -1,0 +1,25 @@
+{
+  "checks": {
+    "gdal_ge_3_7": "passed",
+    "openfilegdb_raster_driver": "passed",
+    "gdb_raster_open": "passed"
+  },
+  "gdal_version": "3.12.3",
+  "rasterio": "1.4.4 (GDAL 3.12.3)",
+  "pyogrio": "0.12.1 (GDAL 3.12.3)",
+  "gdb": "data/raw/130587_00_1/TISA_IOCG_Prospectivity/IOCG_Input_Data.gdb",
+  "raster_test": {
+    "n_raster_subdatasets": 32,
+    "opened": "OpenFileGDB:\"/app/data/raw/130587_00_1/TISA_IOCG_Prospectivity/IOCG_Input_Data.gdb\":D3_norm_int",
+    "size": [
+      10464,
+      9006,
+      1
+    ],
+    "dtype": "Int32",
+    "block_read_shape": [
+      128,
+      128
+    ]
+  }
+}

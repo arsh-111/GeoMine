@@ -1,0 +1,42 @@
+# Layer -> feature -> mineral-system component mapping (CLAUDE.md §7).
+# STATUS: SCAFFOLD ONLY. Populate after the Phase 1 layer inventory and the Layer Audit
+# (every package layer classified feature / baseline-only / excluded with reason).
+# Adding a layer later must be a config change only.
+#
+# Feature entry format:
+#   - name: <feature_name>
+#     layer: "<exact layer name from reports/gdb_inventory.csv>"
+#     kind: raster_continuous | raster_categorical | vector_distance | vector_density | vector_categorical
+#     resample: average | bilinear | nearest | mode
+#     transform: null              # e.g. log1p, distance_km
+#     direction: +1                # a-priori sign for the label-free baseline (+1 higher = more favourable)
+#     rationale: "<geological reason>"
+#     thin_rule: null              # how coverage is flagged thin for this layer
+
+grid:
+  crs: "EPSG:3577"
+  cell_size_m: 2000
+
+components:
+  source:
+    description: "Metals, fluids and ligands (magmatic / metasedimentary sources, geochemistry)"
+    baseline_weight: 1.0           # a-priori, label-free (rule 5)
+    features: []
+  energy:
+    description: "Drivers of fluid flow (magmatic / thermal proxies, crustal architecture)"
+    baseline_weight: 1.0
+    features: []
+  pathway:
+    description: "Fluid pathways (crustal-scale faults / boundaries, structural density)"
+    baseline_weight: 1.0
+    features: []
+  deposition:
+    description: "Depositional traps (magnetic / gravity highs and gradients, redox / chemical traps)"
+    baseline_weight: 1.0
+    features: []
+
+baseline:
+  epsilon: 0.01                    # clip component scores to [epsilon, 1] before the geometric mean
+
+# Layer audit results: layer name -> feature | baseline_only | excluded (+ reason)
+layer_audit: {}

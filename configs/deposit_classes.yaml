@@ -1,0 +1,23 @@
+# Deposit class decisions for positive labels (CLAUDE.md §6, rules 7 & 9).
+# STATUS: SCAFFOLD ONLY — no classes decided yet. Populate after inspecting the real
+# Appendix A columns (reports/appendix_a_inspection.md) and Appendix C.
+#
+# Label construction reads THIS file, never the downloaded Appendix C, so headline
+# results reproduce from the two primary files alone.
+#
+# Entry format (one per distinct value found in the Appendix A classification column):
+#   - value: "<exact string from Appendix A>"
+#     decision: include | exclude
+#     tier: strict | broad          # 'broad' only with explicit geological rationale + sensitivity run
+#     rationale: "<geological reason>"
+#     appendix_c_ref: "<sheet/row or class code in Appendix C>"
+
+policy:
+  mode: strict                     # strict IOCG first; 'broad' is a sensitivity variant only
+  source_column: null              # TODO: set to the real Appendix A deposit-type column after inspection
+  lon_column: null                 # TODO
+  lat_column: null                 # TODO
+  id_column: null                  # TODO
+  dedupe_per_cell: true            # one positive per 2 km cell
+
+classes: []                        # TODO: populate after Appendix A / C inspection
