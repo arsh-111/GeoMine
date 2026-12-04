@@ -1,8 +1,8 @@
 # Step 2 of the two-step run (CLAUDE.md §5):
 #   1) python scripts/run_all.py   (or: docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py)
-#   2) docker compose up           (API on http://localhost:8000; OpenAPI at /docs)
+#   2) docker compose up           (UI on http://localhost:8080; API on http://localhost:8000, OpenAPI at /docs)
 # No pipeline step runs inside `docker compose up`. The API refuses to start if step 1 has not been run.
-# The frontend service is added in Phase 5 and the optional ollama profile in Phase 6.
+# The optional ollama profile is added in Phase 6.
 services:
   api:
     build:
@@ -16,4 +16,15 @@ services:
     environment:
       GEOMINE_STRICT_STARTUP: "${GEOMINE_STRICT_STARTUP:-true}"
       LLM_PROVIDER: "${LLM_PROVIDER:-deterministic}"
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+    image: geomine-frontend
+    ports:
+      - "${UI_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
     restart: "no"

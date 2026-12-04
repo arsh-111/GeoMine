@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "model_versions": {
+    "baseline": "baseline-363212d8",
+    "model_A": "modelA-C0.003-07bff567",
+    "model_B": "modelB-babcd3c3"
+  },
+  "llm_provider": "deterministic",
+  "missing_artefacts": [],
+  "detail": "ready"
+}
