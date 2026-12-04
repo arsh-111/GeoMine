@@ -104,7 +104,26 @@ layer_audit:
     IOCG_Input_Data.zip: "GeoTIFF re-export of the gdb rasters (1 px larger, origin offset ~0.0001 deg); gdb is canonical"
     IOCG_Prospectivity.zip: "GeoTIFF re-export of the gdb GA potential rasters; gdb is canonical (also GA potential -> never a feature)"
 
-# Phase 2 placeholders (label-free baseline, rule 5). Proposed above for S4/T1a - awaiting Phase 2 approval.
+# Label-free transparent baseline (CLAUDE.md §7, rule 5). Every choice below is a-priori; nothing is fitted
+# to deposits. Decided 2026-12-04 (Phase 2 plan approval).
 baseline:
-  epsilon: 0.01
-  weights: null        # decided in Phase 2 with a-priori geological rationale
+  feature_scale: 1000            # GA-normalised 0..1000 -> 0..1 (binary layers: fraction of the 2 km cell covered)
+  # 1) criterion score  = max over a GA criterion's sub-classes (S3a/S3b -> S3, D2a..d -> D2, T1a/T1b*/T1c* -> T1).
+  #    Sub-classes are alternative expressions of one criterion; max avoids counting a criterion several times.
+  #    Criterion = leading letter + digits of ga_criterion (regex ^[SDPT]\d+).
+  criterion_aggregation: max
+  # 2) component score = fuzzy algebraic sum (probabilistic OR) of its criterion scores: c = 1 - prod(1 - s_k).
+  #    Any one sufficient process satisfies a component (e.g. one strong fluid pathway is enough).
+  #    Missing (NaN) criterion values count as "no evidence" (0) and are reported as missing layers.
+  component_aggregation: fuzzy_or
+  epsilon: 0.01                  # clip component scores to [epsilon, 1]: a zero would kill the product
+  # 3) S = 100 * prod_i c_i ** (w_i / sum w). Equal weights: in the mineral-systems framework all four
+  #    components are necessary for a deposit and there is no label-free reason to rank them.
+  #    GA importance/applicability/confidence weights are NOT used (GA built them knowing deposit locations).
+  weights: {source: 1.0, energy: 1.0, pathway: 1.0, deposition: 1.0}
+
+# Data-driven models (Phase 3) use each physical layer once: entries with duplicate_of are dropped from the
+# ML feature list (T1a == S4, pixel-identical). The baseline keeps both (GA rationale: Fe-rich rocks are both
+# an Fe source and a chemical trap). Decision approved 2026-12-04.
+ml:
+  drop_duplicates: true

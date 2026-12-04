@@ -21,3 +21,15 @@ footprint_densify_points: 400   # points per footprint edge when projecting (Alb
 # coastline (tested: AusLAMP S6/P4, AusREM D3/P3 zeros, union of solid-geology proxies). See
 # reports/sea_boundary_probe.md. Documented as a known limitation (decision 2026-12-04, option a->c fallback).
 sea_mask: null
+
+# Fixed, unambiguous diagnostic points (EPSG:4283) used by scripts/probe_sea_boundary.py and the baseline
+# summary to show how sea cells behave. Diagnostics only - never features, labels or masks.
+diagnostic_points:
+  sea:
+    gulf_central: [138.5, -15.5]
+    gulf_south: [139.5, -16.5]
+    gulf_west: [137.0, -15.0]
+  land:
+    tennant_creek: [134.19, -19.65]
+    mount_isa: [139.4938, -20.7261]
+    cloncurry: [140.50, -20.70]

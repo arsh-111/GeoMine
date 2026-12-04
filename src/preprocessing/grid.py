@@ -134,14 +134,20 @@ class GridSpec:
         return d
 
 
-def build_grid_spec(cfg: dict) -> GridSpec:
-    """Build the grid from configs/grid.yaml (footprint projected with densified edges)."""
-    fp, cell, n = cfg["footprint"], float(cfg["cell_size_m"]), int(cfg["footprint_densify_points"])
+def footprint_xy(cfg: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Footprint ring (closed, counter-clockwise from SW) in the metric CRS, edges densified."""
+    fp, n = cfg["footprint"], int(cfg["footprint_densify_points"])
     lons = np.linspace(fp["lon_min"], fp["lon_max"], n)
     lats = np.linspace(fp["lat_min"], fp["lat_max"], n)
     edge_lon = np.concatenate([lons, np.full(n, fp["lon_max"]), lons[::-1], np.full(n, fp["lon_min"])])
     edge_lat = np.concatenate([np.full(n, fp["lat_min"]), lats, np.full(n, fp["lat_max"]), lats[::-1]])
-    x, y = Transformer.from_crs(cfg["source_crs"], cfg["crs"], always_xy=True).transform(edge_lon, edge_lat)
+    return Transformer.from_crs(cfg["source_crs"], cfg["crs"], always_xy=True).transform(edge_lon, edge_lat)
+
+
+def build_grid_spec(cfg: dict) -> GridSpec:
+    """Build the grid from configs/grid.yaml (footprint projected with densified edges)."""
+    fp, cell = cfg["footprint"], float(cfg["cell_size_m"])
+    x, y = footprint_xy(cfg)
     x_min = np.floor(x.min() / cell) * cell
     x_max = np.ceil(x.max() / cell) * cell
     y_min = np.floor(y.min() / cell) * cell

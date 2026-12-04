@@ -24,8 +24,9 @@ from src.utils.config import REPO_ROOT, REPORTS_DIR, load_yaml  # noqa: E402
 
 gdal.UseExceptions()
 GDB = REPO_ROOT / "data/raw/130587_00_1/TISA_IOCG_Prospectivity/IOCG_Input_Data.gdb"
-SEA = {"gulf_central": (138.5, -15.5), "gulf_south": (139.5, -16.5), "gulf_west": (137.0, -15.0)}
-LAND = {"tennant_creek": (134.19, -19.65), "mount_isa": (139.4938, -20.7261), "cloncurry": (140.50, -20.70)}
+_PTS = load_yaml("grid")["diagnostic_points"]
+SEA = {k: tuple(v) for k, v in _PTS["sea"].items()}
+LAND = {k: tuple(v) for k, v in _PTS["land"].items()}
 SOLID_GEOLOGY = [
     "S1b",
     "S2",

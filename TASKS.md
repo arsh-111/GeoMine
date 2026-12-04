@@ -20,10 +20,11 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 
 ## Phase 2 — Features & Baseline (MUST)
 - [x] `configs/features.yaml` populated for all 4 components (31 features: source 7, energy 8, pathway 5, deposition 11)
-- [ ] Per-cell feature table (Parquet), correct resampling per layer type, NoData preserved (D3/P3 zero = missing)
-- [ ] **DECISION NEEDED:** S4/T1a duplicate handling (proposal in `configs/features.yaml`)
-- [ ] Label-free baseline: component scores in [ε,1], weighted geometric mean → 0–100; a-priori weights
-- [ ] Leakage guard tests (no deposit-derived or GA-potential columns)
+- [x] Per-cell feature table (`scripts/build_features.py`): 191,718 cells × 31 features + footprint_frac; GDAL average resampling (tested on synthetic rasters); D3/P3 zero = missing (696/704 cells)
+- [x] S4/T1a: both in baseline, T1a dropped from ML feature list (decision 2026-12-04)
+- [x] Label-free baseline (`scripts/build_baseline.py`): max → fuzzy OR → clip [0.01,1] → equal-weight geometric mean; exact log decomposition (error 0); behaviour notes in `reports/phase2_summary.md`
+- [x] Leakage guard tests (feature-table denylist; baseline API has no label input; extra label/GA columns cannot change scores)
+- [x] Initial `scripts/run_all.py` (download → smoke → inventory → layer_audit → grid → labels → features → baseline; `--only/--skip`)
 
 ## Phase 3 — ML Model & Spatial Validation (MUST)
 - [ ] Regularised logistic regression (PU: positives vs. background sample outside buffer)
