@@ -271,10 +271,10 @@ export interface components {
             model_version: string;
             /**
              * Provider
-             * @description provider that produced the answer
+             * @description provider that produced the answer (groq: opt-in hosted provider)
              * @enum {string}
              */
-            provider: "deterministic" | "ollama";
+            provider: "deterministic" | "ollama" | "groq";
             /**
              * Requested Provider
              * @description LLM_PROVIDER setting

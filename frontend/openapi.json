@@ -182,10 +182,11 @@
             "type": "string"
           },
           "provider": {
-            "description": "provider that produced the answer",
+            "description": "provider that produced the answer (groq: opt-in hosted provider)",
             "enum": [
               "deterministic",
-              "ollama"
+              "ollama",
+              "groq"
             ],
             "title": "Provider",
             "type": "string"

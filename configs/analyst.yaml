@@ -68,3 +68,17 @@ policy_notes:
     - "GA values are 0-1 potential values averaged over the 2 km cell, from two GA assessments: comprehensive (best where rocks outcrop) and consistently-mapped (more even under cover)."
     - "They are read-only references, never used in scoring, and GA built them knowing deposit locations."
     - "Our score is a 0-100 relative ranking; compare ranks or component patterns, not raw values."
+
+groq:
+  # OPT-IN hosted provider (CLAUDE.md §1 amendment 2026-12-05): used only with LLM_PROVIDER=groq and a
+  # GROQ_API_KEY. OpenAI-compatible chat completions with native tool calling. Model: env GROQ_MODEL.
+  base_url: https://api.groq.com/openai/v1
+  max_tool_rounds: 4
+  temperature: 0
+  # 429 handling: wait retry-after / x-ratelimit-reset-* if <= max_wait_s, at most rate_limit_retries times;
+  # otherwise fall back to deterministic ("rate limited"). Env overrides: GROQ_MAX_WAIT_S, GROQ_RATE_LIMIT_RETRIES.
+  max_wait_s: 20
+  rate_limit_retries: 2
+  # pacing: if the last response left fewer tokens than this (x-ratelimit-remaining-tokens), wait for the
+  # token reset before the next call (one tool-calling request with the schema is ~2-3k tokens)
+  min_remaining_tokens: 3000

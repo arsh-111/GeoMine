@@ -25,6 +25,10 @@ services:
       OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
       OLLAMA_MODEL: "${OLLAMA_MODEL:-}"
       OLLAMA_TOOL_MODE: "${OLLAMA_TOOL_MODE:-prompt}"
+      # OPT-IN hosted provider (LLM_PROVIDER=groq). The key comes from the untracked root .env via variable
+      # substitution; empty when absent, and the API then answers deterministically (fallback).
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-20b}"
     extra_hosts:
       - "host.docker.internal:host-gateway"   # host Ollama on Linux (Docker Desktop resolves it already)
     restart: "no"
