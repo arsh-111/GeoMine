@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type AskResponse, type Citation, askAnalyst } from "../api/client";
+import { AnswerText } from "../lib/answer";
 import { errorMessage, fmtCoord } from "../lib/format";
 
 /** The 10 acceptance questions (CLAUDE.md §11) as one-click presets. `cell` = uses the selected cell. */
@@ -50,7 +51,7 @@ function Result({ d, onCite }: { d: AskResponse; onCite: (c: Citation) => void }
           {d.grounding.wording_violations.length > 0 && `; wording: ${d.grounding.wording_violations.join(" | ")}`}
         </p>
       )}
-      <p className="answer">{d.answer}</p>
+      <AnswerText text={d.answer} />
       {d.citations.length > 0 && (
         <>
           <h3>Cited locations</h3>
@@ -59,7 +60,7 @@ function Result({ d, onCite }: { d: AskResponse; onCite: (c: Citation) => void }
               <li key={c.cell_id}>
                 <button type="button" onClick={() => onCite(c)}
                         aria-label={`Show ${c.label} on the map and explain it`}>
-                  {c.label} &middot; {fmtCoord(c.lat, c.lon)}
+                  {c.label} <span className="num muted">{fmtCoord(c.lat, c.lon)}</span>
                 </button>
               </li>
             ))}
@@ -67,11 +68,12 @@ function Result({ d, onCite }: { d: AskResponse; onCite: (c: Citation) => void }
         </>
       )}
       <details>
-        <summary>Tool trace ({d.tool_calls.length}) &middot; {d.grounding.numbers_checked.length} numbers checked</summary>
+        <summary>Tool trace ({d.tool_calls.length}), {d.grounding.numbers_checked.length} numbers checked</summary>
         <ol className="small">
           {d.tool_calls.map((t, i) => (
             <li key={i}>
-              <code>{t.name}({JSON.stringify(t.args)})</code> {t.ok ? "ok" : `failed: ${t.error}`} &middot; {t.ms} ms
+              <code>{t.name}({JSON.stringify(t.args)})</code> {t.ok ? "ok" : `failed: ${t.error}`},{" "}
+              <span className="num">{t.ms} ms</span>
             </li>
           ))}
         </ol>
@@ -100,12 +102,20 @@ export function AskPanel({ provider, selected, onCite }: AskPanelProps) {
   };
 
   return (
-    <section className="card ask" aria-labelledby="ask-h">
-      <h2 id="ask-h">Ask the analyst</h2>
+    <section className="pane ask" aria-labelledby="ask-h">
+      <div className="pane-head">
+        <h2 id="ask-h">Ask the analyst</h2>
+        <span className="provider">Provider <code>{provider ?? "unknown"}</code></span>
+      </div>
       <p className="small">
-        Answers use only GeoMine&apos;s API tools; every number is checked against the tool outputs. Provider:{" "}
-        <code>{provider ?? "unknown"}</code>.{" "}
-        {selected ? `"This cell" = ${fmtCoord(selected.lat, selected.lon)}.` : "Select a cell for \"this cell\" questions."}
+        Answers use only GeoMine&apos;s API tools, and every number is checked against the tool outputs.
+      </p>
+      <p className="context small">
+        {selected ? (
+          <>&ldquo;This cell&rdquo; = <span className="num">{fmtCoord(selected.lat, selected.lon)}</span></>
+        ) : (
+          <>Select a cell on the map for &ldquo;this cell&rdquo; questions (Q6, Q8&ndash;Q10).</>
+        )}
       </p>
       <div className="chips" role="group" aria-label="Acceptance questions">
         {PRESETS.map((p) => (

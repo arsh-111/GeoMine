@@ -70,6 +70,7 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Two-step run verified on a clean `git clone` (`run_all.py` → `docker compose -p geomine-clean up --build`, `UI_PORT=8081`): all 14 steps ok in 44.6 min; every data artefact byte-identical to the dev build (manifest differs only in `created_utc`); UI/health/explain/ask OK; empty `data/` → exit 3; 174 tests + deterministic eval 10/10 + 8/8 in the clone (`reports/phase7_reproducibility.md`)
 - [x] `REPORT.md` — 4 A4 pages by headless-Chrome PDF print (`scripts/render_report_html.py`)
 - [x] `README.md` (track, quickstart, architecture, API, env vars, port overrides, decisions, limitations, attribution), `AI_USAGE.md` (hours column left to developer), `Makefile`
+- [x] UI polish ("survey sheet"): map-first layout, tabs, on-map legend, percentile ruler, safe answer rendering; 41 Vitest + browser checks at 1280×800 / 1440×900; `/code-review` findings fixed (`reports/phase7_summary.md`)
 - [x] Demo script `docs/demo_script.md` (4:45, flows verified in Phases 5–6)
 - [ ] Record the demo video (developer)
 - [ ] Fill in hours in `AI_USAGE.md` (developer)

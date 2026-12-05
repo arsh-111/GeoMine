@@ -21,8 +21,8 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
   const [n, setN] = useState(initialN);
   const [minKm, setMinKm] = useState(initialMinKm);
   return (
-    <section aria-labelledby="targets-h" className="card">
-      <h2 id="targets-h">Top targets</h2>
+    <section aria-labelledby="targets-h" className="pane">
+      <h2 id="targets-h" className="sr-only">Top targets</h2>
       <form
         className="target-form"
         onSubmit={(e) => {
@@ -35,13 +35,14 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
           <input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} />
         </label>
         <label>
-          Min km from known deposits
+          Min. km from known
           <input type="number" min={0} max={500} value={minKm} onChange={(e) => setMinKm(Number(e.target.value))} />
         </label>
         <button type="submit">Update</button>
       </form>
       <p className="small">
-        Ranked by baseline score, at least 20 km apart, offshore excluded; distance filter applied after scoring.
+        Ranked by baseline score, at least 20 km apart, offshore cells excluded. The distance filter is applied
+        after scoring.
       </p>
       {state.status === "loading" && (
         <ul aria-busy="true" aria-label="Loading targets">
@@ -62,13 +63,16 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
                 onClick={() => onSelect(t)}
               >
                 <span className="rank">{t.rank}</span>
-                <span>
-                  <strong>{fmtScore(t.score)}</strong> ({fmtPercentile(t.percentile)}) &middot;{" "}
-                  <span className={`badge ${t.confidence}`}>{t.confidence}</span>
-                  <br />
-                  <span className="small">{fmtCoord(t.lat, t.lon)} &middot; {t.dist_any_deposit_km.toFixed(0)} km from known</span>
-                  <br />
-                  <span className="small">{t.reason}</span>
+                <span className="target-body">
+                  <span className="target-line">
+                    <strong className="num">{fmtScore(t.score)}</strong>
+                    <span className="num muted">{fmtPercentile(t.percentile)}</span>
+                    <span className={`badge ${t.confidence}`}>{t.confidence}</span>
+                  </span>
+                  <span className="target-line small num">
+                    {fmtCoord(t.lat, t.lon)}, {t.dist_any_deposit_km.toFixed(0)} km from known
+                  </span>
+                  <span className="target-reason small">{t.reason}</span>
                 </span>
               </button>
             </li>

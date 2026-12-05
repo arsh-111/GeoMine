@@ -27,3 +27,16 @@
 - **Ollama eval not re-run:** memory is tight, and the decision was not to pull a larger model. Run 2 is the recorded result.
 - **Hosted-LLM comparison (Groq/Gemini):** deferred and not approved. It conflicts with the locked LLM decision in CLAUDE.md §1/§11.
 - **Stretch items 2–4 not started:** calibration and counterfactuals, pipeline caching, and CI / swipe / hosted demo.
+
+## UI polish ("survey sheet" plan, approved 2026-12-05)
+- **Layout:** map-first. Left rail is 248 px, collapsing to a 36 px strip, with Targets/Layers tabs. The legend floats on the map and collapses, but the ranking note and coverage/uncertainty keys always stay visible. Inspector is 352 px with Explain/Ask tabs; both stay mounted so answers persist. Citations switch to Explain and focus "Back to answer". Map clicks don't switch tabs.
+- **Style:** cool-neutral tokens, hairline rules instead of boxed cards, system fonts, `tabular-nums` on every number, and a percentile ruler using the map's viridis ramp.
+- **Analyst answers:** rendered as React nodes by `src/lib/answer.tsx`, never as HTML. It handles paragraphs, bullet and numbered lists (keeping the numbers written in the answer), nested items, `**bold**` and `` `code` ``. A stray `**` stays literal.
+- **Guardrails unchanged:** `openapi.json`, `schema.d.ts`, `client.ts` and `MapView.tsx` (nearest resampling, OSM fallback) untouched; attribution, citation and ranking-note strings byte-identical; no new dependencies.
+- **Checks:** Vitest 41/41, typecheck, ESLint, Vite build, and the frontend Docker build (same checks).
+- **Headless Chrome** at 1280×800 and 1440×900 (overview, target 1 at zoom 11, Q1, Q8): no clipped panels or text, no literal `**`, the legend clears the scale bar and attribution, no console errors. The map is 680 px (53 %) at 1280 and 840 px (58 %) at 1440. Screenshots: `figures/phase7/ui_*.png`.
+- **`/code-review` (medium):** 5 findings, all fixed with regression tests:
+  - numbered-list renumbering and nested lists;
+  - map click hid the Ask panel;
+  - focus lost when following a citation;
+  - collapsed legend hid the coverage key.
