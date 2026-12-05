@@ -60,10 +60,44 @@ describe("App", () => {
   it("a cited location from the analyst flies the map and explains that cell", async () => {
     const seen = stubApi();
     render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Ask analyst" }));
     await userEvent.click(await screen.findByRole("button", { name: /Q2/ }));
     await userEvent.click(await screen.findByRole("button", { name: /Show target 1 on the map/ }));
-    await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeInTheDocument());
+    // the inspector switches to the explanation of the cited cell
+    await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeVisible());
+    expect(screen.getByRole("tab", { name: "Explain" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Back to answer" })).toHaveFocus(); // focus not lost to <body>
     expect(seen).toContain("/api/ask");
+    // and the answer survived the tab switch: "Back to answer" shows it again
+    await userEvent.click(screen.getByRole("button", { name: "Back to answer" }));
+    expect(screen.getByRole("tab", { name: "Ask analyst" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/Top 5 targets/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /Show target 1 on the map/ })).toBeVisible();
+  });
+
+  it("picking a cell on the map while on Ask keeps the Ask panel and sets 'this cell'", async () => {
+    stubApi();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Ask analyst" }));
+    expect(screen.getByText(/Select a cell on the map/)).toBeVisible();
+    await userEvent.click(screen.getByText("stub-map"));
+    await waitFor(() => expect(screen.getByText(/This cell/)).toBeVisible());
+    expect(screen.getByRole("tab", { name: "Ask analyst" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("tabs are keyboard-operable and the side panel collapses", async () => {
+    stubApi();
+    render(<App />);
+    const targetsTab = await screen.findByRole("tab", { name: "Targets" });
+    targetsTab.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Layers" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Layers" })).toHaveFocus();
+    expect(await screen.findByRole("radio", { name: "Prospectivity score (primary)" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Collapse side panel" }));
+    expect(screen.queryByRole("tab", { name: "Layers" })).toBeNull(); // hidden, not just scrolled away
+    await userEvent.click(screen.getByRole("button", { name: "Expand side panel" }));
+    expect(screen.getByRole("tab", { name: "Layers" })).toBeInTheDocument();
   });
 
   it("shows a startup error banner when artefacts are missing", async () => {

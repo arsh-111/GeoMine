@@ -1,28 +1,52 @@
+import { useEffect, useRef } from "react";
 import type { Explanation } from "../api/client";
 import { COMPONENTS, RANKING_NOTE, errorMessage, fmtCoord, fmtPercentile, fmtPoints, fmtScore, titleCase }
   from "../lib/format";
+import { type ContinuousLegend, gradientCss } from "../lib/legend";
 import type { SelectionState } from "../state/selection";
 
-function Body({ d }: { d: Explanation }) {
+const RULER_MARKS = [50, 80, 90]; // p95/p99 would crowd the right end; the tick marks the cell itself
+
+/** Regional-percentile ruler painted with the map's own colour ramp, with a tick at this cell. */
+function PercentileRuler({ percentile, ramp }: { percentile: number; ramp?: ContinuousLegend }) {
+  const at = Math.min(Math.max(percentile, 0), 100);
+  return (
+    <div className="ruler" role="img"
+         aria-label={`Regional percentile ${fmtPercentile(percentile)} on a 0 to 100 scale`}>
+      <div className="ruler-track" style={ramp ? { background: gradientCss(ramp) } : undefined}>
+        {/* clamp keeps the 3 px tick inside the track at p0 / p100 */}
+        <span className="ruler-tick" style={{ left: `clamp(1.5px, ${at}%, calc(100% - 1.5px))` }} />
+      </div>
+      <div className="ruler-marks" aria-hidden="true">
+        {RULER_MARKS.map((m) => (
+          <span key={m} style={{ left: `${m}%` }}>p{m}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Body({ d, ramp }: { d: Explanation; ramp?: ContinuousLegend }) {
   const ga = d.reference.ga_potential;
   return (
     <>
-      <p className="small">
-        Cell <code>{d.cell_id}</code> &middot; {fmtCoord(d.lat, d.lon)}
+      <p className="meta num">
+        <code>{d.cell_id}</code> <span>{fmtCoord(d.lat, d.lon)}</span>
       </p>
-      <div className="score-row">
-        <div>
-          <div className="score" aria-label={`Score ${fmtScore(d.score)} out of 100`}>{fmtScore(d.score)}</div>
-          <div className="small">score (0-100)</div>
+      <div className="readout">
+        <div className="readout-score">
+          <span className="score num" aria-label={`Score ${fmtScore(d.score)} out of 100`}>{fmtScore(d.score)}</span>
+          <span className="unit">score, 0–100</span>
         </div>
-        <div>
-          <div className="pct">{fmtPercentile(d.percentile)}</div>
-          <div className="small">regional percentile</div>
+        <div className="readout-pct">
+          <span className="pct num">{fmtPercentile(d.percentile)}</span>
+          <span className="unit">regional percentile</span>
         </div>
         <span className={`badge ${d.coverage.confidence}`} aria-label={`Confidence ${d.coverage.confidence}`}>
           {d.coverage.confidence} confidence
         </span>
       </div>
+      <PercentileRuler percentile={d.percentile} ramp={ramp} />
       <p className="ranking-note">{RANKING_NOTE}</p>
 
       <h3>Mineral-system components</h3>
@@ -36,8 +60,8 @@ function Body({ d }: { d: Explanation }) {
                     aria-label={`${c} component ${v.toFixed(2)}`}>
                 <span className={`fill ${c}`} style={{ width: `${Math.max(v, 0.01) * 100}%` }} />
               </span>
-              <span className="bar-val">{v.toFixed(2)}</span>
-              <span className="small">{fmtPoints(-d.decomposition.deductions[c])}</span>
+              <span className="num">{v.toFixed(2)}</span>
+              <span className="num muted">{fmtPoints(-d.decomposition.deductions[c])}</span>
             </li>
           );
         })}
@@ -70,7 +94,7 @@ function Body({ d }: { d: Explanation }) {
       )}
 
       <h3>GA reference (read-only, not used in scoring)</h3>
-      <dl className="kv">
+      <dl className="kv num">
         <dt>GA comprehensive</dt>
         <dd>{ga.comprehensive.final.toFixed(3)}</dd>
         <dt>GA consistently-mapped</dt>
@@ -80,7 +104,7 @@ function Body({ d }: { d: Explanation }) {
 
       <details>
         <summary>Data-driven comparison (Model A / B)</summary>
-        <dl className="kv">
+        <dl className="kv num">
           <dt>Model A</dt>
           <dd>{fmtPercentile(d.ml.model_A.percentile)}</dd>
           <dt>Model B</dt>
@@ -90,16 +114,38 @@ function Body({ d }: { d: Explanation }) {
         </dl>
         <p className="small">{d.ml.note}</p>
       </details>
-      <p className="small">Model version: <code>{d.model_version}</code></p>
+      <p className="small">Model version <code>{d.model_version}</code></p>
     </>
   );
 }
 
-export function ExplainPanel({ state }: { state: SelectionState }) {
+export interface ExplainPanelProps {
+  state: SelectionState;
+  /** Colour ramp of the score layer (from /layers), used for the percentile ruler. */
+  ramp?: ContinuousLegend;
+  /** Shown when the user arrived here from an analyst citation. */
+  onBackToAnswer?: () => void;
+}
+
+export function ExplainPanel({ state, ramp, onBackToAnswer }: ExplainPanelProps) {
+  // Following a citation hides the Ask panel that held keyboard focus: move focus to "Back to answer".
+  const back = useRef<HTMLButtonElement>(null);
+  const hasBack = onBackToAnswer !== undefined;
+  useEffect(() => {
+    if (hasBack) back.current?.focus();
+  }, [hasBack]);
   return (
-    <section aria-labelledby="explain-h" className="card explain" aria-live="polite">
-      <h2 id="explain-h">Why this score?</h2>
-      {state.status === "idle" && <p>Click the map, pick a target, or focus the map and press Enter.</p>}
+    <section aria-labelledby="explain-h" className="pane explain" aria-live="polite">
+      <div className="pane-head">
+        <h2 id="explain-h">Why this score?</h2>
+        {onBackToAnswer && (
+          <button ref={back} type="button" className="link" onClick={onBackToAnswer}>Back to answer</button>
+        )}
+      </div>
+      {state.status === "idle" && (
+        <p className="empty">Click a cell on the map or pick a target to see its score and what drives it. Keyboard:
+          focus the map and press Enter.</p>
+      )}
       {state.status === "loading" && (
         <div aria-busy="true" aria-label="Loading explanation">
           <div className="skeleton block" />
@@ -112,7 +158,7 @@ export function ExplainPanel({ state }: { state: SelectionState }) {
           {errorMessage(state.error)}
         </p>
       )}
-      {state.status === "ready" && <Body d={state.data} />}
+      {state.status === "ready" && <Body d={state.data} ramp={ramp} />}
     </section>
   );
 }

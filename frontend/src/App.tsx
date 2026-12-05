@@ -16,9 +16,10 @@ import { Footer } from "./components/Footer";
 import { LayerControls } from "./components/LayerControls";
 import { Legend } from "./components/Legend";
 import { MapView } from "./components/MapView";
+import { Tabs } from "./components/Tabs";
 import { TargetList, type TargetsState } from "./components/TargetList";
 import { RANKING_NOTE, errorMessage } from "./lib/format";
-import type { BaseLayer, OverlayLayer } from "./lib/legend";
+import { type BaseLayer, type ContinuousLegend, type OverlayLayer, parseLegend } from "./lib/legend";
 import { initialSelection, selectionReducer } from "./state/selection";
 
 export default function App() {
@@ -34,6 +35,10 @@ export default function App() {
   const [selection, dispatch] = useReducer(selectionReducer, initialSelection);
   const [flyTo, setFlyTo] = useState<{ lat: number; lon: number; key: number } | null>(null);
   const requestSeq = useRef(0);
+  const [railOpen, setRailOpen] = useState(true);
+  const [railTab, setRailTab] = useState<"layers" | "targets">("targets");
+  const [inspectorTab, setInspectorTab] = useState<"explain" | "ask">("explain");
+  const [fromCitation, setFromCitation] = useState(false);
 
   useEffect(() => {
     Promise.all([getHealth(), getLayers(), getDeposits()])
@@ -59,7 +64,10 @@ export default function App() {
   );
   useEffect(() => loadTargets(10, 10), [loadTargets]); // initial state is already "loading"
 
+  // A map click / Enter only updates the selection: it does not switch tabs, so a user on "Ask analyst" can
+  // pick "this cell" for Q6/Q8-Q10 without losing the panel. Targets and citations switch to "Explain".
   const explain = useCallback((lat: number, lon: number) => {
+    setFromCitation(false);
     const requestId = ++requestSeq.current;
     dispatch({ type: "request", requestId, lat, lon });
     getExplanation(lat, lon)
@@ -70,23 +78,45 @@ export default function App() {
   const focus = useCallback(
     (lat: number, lon: number) => {
       setFlyTo({ lat, lon, key: Date.now() });
+      setInspectorTab("explain");
       explain(lat, lon);
     },
     [explain],
   );
   const selectTarget = useCallback((t: Target) => focus(t.lat, t.lon), [focus]);
+  const showCitation = useCallback(
+    (lat: number, lon: number) => {
+      focus(lat, lon);
+      setFromCitation(true); // after focus(): explain() resets it; ExplainPanel then focuses "Back to answer"
+    },
+    [focus],
+  );
 
   const selected = selection.status === "idle" ? null : { lat: selection.lat, lon: selection.lon };
   const byName = new Map(layers.map((l) => [l.name, l]));
   const activeOverlays = (Object.keys(overlays) as OverlayLayer[])
     .filter((o) => overlays[o])
     .flatMap((o) => (byName.get(o) ? [byName.get(o)!] : []));
+  let scoreRamp: ContinuousLegend | undefined;
+  try {
+    const l = byName.get("score");
+    const parsed = l ? parseLegend(l) : undefined;
+    scoreRamp = parsed?.type === "continuous" ? parsed : undefined;
+  } catch {
+    scoreRamp = undefined; // the legend shows its own "unavailable" message
+  }
 
   return (
-    <div className="app">
+    <div className={railOpen ? "app" : "app rail-closed"}>
       <header className="header">
-        <h1>GeoMine &middot; IOCG prospectivity, Tennant Creek &ndash; Mount Isa</h1>
-        <span className="small">{RANKING_NOTE} Primary score: label-free baseline.</span>
+        <div className="brand">
+          <h1>GeoMine</h1>
+          <span className="region">IOCG prospectivity, Tennant Creek &ndash; Mount Isa</span>
+        </div>
+        <div className="header-tags">
+          <span className="tag">Primary score: label-free baseline</span>
+          <span className="tag guard">{RANKING_NOTE}</span>
+        </div>
       </header>
       {startupError !== null && (
         <div role="alert" className="banner error">{errorMessage(startupError)}</div>
@@ -96,23 +126,49 @@ export default function App() {
           Basemap tiles could not be loaded (offline?). Overlays, deposits and explanations still work.
         </div>
       )}
-      <aside className="sidebar">
-        <LayerControls
-          layers={layers}
-          base={base}
-          onBase={setBase}
-          overlays={overlays}
-          onOverlay={(o, on) => setOverlays((s) => ({ ...s, [o]: on }))}
-          opacity={opacity}
-          onOpacity={setOpacity}
-        />
-        <Legend base={byName.get(base)} overlays={activeOverlays} />
-        <TargetList
-          state={targets}
-          onSearch={searchTargets}
-          onSelect={selectTarget}
-          selectedCellId={selection.status === "ready" ? selection.data.cell_id : undefined}
-        />
+      <aside className="rail" aria-label="Map layers and targets">
+        <button type="button" className="rail-toggle" aria-expanded={railOpen} aria-controls="rail-body"
+                aria-label={railOpen ? "Collapse side panel" : "Expand side panel"}
+                onClick={() => setRailOpen((o) => !o)}>
+          {railOpen ? "‹" : "›"}
+        </button>
+        <div id="rail-body" className="rail-body" hidden={!railOpen}>
+          <Tabs
+            id="rail"
+            label="Side panel"
+            active={railTab}
+            onChange={setRailTab}
+            tabs={[
+              {
+                key: "targets",
+                label: "Targets",
+                panel: (
+                  <TargetList
+                    state={targets}
+                    onSearch={searchTargets}
+                    onSelect={selectTarget}
+                    selectedCellId={selection.status === "ready" ? selection.data.cell_id : undefined}
+                  />
+                ),
+              },
+              {
+                key: "layers",
+                label: "Layers",
+                panel: (
+                  <LayerControls
+                    layers={layers}
+                    base={base}
+                    onBase={setBase}
+                    overlays={overlays}
+                    onOverlay={(o, on) => setOverlays((st) => ({ ...st, [o]: on }))}
+                    opacity={opacity}
+                    onOpacity={setOpacity}
+                  />
+                ),
+              },
+            ]}
+          />
+        </div>
       </aside>
       <main className="main">
         {layers.length === 0 && startupError === null && (
@@ -130,13 +186,38 @@ export default function App() {
           onPick={explain}
           onBasemapError={() => setBasemapError(true)}
         />
+        {layers.length > 0 && <Legend base={byName.get(base)} overlays={activeOverlays} />}
       </main>
-      <aside className="panel">
-        <ExplainPanel state={selection} />
-        <AskPanel
-          provider={health?.llm_provider}
-          selected={selection.status === "ready" ? { lat: selection.data.lat, lon: selection.data.lon } : null}
-          onCite={(c) => focus(c.lat, c.lon)}
+      <aside className="inspector" aria-label="Cell explanation and analyst">
+        <Tabs
+          id="inspector"
+          label="Inspector"
+          active={inspectorTab}
+          onChange={setInspectorTab}
+          tabs={[
+            {
+              key: "explain",
+              label: "Explain",
+              panel: (
+                <ExplainPanel
+                  state={selection}
+                  ramp={scoreRamp}
+                  onBackToAnswer={fromCitation ? () => setInspectorTab("ask") : undefined}
+                />
+              ),
+            },
+            {
+              key: "ask",
+              label: "Ask analyst",
+              panel: (
+                <AskPanel
+                  provider={health?.llm_provider}
+                  selected={selection.status === "ready" ? { lat: selection.data.lat, lon: selection.data.lon } : null}
+                  onCite={(c) => showCitation(c.lat, c.lon)}
+                />
+              ),
+            },
+          ]}
         />
       </aside>
       <Footer />

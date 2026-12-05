@@ -26,8 +26,8 @@ export interface LayerControlsProps {
 export function LayerControls(p: LayerControlsProps) {
   const have = new Set(p.layers.map((l) => l.name));
   return (
-    <section aria-labelledby="layers-h" className="card">
-      <h2 id="layers-h">Map layers</h2>
+    <section aria-labelledby="layers-h" className="pane">
+      <h2 id="layers-h" className="sr-only">Map layers</h2>
       <fieldset>
         <legend>Main layer</legend>
         {BASE_LAYERS.filter((b) => have.has(b)).map((b) => (
@@ -45,8 +45,8 @@ export function LayerControls(p: LayerControlsProps) {
             {LABELS[o]}
           </label>
         ))}
-        <label className="row">
-          Overlay opacity
+        <label className="row opacity">
+          Opacity
           <input
             type="range"
             min={0.2}

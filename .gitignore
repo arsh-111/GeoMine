@@ -51,3 +51,6 @@ logs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Phase 7 page-check renders (scripts/render_report_html.py)
+reports/REPORT_print.*

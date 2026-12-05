@@ -34,7 +34,7 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Failure analysis (`reports/failure_analysis.md`): 9/25 positive cells < p80
 - [x] GBDT (depth 2, monotone): not kept (paired capture@10 −0.04 [−0.16, 0.00]), reported as a negative result
 - [x] Stretch 1: per-cell uncertainty (55 refits) + component and ε ablations (`reports/ablation_uncertainty.md`)
-- [ ] **DECISION NEEDED (Phase 4):** which score the API serves (recommendation: label-free baseline primary; A/B as comparison)
+- [x] Decision (2026-12-04): the API serves the label-free baseline; Models A/B shown alongside as comparisons
 
 ## Phase 4 — Explanations & API (MUST)
 - [x] Exact decompositions: baseline (deductions sum to 100 − S; layer points sum to S − floor; max error 4e-14) and Model A/B linear attributions (sum + intercept = log-odds; 1.4e-14), tested
@@ -66,11 +66,18 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Compose: `OLLAMA_BASE_URL` default `host.docker.internal`, optional `--profile ollama` service
 
 ## Phase 7 — Packaging, Verification & Handover (MUST)
-- [ ] Two-step run verified on a clean checkout (`run_all.py` → `docker compose up`)
-- [ ] `REPORT.md` (≤ 4 pages), `README.md`, `AI_USAGE.md`, demo video ≤ 5 min
+- [x] Branch `phase7-packaging-docs`; decision: keep `qwen2.5:1.5b` (no 7B pull, memory)
+- [x] Two-step run verified on a clean `git clone` (`run_all.py` → `docker compose -p geomine-clean up --build`, `UI_PORT=8081`): all 14 steps ok in 44.6 min; every data artefact byte-identical to the dev build (manifest differs only in `created_utc`); UI/health/explain/ask OK; empty `data/` → exit 3; 174 tests + deterministic eval 10/10 + 8/8 in the clone (`reports/phase7_reproducibility.md`)
+- [x] `REPORT.md` — 4 A4 pages by headless-Chrome PDF print (`scripts/render_report_html.py`)
+- [x] `README.md` (track, quickstart, architecture, API, env vars, port overrides, decisions, limitations, attribution), `AI_USAGE.md` (hours column left to developer), `Makefile`
+- [x] UI polish ("survey sheet"): map-first layout, tabs, on-map legend, percentile ruler, safe answer rendering; 41 Vitest + browser checks at 1280×800 / 1440×900; `/code-review` findings fixed (`reports/phase7_summary.md`)
+- [x] Demo script `docs/demo_script.md` (4:45, flows verified in Phases 5–6)
+- [ ] Record the demo video (developer)
+- [ ] Fill in hours in `AI_USAGE.md` (developer)
+- [ ] Deferred, not approved: opt-in hosted LLM comparison (Groq/Gemini) — conflicts with the locked LLM decision (CLAUDE.md §1/§11)
 
 ## AI/ML STRETCH (only after all MUSTs pass, in priority order)
-1. [ ] Per-cell uncertainty (fold / bootstrap spread) + component ablations
+1. [x] Per-cell uncertainty (fold / bootstrap spread) + component ablations (Phase 3, `reports/ablation_uncertainty.md`)
 2. [ ] Calibration diagnostics + "what would change this score" counterfactual
 3. [ ] Caching / skip-unchanged steps + loud data-validation checks
 4. [ ] GA swipe comparison, XYZ tiles (if needed), keyboard/mobile polish, CI, p95 < 200 ms `/cell`, hosted demo

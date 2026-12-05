@@ -90,6 +90,15 @@ describe("Legend, controls, ask, footer", () => {
     expect(screen.getByText("medium")).toBeInTheDocument();
   });
 
+  it("collapsing the legend keeps the ranking note and the coverage overlay key visible", async () => {
+    render(<Legend base={layers.find((l) => l.name === "score")} overlays={[layers.find((l) => l.name === "confidence")!]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.getByRole("button", { name: "Show" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Relative ranking, not probability.")).toBeVisible();
+    expect(screen.getByText("medium")).toBeVisible(); // confidence key: never hidden (CLAUDE.md §10)
+    expect(screen.queryByRole("img", { name: /viridis colour ramp/ })).toBeNull(); // base ramp collapsed
+  });
+
   it("switches base layer and toggles overlays", async () => {
     const onBase = vi.fn();
     const onOverlay = vi.fn();
