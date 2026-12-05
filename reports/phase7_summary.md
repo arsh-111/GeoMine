@@ -34,7 +34,7 @@
 - **Analyst answers:** rendered as React nodes by `src/lib/answer.tsx`, never as HTML. It handles paragraphs, bullet and numbered lists (keeping the numbers written in the answer), nested items, `**bold**` and `` `code` ``. A stray `**` stays literal.
 - **Guardrails unchanged:** `openapi.json`, `schema.d.ts`, `client.ts` and `MapView.tsx` (nearest resampling, OSM fallback) untouched; attribution, citation and ranking-note strings byte-identical; no new dependencies.
 - **Checks:** Vitest 41/41, typecheck, ESLint, Vite build, and the frontend Docker build (same checks).
-- **Headless Chrome** at 1280×800 and 1440×900 (overview, target 1 at zoom 11, Q1, Q8): no clipped panels or text, no literal `**`, the legend clears the scale bar and attribution, no console errors. The map is 680 px (53 %) at 1280 and 840 px (58 %) at 1440. Screenshots: `figures/phase7/ui_*.png`.
+- **Headless Chrome** at 1280×800 and 1440×900 (overview, target 1 at zoom 11, Q1, Q8): no clipped panels or text, no literal `**`, the floating legend overlaps none of the scale bar, the attribution or the zoom buttons, no console errors. The map is 680 px (53 %) at 1280 and 840 px (58 %) at 1440. Screenshots: `figures/phase7/ui_*.png`.
 - **`/code-review` (medium):** 5 findings, all fixed with regression tests:
   - numbered-list renumbering and nested lists;
   - map click hid the Ask panel;
