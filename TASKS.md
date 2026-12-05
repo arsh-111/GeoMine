@@ -74,7 +74,8 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Demo script `docs/demo_script.md` (4:45, flows verified in Phases 5–6)
 - [ ] Record the demo video (developer)
 - [ ] Fill in hours in `AI_USAGE.md` (developer)
-- [ ] Deferred, not approved: opt-in hosted LLM comparison (Groq/Gemini) — conflicts with the locked LLM decision (CLAUDE.md §1/§11)
+- [x] Opt-in Groq provider (`LLM_PROVIDER=groq`, approved 2026-12-05, CLAUDE.md §1 amendment): native tool calling, 429/pacing, grounding + deterministic fallback, mocked tests (`tests/test_groq_provider.py`)
+- [x] Groq eval (18 questions, `openai/gpt-oss-20b`): paced run 14/15 own answers grounded, final 8/10 + 7/8 (Q5, Q8, R5 miss criteria); default-cap run archived (10/15 rate-limit fallbacks). Gemini not planned
 
 ## AI/ML STRETCH (only after all MUSTs pass, in priority order)
 1. [x] Per-cell uncertainty (fold / bootstrap spread) + component ablations (Phase 3, `reports/ablation_uncertainty.md`)

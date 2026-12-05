@@ -19,7 +19,7 @@ The geologist must be able to answer: (1) Where next? (2) Why does this cell sco
 | Deposit classes | **Strict IOCG inclusion first** committed in `configs/deposit_classes.yaml`; any broader closely related iron-oxide Cu-Au class requires explicit geological rationale and sensitivity reporting. Report counts after every filter step and address small-N variance honestly. |
 | Frontend | **React + TypeScript + MapLibre GL JS** (Vite), reading only from the API. Keep UI scope disciplined: AI/ML track rewards a *simple* map, so finish UI MUSTs before polish. |
 | Map overlays | **Pre-rendered raster overlays (PNG + geographic bounds)** for score, 4 components, and coverage/uncertainty (upgrade to XYZ tiles only if zoom fidelity at 2 km requires it); **GeoJSON** for deposits and targets. |
-| LLM | **Ollama (local, direct) + deterministic rule-based fallback** (`deterministic` default; `ollama` local LLM via `LLM_PROVIDER`). No paid or third-party hosted LLM services required or assumed. |
+| LLM | **Ollama (local, direct) + deterministic rule-based fallback** (`deterministic` default; `ollama` local LLM via `LLM_PROVIDER`). No paid or third-party hosted LLM services required or assumed. *Amendment 2026-12-05:* optional hosted provider `groq` (opt-in via `LLM_PROVIDER=groq` + `GROQ_API_KEY` in the untracked `.env`); never default, never needed for offline/Docker runs. |
 | Environment | **Docker is the canonical/reproducible path; `pixi` (conda-forge) for local development.** |
 | Run model | **Documented two-step run:** (1) `python scripts/run_all.py` (or `make all`) builds and verifies artefacts, (2) `docker compose up` starts `api` + `frontend` (plus optional `ollama` profile). No silent long-running pipeline execution inside `docker compose up`. |
 | Appendix C | **Scripted download** into `data/raw/ref/` with checksum (`configs/data_sources.yaml`); classification decisions committed in `configs/deposit_classes.yaml` so headline results reproduce from the two primary files alone. |
@@ -173,7 +173,7 @@ UX standards:
 
 | Variable | Meaning |
 |---|---|
-| `LLM_PROVIDER` | `deterministic` (default) \| `ollama` |
+| `LLM_PROVIDER` | `deterministic` (default) \| `ollama` \| `groq` (opt-in hosted, see §1 amendment) |
 | `LLM_FALLBACK_TO_DETERMINISTIC` | `true` (default): after timeout/retries/failure, answer via deterministic mode and flag `fallback_used` |
 | `LLM_TIMEOUT_S`, `LLM_MAX_RETRIES` | Timeout and retry count (≥1 retry) |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local Ollama endpoint and model name (compose service or host) |

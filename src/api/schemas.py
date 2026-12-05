@@ -220,7 +220,9 @@ class AskAttempt(BaseModel):
 
 class AskResponse(BaseModel):
     answer: str
-    provider: Literal["deterministic", "ollama"] = Field(description="provider that produced the answer")
+    provider: Literal["deterministic", "ollama", "groq"] = Field(
+        description="provider that produced the answer (groq: opt-in hosted provider)"
+    )
     requested_provider: str = Field(description="LLM_PROVIDER setting")
     fallback_used: bool
     fallback_reason: str | None

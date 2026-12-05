@@ -93,17 +93,20 @@ Copy `.env.example` to `.env`; Compose reads it. No variable is needed for the d
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER` | `deterministic` | `deterministic` (offline, rule-based) or `ollama` (local LLM) |
+| `LLM_PROVIDER` | `deterministic` | `deterministic` (offline, rule-based), `ollama` (local LLM) or `groq` (opt-in hosted LLM) |
 | `LLM_FALLBACK_TO_DETERMINISTIC` | `true` | after a timeout, retries or an ungrounded answer, answer deterministically and set `fallback_used` |
 | `LLM_TIMEOUT_S` / `LLM_MAX_RETRIES` | `60` / `1` | per-request timeout; retries (at least 1) |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | host Ollama; use `http://ollama:11434` with `docker compose --profile ollama up` |
 | `OLLAMA_MODEL` | empty (`.env.example`: `qwen2.5:1.5b`) | local model name; the only model measured is `qwen2.5:1.5b` |
 | `OLLAMA_TOOL_MODE` | `prompt` | `prompt` (tool schema in the system prompt) or `native` (Ollama tools API) |
+| `GROQ_API_KEY` | empty | Groq key for `LLM_PROVIDER=groq`; put it **only** in your untracked `.env`. Missing key → deterministic fallback |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model (OpenAI-compatible chat completions, native tool calling) |
+| `GROQ_MAX_WAIT_S`, `GROQ_RATE_LIMIT_RETRIES` | `20`, `2` | On a 429, wait for `retry-after` / reset headers up to this long, this many times, then fall back |
 | `GEOMINE_STRICT_STARTUP` | `true` | API exits if step-1 artefacts are missing (else data endpoints return 503) |
 | `GEOMINE_DATA_DIR` | `data` | artefact directory (local runs) |
 | `API_PORT` / `UI_PORT` | `8000` / `8080` | host ports in Compose |
 
-**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used.
+**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used by default. **Opt-in:** `LLM_PROVIDER=groq` with a `GROQ_API_KEY` sends the question and that request's tool outputs to Groq; its answers pass the same grounding validator and fall back to deterministic on a missing key, rate limit or ungrounded answer. Groq eval with `openai/gpt-oss-20b` (free tier, 20 s between questions, `GROQ_MAX_WAIT_S=60`): its own answer was accepted (grounded) on 14 of 15 tool-routed questions; final pass 8/10 primary and 7/8 secondary, because three grounded answers missed a question's criteria (Q5, Q8, R5; `eval/README.md`). With the default 20 s wait cap and 5 s spacing, 10 of 15 fell back on the free-tier token limit (`eval/archive/results_groq_run1_wait20.json`).
 
 ## Tests and evaluation
 
