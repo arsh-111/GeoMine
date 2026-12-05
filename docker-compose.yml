@@ -2,7 +2,10 @@
 #   1) python scripts/run_all.py   (or: docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py)
 #   2) docker compose up           (UI on http://localhost:8080; API on http://localhost:8000, OpenAPI at /docs)
 # No pipeline step runs inside `docker compose up`. The API refuses to start if step 1 has not been run.
-# The optional ollama profile is added in Phase 6.
+# Analyst: default LLM_PROVIDER=deterministic (offline, no LLM). For a local LLM either
+#   - use Ollama installed on the host (default OLLAMA_BASE_URL=http://host.docker.internal:11434), or
+#   - docker compose --profile ollama up  and set OLLAMA_BASE_URL=http://ollama:11434
+#     (then pull the model once: docker compose exec ollama ollama pull <OLLAMA_MODEL>).
 services:
   api:
     build:
@@ -16,6 +19,14 @@ services:
     environment:
       GEOMINE_STRICT_STARTUP: "${GEOMINE_STRICT_STARTUP:-true}"
       LLM_PROVIDER: "${LLM_PROVIDER:-deterministic}"
+      LLM_FALLBACK_TO_DETERMINISTIC: "${LLM_FALLBACK_TO_DETERMINISTIC:-true}"
+      LLM_TIMEOUT_S: "${LLM_TIMEOUT_S:-60}"
+      LLM_MAX_RETRIES: "${LLM_MAX_RETRIES:-1}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-}"
+      OLLAMA_TOOL_MODE: "${OLLAMA_TOOL_MODE:-prompt}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # host Ollama on Linux (Docker Desktop resolves it already)
     restart: "no"
 
   frontend:
@@ -28,3 +39,14 @@ services:
       api:
         condition: service_healthy
     restart: "no"
+
+  # Optional self-contained LLM (not started by plain `docker compose up`).
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: "no"
+
+volumes:
+  ollama_models:

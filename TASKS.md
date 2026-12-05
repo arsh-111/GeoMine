@@ -43,7 +43,7 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Offshore: approximate hand-drawn Gulf polygon (places.yaml), confidence low, excluded from targets by default
 - [x] `min_km_from_known` uses all 113 in-grid Appendix A deposits (`known_deposits.parquet`), post-hoc only
 - [x] Docker `api` stage + `docker-compose.yml`; strict startup fails fast (exit 3) without artefacts; container healthy
-- [ ] `POST /ask` (Phase 6, with the analyst)
+- [x] `POST /ask` (Phase 6)
 
 ## Phase 5 — Map UI & Layer Overlays (MUST)
 - [x] PNG + bounds overlays (score, 4 components, Model A/B, confidence, uncertainty) served by the API; GeoJSON deposits/targets
@@ -53,13 +53,17 @@ Status legend: `[ ]` not started · `[~]` in progress / partially done · `[x]` 
 - [x] Driver notes rewritten from GA's criteria workbook wording (`test_feature_notes_are_specific`)
 - [x] Verify PNG crispness at 2 km: headless Chrome at zoom 6/9/11 — crisp 2 km blocks, no XYZ tiles needed (`reports/figures/phase5/`)
 - [x] Vitest (26 tests) + tsc + ESLint + build, also enforced in the `frontend` Docker build stage; nginx proxies `/api`, compose `frontend` service (`UI_PORT`, default 8080)
-- [ ] AskPanel is a disabled placeholder until Phase 6 (`POST /ask`)
+- [x] AskPanel wired to `POST /ask` (Phase 6)
 
 ## Phase 6 — Grounded Analyst & Eval (MUST)
-- [ ] `LLMProvider` base + `deterministic` + `ollama`; env-driven selection; timeout/retry/fallback
-- [ ] Numeric grounding validator; unavailable-data + probability-refusal handling
-- [ ] Verify local Ollama model tool-calling on 16 GB RAM
-- [ ] `eval/` harness for the 10 acceptance questions (both providers), Q8 cell from real thin-flag data
+- [x] `LLMProvider` base + `deterministic` (default) + `ollama`; env-driven selection; timeout/retry/fallback (`src/analyst/`)
+- [x] Tools bound to in-process API services (no network/DB); policy guard (override, probability, prices, unavailable data) always deterministic
+- [x] Numeric grounding validator + probability-wording check; LLM answers with no successful tool call count as ungrounded (added after eval run 1)
+- [x] `POST /ask` (typed `AskRequest`/`AskResponse`, 422/503), `failure_cases.json` artefact, OpenAPI + TS types regenerated
+- [x] AskPanel: 10 question chips, free text, grounded/provider/fallback badges, tool trace, citations fly the map + explain
+- [x] Verify local Ollama tool-calling on 16 GB: qwen2.5:1.5b works only in prompt mode (native mode: Ollama 0.40.19 drops the calls); LLM answer accepted on 4/15 tool-routed eval questions
+- [x] `eval/` harness, both providers: deterministic 10/10 + 8/8; ollama final answers 10/10 + 8/8 (11/15 via deterministic fallback); Q8 cell from real data (c_319_304)
+- [x] Compose: `OLLAMA_BASE_URL` default `host.docker.internal`, optional `--profile ollama` service
 
 ## Phase 7 — Packaging, Verification & Handover (MUST)
 - [ ] Two-step run verified on a clean checkout (`run_all.py` → `docker compose up`)

@@ -90,7 +90,18 @@ button.target-marker { border: 2px solid #fff; cursor: pointer; padding: 0; }
 .kv dt { color: #4a4a4a; }
 .kv dd { margin: 0; }
 .error { color: #8a2b00; }
-.ask textarea { width: 100%; margin: 0.3rem 0; }
+.ask textarea { width: 100%; margin: 0.3rem 0; font: inherit; font-size: 0.85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.4rem 0; }
+.chip { font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 10px; border: 1px solid var(--border);
+  background: #f4f4f1; cursor: pointer; }
+.chip:hover { border-color: var(--focus); }
+.badges { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.4rem 0; }
+.badge.neutral { background: #ececec; color: #1d1d1f; }
+.notice { font-size: 0.78rem; background: #fff3cd; padding: 0.3rem 0.4rem; border-radius: 4px; }
+.answer { white-space: pre-wrap; font-size: 0.82rem; line-height: 1.4; }
+.citations { list-style: none; padding: 0; margin: 0; }
+.citations button { font-size: 0.78rem; background: none; border: none; color: var(--focus); cursor: pointer;
+  text-decoration: underline; padding: 0.1rem 0; text-align: left; }
 
 .skeleton { background: linear-gradient(90deg, #eee, #f6f6f6, #eee); border-radius: 4px; margin: 0.3rem 0;
   list-style: none; }

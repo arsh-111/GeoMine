@@ -1,0 +1,98 @@
+{
+ "answer": "Top 5 targets at least 10 km from any known deposit, spaced at least 20 km apart (offshore excluded):\n1. 19.558\u00b0S, 134.248\u00b0E (cell c_297_77) - score 100.0, percentile 100.0, high confidence, 10.6 km from the nearest known deposit; supported by P2a (pathway), T1a (deposition), D1a (energy).\n2. 19.645\u00b0S, 134.422\u00b0E (cell c_302_86) - score 100.0, percentile 100.0, high confidence, 10.1 km from the nearest known deposit; supported by T1a (deposition), D1b (energy), D2c (energy).\n3. 19.498\u00b0S, 134.553\u00b0E (cell c_294_93) - score 100.0, percentile 100.0, high confidence, 24.7 km from the nearest known deposit; supported by T1a (deposition), D1b (energy), D2a (energy).\n4. 19.887\u00b0S, 134.906\u00b0E (cell c_316_111) - score 100.0, percentile 100.0, high confidence, 65.4 km from the nearest known deposit; supported by S4 (source), T1a (deposition), D1c (energy).\n5. 19.581\u00b0S, 133.904\u00b0E (cell c_298_59) - score 100.0, percentile 100.0, high confidence, 12.0 km from the nearest known deposit; supported by T1a (deposition), D1b (energy), D2c (energy).\nRanking: baseline score desc; ties: Model A percentile desc, refit spread asc, cell id. This is a relative ranking of mapped mineral-system evidence, not a probability.",
+ "provider": "deterministic",
+ "requested_provider": "deterministic",
+ "fallback_used": false,
+ "fallback_reason": null,
+ "route": "tools",
+ "intent": "targets",
+ "grounded": true,
+ "grounding": {
+  "grounded": true,
+  "numbers_checked": [
+   "5",
+   "10",
+   "20",
+   "1",
+   "19.558",
+   "134.248",
+   "100.0",
+   "100.0",
+   "10.6",
+   "2",
+   "19.645",
+   "134.422",
+   "100.0",
+   "100.0",
+   "10.1",
+   "3",
+   "19.498",
+   "134.553",
+   "100.0",
+   "100.0",
+   "24.7",
+   "4",
+   "19.887",
+   "134.906",
+   "100.0",
+   "100.0",
+   "65.4",
+   "5",
+   "19.581",
+   "133.904",
+   "100.0",
+   "100.0",
+   "12.0"
+  ],
+  "unsupported": [],
+  "wording_violations": []
+ },
+ "tool_calls": [
+  {
+   "name": "get_targets",
+   "args": {
+    "n": 5,
+    "min_km_from_known": 10.0
+   },
+   "ok": true,
+   "ms": 4.6,
+   "error": null
+  }
+ ],
+ "citations": [
+  {
+   "label": "target 1",
+   "cell_id": "c_297_77",
+   "lat": -19.558,
+   "lon": 134.248
+  },
+  {
+   "label": "target 2",
+   "cell_id": "c_302_86",
+   "lat": -19.645,
+   "lon": 134.422
+  },
+  {
+   "label": "target 3",
+   "cell_id": "c_294_93",
+   "lat": -19.498,
+   "lon": 134.553
+  },
+  {
+   "label": "target 4",
+   "cell_id": "c_316_111",
+   "lat": -19.887,
+   "lon": 134.906
+  },
+  {
+   "label": "target 5",
+   "cell_id": "c_298_59",
+   "lat": -19.581,
+   "lon": 133.904
+  }
+ ],
+ "attempts": [],
+ "model_version": "baseline-363212d8",
+ "latency_ms": 32.7,
+ "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only."
+}

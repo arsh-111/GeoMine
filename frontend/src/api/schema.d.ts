@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Grounded analyst. Numbers in the answer are validated against this request's tool outputs;
+         *     LLM failures fall back to the deterministic provider (LLM_FALLBACK_TO_DETERMINISTIC).
+         */
+        post: operations["ask_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cell": {
         parameters: {
             query?: never;
@@ -178,6 +199,96 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AskAttempt */
+        AskAttempt: {
+            /** Answer */
+            answer: string | null;
+            /** Error */
+            error: string | null;
+            grounding: components["schemas"]["Grounding"] | null;
+            /** Model */
+            model: string;
+            /** Ok */
+            ok: boolean;
+            /** Provider */
+            provider: string;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["ToolCallTrace"][];
+        };
+        /** AskContext */
+        AskContext: {
+            /**
+             * Lat
+             * @description map-selected cell latitude (EPSG:4283); answers 'this cell' / 'here'
+             */
+            lat: number;
+            /**
+             * Lon
+             * @description map-selected cell longitude (EPSG:4283)
+             */
+            lon: number;
+        };
+        /** AskRequest */
+        AskRequest: {
+            context?: components["schemas"]["AskContext"] | null;
+            /** Question */
+            question: string;
+        };
+        /** AskResponse */
+        AskResponse: {
+            /** Answer */
+            answer: string;
+            /**
+             * Attempts
+             * @description rejected/failed LLM attempts before a fallback
+             */
+            attempts: components["schemas"]["AskAttempt"][];
+            /**
+             * Citations
+             * @description cells referenced by the answer (pan/zoom targets)
+             */
+            citations: components["schemas"]["Citation"][];
+            /** Fallback Reason */
+            fallback_reason: string | null;
+            /** Fallback Used */
+            fallback_used: boolean;
+            /**
+             * Grounded
+             * @description every number in the answer is supported by this request's tool outputs
+             */
+            grounded: boolean;
+            grounding: components["schemas"]["Grounding"];
+            /** Intent */
+            intent: string | null;
+            /**
+             * Interpretation
+             * @default Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.
+             */
+            interpretation: string;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Provider
+             * @description provider that produced the answer
+             * @enum {string}
+             */
+            provider: "deterministic" | "ollama";
+            /**
+             * Requested Provider
+             * @description LLM_PROVIDER setting
+             */
+            requested_provider: string;
+            /**
+             * Route
+             * @description policy_guard: override / probability / price / unavailable-data questions, always answered deterministically
+             * @enum {string}
+             */
+            route: "policy_guard" | "tools";
+            /** Tool Calls */
+            tool_calls: components["schemas"]["ToolCallTrace"][];
+        };
         /** CellSummary */
         CellSummary: {
             /** Cell Id */
@@ -215,6 +326,17 @@ export interface components {
              * @description baseline prospectivity score (primary)
              */
             score: number;
+        };
+        /** Citation */
+        Citation: {
+            /** Cell Id */
+            cell_id: string;
+            /** Label */
+            label: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** Components */
         Components: {
@@ -379,6 +501,23 @@ export interface components {
         GAReference: {
             comprehensive: components["schemas"]["GAModel"];
             consistently_mapped: components["schemas"]["GAModel"];
+        };
+        /** Grounding */
+        Grounding: {
+            /** Grounded */
+            grounded: boolean;
+            /** Numbers Checked */
+            numbers_checked: string[];
+            /**
+             * Unsupported
+             * @description numbers not found in tool outputs, the question or constants
+             */
+            unsupported: string[];
+            /**
+             * Wording Violations
+             * @description sentences presenting the score as a probability
+             */
+            wording_violations: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -558,6 +697,21 @@ export interface components {
             /** Targets */
             targets: components["schemas"]["Target"][];
         };
+        /** ToolCallTrace */
+        ToolCallTrace: {
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Error */
+            error?: string | null;
+            /** Ms */
+            ms: number;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+        };
         /** Uncertainty */
         Uncertainty: {
             /**
@@ -600,6 +754,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ask_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cell_cell_get: {
         parameters: {
             query: {

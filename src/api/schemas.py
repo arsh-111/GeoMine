@@ -173,3 +173,69 @@ class LayerInfo(BaseModel):
     width: int
     height: int
     legend: dict
+
+
+# ------------------------------------------------------------ analyst (POST /ask) ------------------
+class AskContext(BaseModel):
+    lat: float = Field(description="map-selected cell latitude (EPSG:4283); answers 'this cell' / 'here'")
+    lon: float = Field(description="map-selected cell longitude (EPSG:4283)")
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    context: AskContext | None = None
+
+
+class ToolCallTrace(BaseModel):
+    name: str
+    args: dict
+    ok: bool
+    ms: float
+    error: str | None = None
+
+
+class Grounding(BaseModel):
+    grounded: bool
+    numbers_checked: list[str]
+    unsupported: list[str] = Field(description="numbers not found in tool outputs, the question or constants")
+    wording_violations: list[str] = Field(description="sentences presenting the score as a probability")
+
+
+class Citation(BaseModel):
+    label: str
+    cell_id: str
+    lat: float
+    lon: float
+
+
+class AskAttempt(BaseModel):
+    provider: str
+    model: str
+    ok: bool
+    answer: str | None
+    grounding: Grounding | None
+    tool_calls: list[ToolCallTrace]
+    error: str | None
+
+
+class AskResponse(BaseModel):
+    answer: str
+    provider: Literal["deterministic", "ollama"] = Field(description="provider that produced the answer")
+    requested_provider: str = Field(description="LLM_PROVIDER setting")
+    fallback_used: bool
+    fallback_reason: str | None
+    route: Literal["policy_guard", "tools"] = Field(
+        description="policy_guard: override / probability / price / unavailable-data questions, always "
+        "answered deterministically"
+    )
+    intent: str | None
+    grounded: bool = Field(
+        description="every number in the answer is supported by this request's tool outputs"
+    )
+    grounding: Grounding
+    tool_calls: list[ToolCallTrace]
+    citations: list[Citation] = Field(description="cells referenced by the answer (pan/zoom targets)")
+    attempts: list[AskAttempt] = Field(description="rejected/failed LLM attempts before a fallback")
+    model_version: str
+    latency_ms: float
+    interpretation: str = INTERPRETATION

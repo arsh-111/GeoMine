@@ -5,6 +5,7 @@ import App from "./App";
 import explain from "./test/fixtures/explain_cloncurry.json";
 import health from "./test/fixtures/health.json";
 import layers from "./test/fixtures/layers.json";
+import askTargets from "./test/fixtures/ask_targets.json";
 import targets from "./test/fixtures/targets.json";
 
 // MapLibre needs WebGL (not available in jsdom): replace the map with a stub that exposes onPick.
@@ -21,6 +22,7 @@ function stubApi(overrides: Record<string, [number, unknown]> = {}) {
     "/api/layers/deposits.geojson": [200, { type: "FeatureCollection", features: [] }],
     "/api/targets": [200, targets],
     "/api/explain": [200, explain],
+    "/api/ask": [200, askTargets],
     ...overrides,
   };
   const seen: string[] = [];
@@ -53,6 +55,15 @@ describe("App", () => {
     const first = await screen.findByRole("button", { name: /^Target 1,/ });
     await userEvent.click(first);
     await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeInTheDocument());
+  });
+
+  it("a cited location from the analyst flies the map and explains that cell", async () => {
+    const seen = stubApi();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Q2/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Show target 1 on the map/ }));
+    await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeInTheDocument());
+    expect(seen).toContain("/api/ask");
   });
 
   it("shows a startup error banner when artefacts are missing", async () => {
