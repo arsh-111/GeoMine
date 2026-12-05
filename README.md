@@ -1,0 +1,155 @@
+# GeoMine: explainable IOCG prospectivity for Tennant Creek – Mount Isa
+
+**Track: AI/ML.** The work concentrates on modelling, positive–unlabelled (PU) handling, spatial cross-validation, uncertainty, ablations, an honest comparison with GA's maps, exact attributions and a grounded analyst. The map UI is kept simple on purpose.
+
+The prototype ranks 191,718 cells of 2 km (EPSG:3577) across the Tennant Creek – Mount Isa region for iron-oxide copper-gold (IOCG) potential. It uses two Geoscience Australia downloads: the IOCG mineral-potential package and Appendix A of the major mineral deposits list.
+- **The served score is a label-free mineral-system baseline.** It combines the source, energy, pathway and deposition components in a weighted geometric mean, with an exact per-layer explanation.
+- **It was validated against two PU logistic models, a GBDT and both of GA's maps,** under 50 km spatial block CV with bootstrap confidence intervals. None of the data-driven models beats the baseline significantly, and the 30-layer model fails cross-district transfer (`REPORT.md`).
+- **A FastAPI service and a React/MapLibre map** show the score, components, uncertainty, targets and explanations.
+- **A grounded analyst answers questions** through the same API. A local LLM (Ollama) or the default deterministic mode drafts the answer, and a numeric grounding check vets it.
+
+Scores are a **relative ranking, not a probability**.
+
+| | |
+|---|---|
+| Results and method | [`REPORT.md`](REPORT.md) (4 pages) and `reports/*.md` |
+| Analyst evaluation | [`eval/README.md`](eval/README.md) |
+| How AI tools were used | [`AI_USAGE.md`](AI_USAGE.md) |
+| Demo script | [`docs/demo_script.md`](docs/demo_script.md) |
+| Clean-checkout verification | [`reports/phase7_reproducibility.md`](reports/phase7_reproducibility.md) |
+
+## Quickstart (Docker, PowerShell or bash)
+
+```powershell
+git clone <repo-url> Geomine; cd Geomine
+docker build --target pipeline -t geomine-pipeline .
+docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py   # step 1: build artefacts
+docker compose up --build                                                     # step 2: API + map UI
+# open http://localhost:8080   (API: http://localhost:8000/docs)
+```
+
+- **Step 1** downloads about 100 MB from GA and verifies the size and SHA-256 of each file. It then runs every step: inventory, layer audit, grid, labels, features, baseline, GA reference, training/CV, failure analysis, uncertainty/ablations, explanations and overlays. Outputs go to `data/` (gitignored) and `reports/`.
+  - Disk: about 6 GB once data are extracted.
+  - Time: about 45 min on a 16 GB laptop without a GPU (measured from a clean clone; `reports/phase7_reproducibility.md`). Most of it is the inventory (17 min), training/CV (8 min) and uncertainty refits (10 min).
+- **Step 2** runs no pipeline work. The API container refuses to start (exit 3) if step 1 has not produced its artefacts.
+- **Port already in use?** Set a different host port:
+  - PowerShell: `$env:UI_PORT="8081"; docker compose up --build`
+  - bash: `UI_PORT=8081 docker compose up --build`
+  - Use `API_PORT` likewise for the API.
+- **With `make`:** `make all`, `make up`, `make test`, `make eval`.
+- **Windows-native Python** is not used: Smart App Control blocks the unsigned conda-forge DLLs. Docker is the canonical path.
+- **Elsewhere,** `pixi run pipeline | api | test | lint | eval` uses the same `pixi.lock` as the image.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  GA[(GA downloads<br/>IOCG gdb + Appendix A)] --> P
+  subgraph P [Step 1: scripts/run_all.py in geomine-pipeline image]
+    D[download + checksums] --> I[inventory + layer audit] --> G[2 km EPSG:3577 grid] --> L[labels<br/>deposit_classes.yaml]
+    G --> F[features<br/>features.yaml] --> B[label-free baseline]
+    F --> M[PU models A/B + GBDT<br/>spatial block CV] --> V[validation, failure analysis,<br/>uncertainty, ablations]
+    B --> E[explanations + reliability flags] --> O[PNG overlays + GeoJSON]
+  end
+  P --> A[(data/outputs + reports/)]
+  A -->|read-only mount| API[FastAPI api<br/>/health /meta /cell /explain<br/>/targets /layers POST /ask]
+  API --> AN[analyst: guard -> provider -> grounding -> fallback]
+  AN -.optional.-> OL[Ollama local LLM]
+  UI[React + MapLibre<br/>nginx frontend] -->|/api proxy| API
+```
+
+| Path | Contents |
+|---|---|
+| `scripts/` | pipeline steps; `run_all.py` is the single entry point |
+| `src/` | `ingestion`, `preprocessing`, `features`, `models`, `explanations`, `api`, `analyst`, `utils` |
+| `configs/` | data sources and checksums, deposit classes, the layer → component map, places/zones, explanation rules, analyst rules |
+| `frontend/` | React 19 + TypeScript + Vite + MapLibre; typed client generated from `frontend/openapi.json` |
+| `eval/` | analyst evaluation harness, results and transcripts |
+| `tests/` | pytest suite |
+
+## API
+
+All endpoints are typed (Pydantic). OpenAPI is served at `/docs`; through the UI's nginx, the prefix is `/api`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | status, model versions, active LLM provider, missing artefacts |
+| `GET /meta` | region, grid, CRS, sources, model versions, validation metrics (incl. deposits tested), attribution |
+| `GET /cell?lat=&lon=` | score, percentile, components, confidence for one cell |
+| `GET /explain?lat=&lon=` | adds the exact decomposition, top 3 layer-level drivers, coverage flags, Model A/B attributions and read-only GA values |
+| `GET /targets?n=&min_km_from_known=&bbox=` | spatially separated top cells with one-line reasons; distance to known deposits is a post-hoc filter |
+| `GET /layers`, `/layers/{name}.png`, `/layers/{name}/meta` | pre-rendered overlays (score, 4 components, Models A/B, confidence, uncertainty) with bounds and legend |
+| `GET /layers/deposits.geojson`, `/layers/targets.geojson` | deposits and targets |
+| `POST /ask` | analyst answer, tool calls, citations, `provider`, `fallback_used`, `grounded` |
+
+Errors:
+- **422:** lat/lon outside the study area, a bad bbox, or `n` out of range.
+- **404:** a point outside the 2 km grid footprint.
+- **503:** artefacts missing, or the LLM unavailable with fallback disabled.
+
+## Environment variables
+
+Copy `.env.example` to `.env`; Compose reads it. No variable is needed for the default offline run.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `deterministic` | `deterministic` (offline, rule-based) or `ollama` (local LLM) |
+| `LLM_FALLBACK_TO_DETERMINISTIC` | `true` | after a timeout, retries or an ungrounded answer, answer deterministically and set `fallback_used` |
+| `LLM_TIMEOUT_S` / `LLM_MAX_RETRIES` | `60` / `1` | per-request timeout; retries (at least 1) |
+| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | host Ollama; use `http://ollama:11434` with `docker compose --profile ollama up` |
+| `OLLAMA_MODEL` | empty (`.env.example`: `qwen2.5:1.5b`) | local model name; the only model measured is `qwen2.5:1.5b` |
+| `OLLAMA_TOOL_MODE` | `prompt` | `prompt` (tool schema in the system prompt) or `native` (Ollama tools API) |
+| `GEOMINE_STRICT_STARTUP` | `true` | API exits if step-1 artefacts are missing (else data endpoints return 503) |
+| `GEOMINE_DATA_DIR` | `data` | artefact directory (local runs) |
+| `API_PORT` / `UI_PORT` | `8000` / `8080` | host ports in Compose |
+
+**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used.
+
+## Tests and evaluation
+
+```powershell
+docker run --rm -v "${PWD}:/app" geomine-pipeline pytest -q                       # Python suite (data tests skip if step 1 not run)
+docker run --rm -v "${PWD}:/app" geomine-pipeline ruff check src scripts tests eval
+docker run --rm -v "${PWD}:/app" geomine-pipeline python eval/run_eval.py --provider deterministic
+cd frontend; npm ci; npm run typecheck; npm run lint; npm test; cd ..             # also enforced in the frontend image build
+```
+
+The tests cover:
+- **Leakage guards:** the feature denylist and provenance, train-fold-only fitting, and a baseline with no label input.
+- **Spatial folds:** block size, buffer, and no overlap between train and test.
+- **Labels and grid:** label counts and de-duplication; grid/CRS round-trips.
+- **Explanations and metrics:** exact explanation sums; metrics on toy cases with known answers.
+- **API:** every endpoint, with 422/404/503 errors.
+- **Analyst:** provider selection, timeout, retry and fallback with a mocked Ollama (labelled as such), plus the grounding validator.
+- **Frontend:** Vitest for the UI.
+
+## Decisions and trade-offs
+- **Grid = GA's raster footprint** (191,718 valid cells), not the brief's larger bbox (~330,000). Outside the footprint there is no input data.
+- **Strict labels:** Appendix C group *Iron oxide copper-gold* gives 28 deposits in 25 cells. A 4-deposit sensitivity set is reported only.
+- **Served score = label-free baseline:** the ML models are not significantly better and Model A fails district transfer. Models A and B are shown alongside.
+- **Equal component weights,** chosen a priori. GA's criteria weights are stored as metadata only, because GA chose them knowing the deposits.
+- **S4 ≡ T1a:** kept in both baseline components (GA rationale) but fed once to the ML models. This drives the Tennant Creek-heavy target list.
+- **Sea cells are kept;** a hand-drawn offshore polygon only flags them and excludes them from targets.
+- **PNG overlays with nearest resampling** are crisp at 2 km (checked at zoom 6, 9 and 11), so no XYZ tiles are needed.
+- **Analyst:** the deterministic provider is the default. The LLM is optional and always followed by the grounding check. Ollama runs in prompt mode because Ollama 0.40.19's native tools mode dropped `qwen2.5:1.5b`'s tool calls.
+
+## Limitations
+- **Small N:** 25 positive cells in two clusters, so confidence intervals are wide. AUC against unlabelled cells is biased.
+- **Saturated top end:** many cells score 100. Deposition is at the ε floor in 87 % of cells, so deposits under cover (the Cloncurry district) rank low.
+- **AusLAMP layers (S6, P4)** saturate over the sea and act as a district signature in Model A.
+- **The local 1.5B LLM rarely answers in a grounded way by itself.** Final answers stay correct through the guardrail and fallback.
+- **The UI is desktop-first.** Mobile polish, CI and a hosted demo were not done.
+
+## Another week
+- Add continuous deposition evidence (magnetic/gravity gradients) to lift the floor under cover.
+- Select district-invariant features with leave-one-district-out.
+- Calibration diagnostics and a "what would change this score" counterfactual.
+- Pipeline caching.
+- A larger local model where memory allows.
+- CI, and a swipe comparison with GA's maps.
+
+## Attribution
+Contains data from Geoscience Australia, licensed under CC BY 4.0.
+- Murr et al. (2019), IOCG mineral potential assessment, Tennant Creek – Mount Isa. Geoscience Australia, catalogue record 130587.
+- Huston et al. (2021; 2024 update), Major Australian mineral deposits. Geoscience Australia, catalogue record 149917.
+- Basemap © OpenStreetMap contributors.
