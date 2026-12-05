@@ -6,12 +6,16 @@ artefacts) for each provider and checks pass criteria against ground truth fetch
   eval/results_<provider>.json, eval/transcripts/<provider>/<id>.md, eval/README.md (summary of all runs)
 
 A question passes only if the final answer is grounded, has no probability wording, and meets its own
-criteria. For ollama the checks are also applied to the LLM's own answer (before any fallback), reported
-as "LLM-only". If Ollama is unreachable the run is recorded as NOT RUN - never simulated.
+criteria. For the LLM providers (ollama, opt-in groq) the checks are also applied to the LLM's own answer
+(before any fallback), reported as "LLM-only". If Ollama is unreachable, or GROQ_API_KEY is not set, the run
+is recorded as NOT RUN - never simulated.
 
 Usage (Docker pipeline image; host Ollama):
   docker run --rm -v "${PWD}:/app" -e OLLAMA_BASE_URL=http://host.docker.internal:11434 \
       -e OLLAMA_MODEL=qwen2.5:1.5b geomine-pipeline python eval/run_eval.py --provider both
+  Opt-in hosted Groq (key only in the untracked .env; sends questions + tool outputs to Groq):
+  docker run --rm -v "${PWD}:/app" --env-file .env geomine-pipeline python eval/run_eval.py --provider groq \
+      --pause-s 5
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -225,7 +230,10 @@ def ollama_reachable(base: str, model: str) -> str | None:
     return None
 
 
-def run(provider: str) -> dict:
+LLM_PROVIDERS = ("ollama", "groq")
+
+
+def run(provider: str, pause_s: float = 0.0) -> dict:
     os.environ["LLM_PROVIDER"] = provider
     os.environ.setdefault("LLM_FALLBACK_TO_DETERMINISTIC", "true")
     os.environ.setdefault("LLM_TIMEOUT_S", "120")
@@ -241,6 +249,20 @@ def run(provider: str) -> dict:
         why = ollama_reachable(meta["base_url"], meta["model"])
         if why:
             print(f"ollama NOT RUN: {why}")
+            return {**meta, "status": "not_run", "reason": why, "results": []}
+    if provider == "groq":
+        cfg = load_yaml("analyst")["groq"]
+        meta.update(  # never the key
+            model=os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b",
+            base_url=os.getenv("GROQ_BASE_URL") or cfg["base_url"],
+            timeout_s=os.getenv("LLM_TIMEOUT_S"),
+            max_wait_s=os.getenv("GROQ_MAX_WAIT_S") or cfg["max_wait_s"],
+            rate_limit_retries=os.getenv("GROQ_RATE_LIMIT_RETRIES") or cfg["rate_limit_retries"],
+            pause_s=pause_s,
+        )
+        if not (os.getenv("GROQ_API_KEY") or "").strip():
+            why = "GROQ_API_KEY is not set"
+            print(f"groq NOT RUN: {why}")
             return {**meta, "status": "not_run", "reason": why, "results": []}
     qs = yaml.safe_load((EVAL / "questions.yaml").read_text(encoding="utf-8"))
     out = []
@@ -259,6 +281,8 @@ def run(provider: str) -> dict:
         for group in ("primary", "secondary"):
             for q in qs[group]:
                 ctx = contexts.get(q.get("context")) if q.get("context") else None
+                if pause_s and out:
+                    time.sleep(pause_s)  # spread requests over free-tier per-minute limits
                 resp = c.post("/ask", json={"question": q["question"], **({"context": ctx} if ctx else {})})
                 r = resp.json()
                 if resp.status_code != 200:
@@ -281,11 +305,11 @@ def run(provider: str) -> dict:
                 passed = all(crit.values()) and all(base_ok.values())
                 llm_answer = (
                     r["answer"]
-                    if r["provider"] == "ollama"
+                    if r["provider"] in LLM_PROVIDERS
                     else (r["attempts"][0]["answer"] if r["attempts"] else None)
                 )
                 llm_only = None
-                if provider == "ollama" and r["route"] == "tools":
+                if provider in LLM_PROVIDERS and r["route"] == "tools":
                     if llm_answer is None:
                         llm_only = False
                     else:
@@ -380,7 +404,7 @@ def transcript(r: dict) -> str:
 
 def summary() -> str:
     runs = {}
-    for p in ("deterministic", "ollama"):
+    for p in ("deterministic", *LLM_PROVIDERS):
         f = EVAL / f"results_{p}.json"
         if f.exists():
             runs[p] = json.loads(f.read_text(encoding="utf-8"))
@@ -391,7 +415,8 @@ def summary() -> str:
         "artefacts (nothing mocked). "
         "Pass = grounded + no probability wording + the question's own criteria (see `check()` "
         "in run_eval.py). "
-        "For ollama, *LLM-only* applies the same criteria to the model's own answer before any deterministic "
+        "For the LLM providers, *LLM-only* applies the same criteria to the model's own answer before any "
+        "deterministic "
         "fallback; guarded questions (Q6, Q7, Q10) never reach the LLM.",
         "",
     ]
@@ -400,7 +425,8 @@ def summary() -> str:
         if run_["status"] != "run":
             lines += [f"**NOT RUN** ({run_['started_utc']}): {run_['reason']}", ""]
             continue
-        cfg = {k: run_[k] for k in ("model", "base_url", "tool_mode", "timeout_s") if k in run_}
+        keys = ("model", "base_url", "tool_mode", "timeout_s", "max_wait_s", "rate_limit_retries", "pause_s")
+        cfg = {k: run_[k] for k in keys if k in run_}
         lines += [
             f"Run {run_['started_utc']} {cfg if cfg else ''}. Q8 cell (chosen from data): "
             f"{(run_.get('q8_cell') or {}).get('cell_id')}.",
@@ -428,14 +454,31 @@ def summary() -> str:
                     f"{', '.join(failed) or '-'} |"
                 )
             lines.append("")
-        if p == "ollama":
+        if p in LLM_PROVIDERS:
             tools_q = [r for r in run_["results"] if r.get("route") == "tools"]
-            acc = sum(r["provider"] == "ollama" for r in tools_q)
+            acc = sum(r["provider"] == p for r in tools_q)
             lines += [
                 f"LLM answer accepted (grounded) on {acc}/{len(tools_q)} tool-routed questions; "
                 f"deterministic fallback on {sum(r['fallback_used'] for r in tools_q)}.",
                 "",
             ]
+            reasons = [r.get("fallback_reason") or "" for r in tools_q if r.get("fallback_used")]
+            if p == "groq":
+                lat = sorted(r.get("latency_ms", 0) for r in tools_q)
+                kinds = {
+                    "rate limited (429 / token budget)": sum("rate limited" in x for x in reasons),
+                    "failed grounding": sum("failed grounding" in x for x in reasons),
+                    "other error": sum(
+                        "rate limited" not in x and "failed grounding" not in x for x in reasons
+                    ),
+                }
+                lines += [
+                    f"Fallback reasons: {kinds}. Tool-routed latency ms: median "
+                    f"{lat[len(lat) // 2]:.0f}, max {lat[-1]:.0f}."
+                    if lat
+                    else "",
+                    "",
+                ]
     lines += [
         "Transcripts: `eval/transcripts/<provider>/<id>.md`. Raw results: `eval/results_<provider>.json`."
     ]
@@ -444,10 +487,16 @@ def summary() -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=["deterministic", "ollama", "both"], default="deterministic")
+    ap.add_argument(
+        "--provider",
+        choices=["deterministic", "ollama", "groq", "both"],
+        default="deterministic",
+        help="both = deterministic + ollama (groq is opt-in and only run when named)",
+    )
+    ap.add_argument("--pause-s", type=float, default=0.0, help="pause between questions (rate limits)")
     args = ap.parse_args()
     for p in ["deterministic", "ollama"] if args.provider == "both" else [args.provider]:
-        res = run(p)
+        res = run(p, args.pause_s)
         (EVAL / f"results_{p}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     (EVAL / "README.md").write_text(summary(), encoding="utf-8")
     print((EVAL / "README.md").read_text(encoding="utf-8"))
