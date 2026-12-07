@@ -53,7 +53,8 @@ export const BASE_LAYERS = [
   "component_deposition",
   "model_A",
   "model_B",
+  "model_PUBAG",
 ] as const;
-export const OVERLAY_LAYERS = ["confidence", "uncertainty"] as const;
+export const OVERLAY_LAYERS = ["confidence", "uncertainty", "pubag_disagreement"] as const;
 export type BaseLayer = (typeof BASE_LAYERS)[number];
 export type OverlayLayer = (typeof OVERLAY_LAYERS)[number];

@@ -9,8 +9,10 @@ const LABELS: Record<BaseLayer | OverlayLayer, string> = {
   component_deposition: "Deposition component",
   model_A: "Model A (comparison)",
   model_B: "Model B (comparison)",
+  model_PUBAG: "PU bagging (experimental comparison)",
   confidence: "Coverage / confidence",
   uncertainty: "Uncertainty (refit spread)",
+  pubag_disagreement: "PU bagging disagreement (not calibrated)",
 };
 
 export interface LayerControlsProps {

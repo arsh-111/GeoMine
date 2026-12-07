@@ -182,7 +182,7 @@ button.target-marker { border: 2px solid #fff; cursor: pointer; padding: 0; }
 .fill.energy { background: #e69f00; }
 .fill.pathway { background: #009e73; }
 .fill.deposition { background: #cc79a7; }
-.drivers, .reasons { padding-left: 18px; margin: var(--s1) 0; }
+.drivers, .pu-drivers, .reasons { padding-left: 18px; margin: var(--s1) 0; }
 .drivers li, .reasons li { margin: 3px 0; }
 .drivers li.neg { color: var(--danger); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s3); margin: 0; }

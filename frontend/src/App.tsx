@@ -29,7 +29,11 @@ export default function App() {
   const [startupError, setStartupError] = useState<unknown>(null);
   const [basemapError, setBasemapError] = useState(false);
   const [base, setBase] = useState<BaseLayer>("score");
-  const [overlays, setOverlays] = useState<Record<OverlayLayer, boolean>>({ confidence: false, uncertainty: false });
+  const [overlays, setOverlays] = useState<Record<OverlayLayer, boolean>>({
+    confidence: false,
+    uncertainty: false,
+    pubag_disagreement: false,
+  });
   const [opacity, setOpacity] = useState(0.7);
   const [targets, setTargets] = useState<TargetsState>({ status: "loading" });
   const [selection, dispatch] = useReducer(selectionReducer, initialSelection);
@@ -202,6 +206,7 @@ export default function App() {
                 <ExplainPanel
                   state={selection}
                   ramp={scoreRamp}
+                  base={base}
                   onBackToAnswer={fromCitation ? () => setInspectorTab("ask") : undefined}
                 />
               ),

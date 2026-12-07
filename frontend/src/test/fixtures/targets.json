@@ -1,4 +1,5 @@
 {
+  "model": "baseline",
   "n_requested": 5,
   "n_returned": 5,
   "min_km_from_known": 10.0,
@@ -21,7 +22,8 @@
         "+24.8 pts (pathway): P2a - within 75 km of a crustal domain boundary, hanging-wall side (crustal-scale fluid pathway) [Major Crustal Boundaries]",
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1a - within 10 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]"
-      ]
+      ],
+      "model_percentile": null
     },
     {
       "rank": 2,
@@ -37,7 +39,8 @@
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2c - within 30 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
-      ]
+      ],
+      "model_percentile": null
     },
     {
       "rank": 3,
@@ -53,7 +56,8 @@
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2a - within 10 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
-      ]
+      ],
+      "model_percentile": null
     },
     {
       "rank": 4,
@@ -69,7 +73,8 @@
         "+24.8 pts (source): S4 - hematite/ironstone/BIF/magnetic sediments (pre-IOCG Fe-rich basin) [Solid Geology]",
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1c - within 10 km of other I-type intrusive rocks (heat source) [Solid Geology]"
-      ]
+      ],
+      "model_percentile": null
     },
     {
       "rank": 5,
@@ -85,7 +90,8 @@
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2c - within 30 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
-      ]
+      ],
+      "model_percentile": null
     }
   ],
   "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only."
