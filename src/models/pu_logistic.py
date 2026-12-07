@@ -11,6 +11,10 @@ Models
 * B: standardise -> logistic regression on log(baseline component scores) (4 inputs): a learned-weight
      version of the label-free baseline.
 * GBDT (conditional): depth-2 HistGradientBoosting with +1 monotonic constraints.
+* PUBAG: PU bagging (notebook Stage 6, Model 2): ``n_estimators`` Model-A-style pipelines, each fitted on all
+     training positives + ``unlabelled_ratio`` x as many PU-background rows sampled without replacement.
+     Score = mean member decision function (log-odds); disagreement = std across members (not calibrated
+     uncertainty). C is fixed (declared in configs/cv.yaml); ``PUBAG_nested`` picks C by inner spatial CV.
 """
 
 from __future__ import annotations
@@ -61,6 +65,45 @@ def gbdt(cfg: dict, n_features: int, seed: int) -> HistGradientBoostingClassifie
     )
 
 
+class PUBaggingLR:
+    """Bagged logistic regressions for positive-unlabelled data. Unlabelled rows are background, never
+    negatives; the output is a ranking value. Members are ``pipeline_a`` (impute + indicators, scale, LR), so
+    each member is affine in its transformed inputs and the ensemble mean is exactly attributable."""
+
+    def __init__(self, n_estimators: int = 20, unlabelled_ratio: float = 20, C: float = 1.0, seed: int = 0):
+        self.n_estimators, self.unlabelled_ratio, self.C, self.seed = n_estimators, unlabelled_ratio, C, seed
+        self.members_: list[Pipeline] = []
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> PUBaggingLR:
+        pos, unl = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+        if not len(pos) or not len(unl):
+            raise ValueError("PU bagging needs positive and unlabelled rows")
+        rng = np.random.default_rng(self.seed)
+        k = min(len(unl), int(round(self.unlabelled_ratio * len(pos))))
+        self.members_, self.bags_ = [], []
+        for _ in range(self.n_estimators):
+            rows = np.concatenate([pos, rng.choice(unl, k, replace=False)])  # indices into the X passed here
+            self.bags_.append(rows)
+            self.members_.append(pipeline_a(self.C).fit(X[rows], y[rows]))
+        return self
+
+    def member_scores(self, X: np.ndarray) -> np.ndarray:
+        """(n_estimators, n) member decision functions (log-odds)."""
+        return np.stack([m.decision_function(X) for m in self.members_])
+
+    def decision_function(self, X: np.ndarray) -> np.ndarray:
+        return self.member_scores(X).mean(axis=0)
+
+    def disagreement(self, X: np.ndarray) -> np.ndarray:
+        """Std of member log-odds: ensemble disagreement, NOT calibrated predictive uncertainty."""
+        return self.member_scores(X).std(axis=0)
+
+
+def pubag(cfg: dict, seed: int, C: float | None = None) -> PUBaggingLR:
+    p = cfg["pu_bagging"]
+    return PUBaggingLR(p["n_estimators"], p["unlabelled_ratio"], p["C"] if C is None else C, seed)
+
+
 def score(model, X: np.ndarray) -> np.ndarray:
     """Ranking score: log-odds for LR pipelines, predicted log-odds for GBDT."""
     return model.decision_function(X)
@@ -85,8 +128,12 @@ def training_rows(train: np.ndarray, ctx: TrainContext) -> np.ndarray:
     return np.flatnonzero((train & (ctx.y == 1)) | bg)
 
 
-def select_C(X: np.ndarray, train: np.ndarray, ctx: TrainContext, C_grid, inner_k: int) -> tuple[float, dict]:
-    """Inner spatial CV over the TRAINING blocks only (same block, buffer and background rules)."""
+def select_C(
+    X: np.ndarray, train: np.ndarray, ctx: TrainContext, C_grid, inner_k: int, make=None
+) -> tuple[float, dict]:
+    """Inner spatial CV over the TRAINING blocks only (same block, buffer and background rules).
+    ``make(C)`` builds the estimator (default ``pipeline_a``)."""
+    make = make or pipeline_a
     idx = np.flatnonzero(train)
     mapping = assign_folds(ctx.blocks[idx], ctx.y[idx], inner_k, ctx.seed + 1)
     inner_fold = np.full(len(ctx.y), -1)
@@ -104,7 +151,7 @@ def select_C(X: np.ndarray, train: np.ndarray, ctx: TrainContext, C_grid, inner_
         if ctx.y[rows].sum() == 0:
             continue
         for C in C_grid:
-            m = pipeline_a(C).fit(X[rows], ctx.y[rows])
+            m = make(C).fit(X[rows], ctx.y[rows])
             results[C].append(auc(score(m, X[test]), ctx.y[test]))
     means = {C: (float(np.mean(v)) if v else -np.inf) for C, v in results.items()}
     best = max(C_grid, key=lambda C: (means[C], -C))  # ties -> stronger regularisation
@@ -124,6 +171,18 @@ def fit_model(kind: str, X: np.ndarray, train: np.ndarray, ctx: TrainContext, cf
         return pipeline_b(cfg["model_b"]["C"]).fit(X[rows], ctx.y[rows]), det
     if kind == "GBDT":
         return gbdt(cfg["gbdt"], X.shape[1], ctx.seed).fit(X[rows], ctx.y[rows]), det
+    if kind == "PUBAG":  # fixed, declared C; bags are drawn from this fold's training rows only
+        det.update(C=cfg["pu_bagging"]["C"])
+        return pubag(cfg, ctx.seed).fit(X[rows], ctx.y[rows]), det
+    if kind == "PUBAG_nested":  # C chosen by inner spatial CV over the training blocks only
+        m = cfg["model_a"]
+
+        def make(c):
+            return pubag(cfg, ctx.seed, c)
+
+        C, means = select_C(X, train, ctx, m["C_grid"], m["inner_folds"], make=make)
+        det.update(C=C, inner_auc=means)
+        return pubag(cfg, ctx.seed, C).fit(X[rows], ctx.y[rows]), det
     raise ValueError(kind)
 
 
