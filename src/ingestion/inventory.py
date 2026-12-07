@@ -37,20 +37,22 @@ def _band_stats(band, nodata, w: int, h: int) -> str:
     approx = "" if scale <= 1 else "~"
     parts.append(f"valid_frac={approx}{valid.mean():.4f} n_unique={approx}{nuniq}")
     return " ".join(parts)
+
+
 log = logging.getLogger(__name__)
 
 
 @dataclass
 class LayerRecord:
     name: str
-    kind: str                                  # raster | vector | table
-    status: str = "ok"                         # ok | failed
+    kind: str  # raster | vector | table
+    status: str = "ok"  # ok | failed
     geometry_type: str | None = None
     feature_count: int | None = None
     fields: list[str] = field(default_factory=list)
     crs_name: str | None = None
     crs_epsg: str | None = None
-    extent: list[float] | None = None          # [xmin, ymin, xmax, ymax] in layer CRS
+    extent: list[float] | None = None  # [xmin, ymin, xmax, ymax] in layer CRS
     width: int | None = None
     height: int | None = None
     bands: int | None = None
@@ -58,7 +60,7 @@ class LayerRecord:
     res_y: float | None = None
     dtype: str | None = None
     nodata: str | None = None
-    raster_stats: str | None = None            # min/max/mean/valid fraction (band 1, overview-free exact)
+    raster_stats: str | None = None  # min/max/mean/valid fraction (band 1, overview-free exact)
     source: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -98,15 +100,28 @@ def inventory_vectors(gdb: Path) -> list[LayerRecord]:
     for m in msgs:
         log.warning("%s: %s", gdb.name, m)
         if " layer has " in m and "Compressed Data Format" in m:
-            out.append(LayerRecord(
-                name=m.split(" layer has ")[0].strip(), kind="vector", status="unreadable",
-                source=str(gdb.name),
-                errors=["Esri Compressed Data Format (CDF) table: unsupported by GDAL OpenFileGDB "
-                        "(needs proprietary FileGDB SDK driver)"]))
+            out.append(
+                LayerRecord(
+                    name=m.split(" layer has ")[0].strip(),
+                    kind="vector",
+                    status="unreadable",
+                    source=str(gdb.name),
+                    errors=[
+                        "Esri Compressed Data Format (CDF) table: unsupported by GDAL OpenFileGDB "
+                        "(needs proprietary FileGDB SDK driver)"
+                    ],
+                )
+            )
     if ds is None:
         if not out:
-            out.append(LayerRecord(name="<no vector layers>", kind="note", status="ok",
-                                   errors=[f"OpenEx(OF_VECTOR) failed: {open_err}"]))
+            out.append(
+                LayerRecord(
+                    name="<no vector layers>",
+                    kind="note",
+                    status="ok",
+                    errors=[f"OpenEx(OF_VECTOR) failed: {open_err}"],
+                )
+            )
         return out
     for i in range(ds.GetLayerCount()):
         lyr = ds.GetLayerByIndex(i)
@@ -119,8 +134,10 @@ def inventory_vectors(gdb: Path) -> list[LayerRecord]:
                 rec.kind = "table"
             rec.feature_count = lyr.GetFeatureCount()
             defn = lyr.GetLayerDefn()
-            rec.fields = [f"{defn.GetFieldDefn(j).GetName()}:{defn.GetFieldDefn(j).GetTypeName()}"
-                          for j in range(defn.GetFieldCount())]
+            rec.fields = [
+                f"{defn.GetFieldDefn(j).GetName()}:{defn.GetFieldDefn(j).GetTypeName()}"
+                for j in range(defn.GetFieldCount())
+            ]
             if rec.kind == "vector":
                 rec.crs_name, rec.crs_epsg = _crs(lyr.GetSpatialRef())
                 xmin, xmax, ymin, ymax = lyr.GetExtent()
@@ -138,8 +155,12 @@ def inventory_rasters(gdb: Path, compute_stats: bool = True) -> list[LayerRecord
     try:
         ds = gdal.OpenEx(str(gdb), gdal.OF_RASTER)
     except Exception as exc:
-        rec = LayerRecord(name="<all rasters>", kind="raster", status="failed",
-                          errors=[f"could not open gdb as raster: {exc}"])
+        rec = LayerRecord(
+            name="<all rasters>",
+            kind="raster",
+            status="failed",
+            errors=[f"could not open gdb as raster: {exc}"],
+        )
         return [rec]
     subs = ds.GetSubDatasets() or [(str(gdb), "single raster")]
     return [raster_record(path, path.split(":")[-1], compute_stats) for path, _desc in subs]
@@ -173,8 +194,15 @@ def vector_records(path: str, label: str) -> list[LayerRecord]:
     try:
         ds = gdal.OpenEx(path, gdal.OF_VECTOR)
     except Exception as exc:
-        return [LayerRecord(name=label, kind="vector", status="failed", source=path,
-                            errors=[f"{type(exc).__name__}: {exc}"])]
+        return [
+            LayerRecord(
+                name=label,
+                kind="vector",
+                status="failed",
+                source=path,
+                errors=[f"{type(exc).__name__}: {exc}"],
+            )
+        ]
     out = []
     for i in range(ds.GetLayerCount()):
         lyr = ds.GetLayerByIndex(i)
@@ -183,8 +211,10 @@ def vector_records(path: str, label: str) -> list[LayerRecord]:
             rec.geometry_type = ogr.GeometryTypeToName(lyr.GetGeomType())
             rec.feature_count = lyr.GetFeatureCount()
             defn = lyr.GetLayerDefn()
-            rec.fields = [f"{defn.GetFieldDefn(j).GetName()}:{defn.GetFieldDefn(j).GetTypeName()}"
-                          for j in range(defn.GetFieldCount())]
+            rec.fields = [
+                f"{defn.GetFieldDefn(j).GetName()}:{defn.GetFieldDefn(j).GetTypeName()}"
+                for j in range(defn.GetFieldCount())
+            ]
             rec.crs_name, rec.crs_epsg = _crs(lyr.GetSpatialRef())
             xmin, xmax, ymin, ymax = lyr.GetExtent()
             rec.extent = [xmin, ymin, xmax, ymax]
