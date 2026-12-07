@@ -32,7 +32,8 @@ docker compose up --build                                                     # 
 
 - **Step 1** downloads about 100 MB from GA and verifies the size and SHA-256 of each file. It then runs every step: inventory, layer audit, grid, labels, features, baseline, GA reference, training/CV, failure analysis, uncertainty/ablations, explanations and overlays. Outputs go to `data/` (gitignored) and `reports/`.
   - Disk: about 6 GB once data are extracted.
-  - Time: about 45 min on a 16 GB laptop without a GPU (measured from a clean clone; `reports/phase7_reproducibility.md`). Most of it is the inventory (17 min), training/CV (8 min) and uncertainty refits (10 min).
+  - Time (mandatory steps, uncached, downloads included, 16 GB laptop without a GPU): **31–34 min measured** in two clean runs on 2026-12-07 (`reports/final_submission_audit.md`). Training/spatial CV is the largest step: 11–19 min, varying with host load. The earlier 45–48 min runs also computed exact raster statistics in the inventory (19 min). Those statistics are used by no later step and are now optional (`python scripts/inventory.py`).
+  - Optional: `python scripts/run_all.py --with-optional` adds the exploratory component ablations (`reports/ablation_uncertainty.md`, about 8 min).
 - **Step 2** runs no pipeline work. The API container refuses to start (exit 3) if step 1 has not produced its artefacts.
 - **Port already in use?** Set a different host port:
   - PowerShell: `$env:UI_PORT="8081"; docker compose up --build`

@@ -59,7 +59,7 @@ typical cell, not geological causes.
 docker build --target pipeline -t geomine-pipeline .
 docker build --target api -t geomine-api .
 docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py         # full, ~1 h
-docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py --only train_evaluate failure_analysis stretch baseline_sensitivity explanations layers
+docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py --only train_evaluate failure_analysis uncertainty ablations baseline_sensitivity explanations layers
 docker compose up                                                                   # API :8000, UI :8080
 ```
 

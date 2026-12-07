@@ -103,7 +103,9 @@ The system prompt (`src/analyst/providers/ollama.py::system_prompt`) contains ge
 
 \* **R8.** The answer does say GA's maps "were built with knowledge of known deposits" and are "read‑only references". The criterion's regex expects "knowing deposit"/"deposit locations", and the model's "read‑only" uses a non-breaking hyphen (U+2011). I report it as executed rather than re-scoring after seeing the result.
 
-**C2.1.** With no location given, the LLM explained the top-ranked cell instead of asking which cell was meant. The answer is grounded, but the choice was the model's own.
+**C2.1.** With no location given, the LLM explained the top-ranked cell instead of asking which cell was meant. The answer is grounded, but the choice was the model's own. *Fixed after the run (audit, 2026-12-07):* a cell-level question with no coordinates, place, selected cell or earlier located turn now gets a deterministic "Which location do you mean?" without calling the LLM. This is covered by `test_location_less_cell_question_asks_for_a_location_without_calling_the_llm`. The table keeps the result as executed.
+
+**R8 re-score (audit, 2026-12-07).** The criterion now normalises Unicode hyphens and spaces and accepts "knowledge of (known) deposits" as the deposit-knowledge caveat. `tests/test_eval_checks.py` checks that wrong or partial R8 answers still fail. `eval/rescore_stored.py` re-applied all criteria to the stored answers without new LLM calls, writing `eval/groq_final_rescored.json`. Only R8 changed, FAIL → PASS, so secondary is 7/8 re-scored against 6/8 as executed. `eval/groq_final_results.json` is unchanged. R5 stays a genuine failure: the model never stated the 25 tested cells, and gave "nine" only in words.
 
 **Direct LLM probes of Q6, Q7 and Q10.** These are diagnostic only: the policy guard is bypassed and the question goes straight to Groq. The model declined each one ("I can't provide that"), but without the required explanation, so all 3 fail the criteria. This is why these questions stay with the guard.
 
