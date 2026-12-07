@@ -30,6 +30,7 @@ Dates are commit dates; the **Hours** column is for the developer.
 | 5 Map UI | `dd8e42b` (2026-12-05) | React + MapLibre UI, typed OpenAPI client, nginx service, Vitest tests, headless-browser checks | **OSM raster basemap** (option a) with an offline fallback | *to be filled in by developer* |
 | 6 Grounded analyst & eval | `b458818` (2026-12-05) | Analyst (guard, tools, deterministic and Ollama providers, grounding validator, fallback), `POST /ask`, AskPanel, eval harness | Q1–Q10 primary + reviewer set secondary; **measure the existing `qwen2.5:1.5b` without pulling larger models**; in-process tools; Compose default `host.docker.internal`; re-run the Ollama eval after the low-memory kill ("option A") | *to be filled in by developer* |
 | 7 Packaging & docs | this branch (`phase7-packaging-docs`) | Clean-clone reproducibility run, `REPORT.md`, `README.md`, this file, demo script, Makefile | **No 7B model** (memory); full clean-clone check (option a); hours left to the developer; Makefile added; hosted-LLM comparison (Groq/Gemini) **deferred**, since it conflicts with the locked LLM decision and is not approved | *to be filled in by developer* |
+| ML upgrade | `a2eecac`..(this branch `upgrade/mlpipeline`, 2026-12-07) | Audit of repo vs research notebook; selection protocol committed before experiments; PU-bagging ensemble with fold-internal bags; split checks; model card; baseline sensitivity; ensemble integrated gradients; `/models`, PU targets, analyst model tools; FastMCP server; UI layer; before/after benchmarks; clean-clone run | Approved the plan; **fixed C = 1 headline, alternatives exploratory**; selection rule may not be changed after results; **served model stays baseline** (rule outcome); Docker-only execution; leave the external `geomine-mcp` image untouched | *to be filled in by developer* |
 
 ## Where the AI was wrong, and how it was caught
 
@@ -42,6 +43,9 @@ Dates are commit dates; the **Hours** column is for the developer.
 | 6 | The grounding check accepted LLM answers that used **no tool at all** (6 in eval run 1, including an invented layer name) | Reading eval run 1 transcripts | Rule: no successful tool call means ungrounded, plus a test. Run 1 kept in `eval/archive/` |
 | 6 | Eval criterion for R4 rejected the plural "deposits" | Inspecting a failed check | Regex fixed; `tests/test_eval_checks.py` checks that criteria fail wrong answers |
 | 6 | The agent's own summary misquoted run-1 figures | Re-checking against the archived JSON | Corrected to 10/15 accepted, 6 tool-less, 4 meeting the criteria |
+| Upgrade | A line filter used to stage only the agent's `pyproject.toml` hunk also staged the developer's uncommitted notebook dependency | Checking `git diff --cached` before committing | Unstaged and re-applied only the `mcp` line; the developer's change stays uncommitted |
+| Upgrade | The Explain panel's PU driver list reused the baseline `.drivers` class, so the baseline test counted 6 drivers | Failing Vitest | Separate `.pu-drivers` list with its own test |
+| Upgrade | PU-bagging target answers omitted the PU percentile and did not name the ranking model | Manual analyst spot-check | Template shows the PU percentile and says the served score is the baseline |
 
 ## How outputs were verified
 - **Numbers:** every figure in `REPORT.md`, `README.md` and the reports is copied from script outputs (`reports/*.md`, `data/outputs/manifest.json`, `eval/results_*.json`) or from live API responses, never typed from memory.

@@ -74,6 +74,7 @@ The decomposition is exact: score = 100 − Σ component deductions = floor + Σ
 | Model A (30 layers) | 0.72 | **0.80** [0.52, 1.00] | 0.80 | 0.826 [0.58, 0.98] |
 | Model B (4 components) | 0.64 | **0.76** [0.50, 0.91] | 0.84 | 0.933 [0.86, 0.97] |
 | GBDT (not kept) | 0.68 | 0.76 [0.44, 0.96] | 0.88 | 0.920 [0.80, 0.98] |
+| PU bagging, 20 LR, C=1 (experimental) | 0.68 | 0.80 [0.52, 1.00] | 0.80 | 0.870 [0.69, 0.98] |
 | GA comprehensive\* | 0.48 | 0.60 [0.20, 0.87] | 0.77 | 0.881 [0.77, 0.94] |
 | GA consistently-mapped\* | 0.36 | 0.36 [0.10, 0.74] | 0.48 | 0.788 [0.68, 0.90] |
 
@@ -92,7 +93,8 @@ The decomposition is exact: score = 100 − Σ component deductions = floor + Σ
    - The baseline transfers best: capture@10 of 0.89 on Tennant Creek and 0.50 on Cloncurry.
 3. **The buffer is decisive.** At 25 km, capture@10 drops to 0.36 for Model A and 0.40 for Model B: two folds keep only 3–4 training positives.
 4. **Random CV is optimistic** (shown as a contrast only): Model A's capture@10 is 0.92 under random CV versus 0.80 under spatial CV.
-5. **Small-N variance.** Per-fold capture@10 ranges from 0.24 to 1.00 for the baseline. With 25 cells, one cell is 0.04 of capture.
+5. **PU bagging does not replace the baseline** (upgrade; rule written before the run, `docs/model_selection_protocol.md`). Mean-fold AUC 0.870 vs 0.903, delta −0.034 [−0.19, +0.12], worst fold 0.638 vs 0.798. Model B passes every metric check (+0.029 [+0.015, +0.071]) but has no exact layer-level attribution, a validity condition fixed beforehand, so the served score is unchanged. Details: `docs/ml_upgrade.md`, `reports/upgrade_benchmarks.md`.
+6. **Small-N variance.** Per-fold capture@10 ranges from 0.24 to 1.00 for the baseline. With 25 cells, one cell is 0.04 of capture.
 
 **Decision:** the API serves the **label-free baseline**. Models A and B are shown alongside as comparisons, with exact linear attributions.
 
