@@ -276,19 +276,7 @@ def main() -> int:
     }
 
     # --- final refit on all data (map product; metrics never come from this) -----------------------------
-    allc = np.ones(len(y), bool)
-    t_fit = time.time()
-    C_final, inner = select_C(X["A"], allc, ctx, cv["model_a"]["C_grid"], cv["model_a"]["inner_folds"])
-    rows = training_rows(allc, ctx)
-    final_a = pipeline_a(C_final).fit(X["A"][rows], y[rows])
-    fit_s = {"A": time.time() - t_fit}
-    final_b = pipeline_b(cv["model_b"]["C"]).fit(X["B"][rows], y[rows])
-    t_fit = time.time()
-    final_pu = pubag(cv, cv["seed"]).fit(X["PUBAG"][rows], y[rows])
-    final_pu.feature_names_ = ml_feature_columns(fcfg)
-    # declared, label-free integrated-gradients reference: column-wise median of all valid cells
-    final_pu.reference_ = np.nanmedian(X["PUBAG"], axis=0)
-    fit_s["PUBAG"] = time.time() - t_fit
+    final_a, final_b, final_pu, C_final, inner, fit_s = fit_final_models(X, y, ctx, cv, fcfg)
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     joblib.dump(final_a, OUT / "models/model_A.joblib")
     joblib.dump(final_b, OUT / "models/model_B.joblib")
@@ -404,54 +392,8 @@ def main() -> int:
     nested_C = [d["C"] for d in explo_det.get("nested", {}).get("PUBAG_nested", [])]
     write_model_card(final_a, final_b, final_pu, C_final, cv, fcfg, summary, selection, point, fold_det_pu)
 
-    # figures
-    fig_dir = REPORTS_DIR / "figures"
-    fig_dir.mkdir(exist_ok=True)
-    fig, ax = plt.subplots(figsize=(6.5, 5))
-    styles = {
-        "baseline": ("#1b9e77", "-"),
-        "model_A": ("#d95f02", "-"),
-        "model_B": ("#7570b3", "-"),
-        "GBDT": ("#e7298a", ":"),
-        "model_PUBAG": ("#e6ab02", "-."),
-        "GA_comprehensive": ("#444444", "--"),
-        "GA_coverage": ("#999999", "--"),
-    }
-    for m, s in methods.items():
-        xs, cs = success_curve(within_group_percentile(s, fold), y)
-        ax.plot(
-            xs * 100,
-            cs * 100,
-            color=styles[m][0],
-            ls=styles[m][1],
-            label=f"{m} (cap@10 {point[m]['capture@10']:.2f})",
-        )
-    ax.plot([0, 100], [0, 100], color="#bbbbbb", lw=0.8, label="random")
-    for x in fracs:
-        ax.axvline(x * 100, color="#eeeeee", lw=0.8, zorder=0)
-    ax.set(
-        xlabel="% of area (cells ranked by score, within fold)",
-        ylabel="% of known IOCG deposit cells captured",
-        title=f"Success-rate curves, spatial 5-fold CV (n={int(y.sum())} cells)",
-        xlim=(0, 100),
-        ylim=(0, 100),
-    )
-    ax.legend(fontsize=7, loc="lower right")
-    fig.tight_layout()
-    fig.savefig(fig_dir / "success_rate_curves.png", dpi=130)
-    plt.close(fig)
-    fig, ax = plt.subplots(figsize=(6.5, 5.6))
-    ax.scatter(xy[:, 0] / 1000, xy[:, 1] / 1000, c=fold, cmap="tab10", s=0.3, vmin=0, vmax=9, rasterized=True)
-    ax.scatter(xy[y == 1, 0] / 1000, xy[y == 1, 1] / 1000, c="k", marker="*", s=40)
-    ax.set(
-        xlabel="Albers x (km)",
-        ylabel="Albers y (km)",
-        title="Spatial folds (50 km blocks); stars = positive cells",
-    )
-    ax.set_aspect("equal")
-    fig.tight_layout()
-    fig.savefig(fig_dir / "folds.png", dpi=130)
-    plt.close(fig)
+    plot_success_curves(methods, fold, y, point, fracs)
+    plot_folds(xy, fold, y)
 
     write_report(
         metrics,
@@ -497,6 +439,84 @@ def main() -> int:
         encoding="utf-8",
     )
     return 0
+
+
+def fit_final_models(X: dict[str, np.ndarray], y: np.ndarray, ctx: TrainContext, cv: dict, fcfg: dict):
+    """Refit A, B and PU bagging on ALL cells for the map product (never used for metrics).
+
+    Model A's C is chosen again by inner spatial CV, now over all blocks. Returns
+    (model A, model B, PU bagging, chosen C, inner-CV AUC per C, fit seconds).
+    """
+    allc = np.ones(len(y), bool)
+    t_fit = time.time()
+    C_final, inner = select_C(X["A"], allc, ctx, cv["model_a"]["C_grid"], cv["model_a"]["inner_folds"])
+    rows = training_rows(allc, ctx)
+    final_a = pipeline_a(C_final).fit(X["A"][rows], y[rows])
+    fit_s = {"A": time.time() - t_fit}
+    final_b = pipeline_b(cv["model_b"]["C"]).fit(X["B"][rows], y[rows])
+    t_fit = time.time()
+    final_pu = pubag(cv, cv["seed"]).fit(X["PUBAG"][rows], y[rows])
+    final_pu.feature_names_ = ml_feature_columns(fcfg)
+    # declared, label-free integrated-gradients reference: column-wise median of all valid cells
+    final_pu.reference_ = np.nanmedian(X["PUBAG"], axis=0)
+    fit_s["PUBAG"] = time.time() - t_fit
+    return final_a, final_b, final_pu, C_final, inner, fit_s
+
+
+def plot_success_curves(methods: dict, fold: np.ndarray, y: np.ndarray, point: dict, fracs) -> None:
+    """reports/figures/success_rate_curves.png: capture share vs area share for every method (incl. GA)."""
+    fig_dir = REPORTS_DIR / "figures"
+    fig_dir.mkdir(exist_ok=True)
+    fig, ax = plt.subplots(figsize=(6.5, 5))
+    styles = {
+        "baseline": ("#1b9e77", "-"),
+        "model_A": ("#d95f02", "-"),
+        "model_B": ("#7570b3", "-"),
+        "GBDT": ("#e7298a", ":"),
+        "model_PUBAG": ("#e6ab02", "-."),
+        "GA_comprehensive": ("#444444", "--"),
+        "GA_coverage": ("#999999", "--"),
+    }
+    for m, s in methods.items():
+        xs, cs = success_curve(within_group_percentile(s, fold), y)
+        ax.plot(
+            xs * 100,
+            cs * 100,
+            color=styles[m][0],
+            ls=styles[m][1],
+            label=f"{m} (cap@10 {point[m]['capture@10']:.2f})",
+        )
+    ax.plot([0, 100], [0, 100], color="#bbbbbb", lw=0.8, label="random")
+    for x in fracs:
+        ax.axvline(x * 100, color="#eeeeee", lw=0.8, zorder=0)
+    ax.set(
+        xlabel="% of area (cells ranked by score, within fold)",
+        ylabel="% of known IOCG deposit cells captured",
+        title=f"Success-rate curves, spatial 5-fold CV (n={int(y.sum())} cells)",
+        xlim=(0, 100),
+        ylim=(0, 100),
+    )
+    ax.legend(fontsize=7, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(fig_dir / "success_rate_curves.png", dpi=130)
+    plt.close(fig)
+
+
+def plot_folds(xy: np.ndarray, fold: np.ndarray, y: np.ndarray) -> None:
+    """reports/figures/folds.png: the spatial fold of every cell; stars mark positive cells."""
+    fig_dir = REPORTS_DIR / "figures"
+    fig, ax = plt.subplots(figsize=(6.5, 5.6))
+    ax.scatter(xy[:, 0] / 1000, xy[:, 1] / 1000, c=fold, cmap="tab10", s=0.3, vmin=0, vmax=9, rasterized=True)
+    ax.scatter(xy[y == 1, 0] / 1000, xy[y == 1, 1] / 1000, c="k", marker="*", s=40)
+    ax.set(
+        xlabel="Albers x (km)",
+        ylabel="Albers y (km)",
+        title="Spatial folds (50 km blocks); stars = positive cells",
+    )
+    ax.set_aspect("equal")
+    fig.tight_layout()
+    fig.savefig(fig_dir / "folds.png", dpi=130)
+    plt.close(fig)
 
 
 def _versions() -> dict:

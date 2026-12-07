@@ -5,7 +5,13 @@
 * An LLM answer (``ollama``, or the opt-in hosted ``groq``) is accepted only if it is grounded and used at
   least one tool; otherwise (or on a missing key, rate limit, timeout or error) the deterministic answer is
   returned with ``fallback_used`` and the reason, when LLM_FALLBACK_TO_DETERMINISTIC=true.
-* A final answer that fails grounding is returned labelled ``grounded: false`` (logged), never as grounded.
+* A draft that fails grounding gets one rewrite with the failed claims as feedback (configs/analyst.yaml
+  ``agent.max_regenerations``) before falling back.
+* A cell-level question with no location gets a clarification question instead of an LLM guess.
+* A final answer that still fails grounding is withheld (``grounded: false``, logged), never shown.
+
+Why tools and grounding: the LLM only phrases what the tools returned; every number it writes must match a
+tool output, so an invented score, AUC or coordinate cannot reach the user.
 """
 
 from __future__ import annotations
@@ -30,6 +36,17 @@ log = logging.getLogger("analyst")
 
 class AnalystUnavailable(Exception):
     """LLM failed and fallback is disabled (-> HTTP 503)."""
+
+
+@dataclass
+class _LlmOutcome:
+    """Result of the LLM tool loop; ``text is None`` means fall back to the deterministic answer."""
+
+    toolbox: Toolbox
+    text: str | None = None
+    attempts: list[dict] = field(default_factory=list)
+    fallback_reason: str | None = None
+    regenerated: bool = False
 
 
 def _truthy(v: str | None, default: bool) -> bool:
@@ -161,85 +178,96 @@ class Analyst:
         )
         return " ".join(parts)
 
+    def _attempt(self, provider: str, model: str, stage: str, answer, g, tb: Toolbox, error=None) -> dict:
+        """One entry of the response's ``attempts`` trace (every draft, error or withheld answer)."""
+        return {
+            "provider": provider,
+            "model": model,
+            "stage": stage,
+            "ok": error is None and g is not None and g.grounded,
+            "answer": answer,
+            "grounding": g.as_dict() if g is not None else None,
+            "tool_calls": [c.trace() for c in tb.calls],
+            "error": error,
+        }
+
+    def _needs_location(self, question: str, context: dict | None, history: list[dict]) -> bool:
+        """A cell-level question with no coordinates, place, selected cell or earlier located turn: ask
+        which location is meant instead of letting the LLM pick one (eval C2.1, 2026-12-07)."""
+        if context is not None or any(_location_of(t["question"]) for t in history):
+            return False
+        return route(question).intent == "needs_location"
+
+    def _ask_llm(
+        self, question: str, context: dict | None, history: list[dict], user_text: str
+    ) -> _LlmOutcome:
+        """LLM tool loop. A draft that fails grounding gets ``agent.max_regenerations`` rewrites, with the
+        failed claims as feedback. ``text is None`` in the result means: use the deterministic answer."""
+        s = self.settings
+        prov = self._llm(s)
+        tb = Toolbox(self.store)
+        out = _LlmOutcome(toolbox=tb)
+        rewrites_left = int(self.cfg.get("max_regenerations", 1)) if hasattr(prov, "revise") else 0
+        try:
+            text = prov.answer(question, context, tb, history).text
+            while True:
+                g = self._check(text, tb, context, user_text)
+                stage = "regenerated" if out.regenerated else "initial"
+                out.attempts.append(self._attempt(s.provider, s.model, stage, text, g, tb))
+                if g.grounded or rewrites_left <= 0:
+                    break
+                rewrites_left -= 1
+                out.regenerated = True
+                log.info("analyst: regenerating after failed grounding %s", g.as_dict())
+                text = prov.revise(text, self._feedback(g), tb).text
+            if g.grounded:
+                out.text = text
+            else:
+                out.fallback_reason = (
+                    f"{s.provider} answer failed grounding (unsupported numbers {g.unsupported}, "
+                    f"wording {g.wording_violations}, mislabeled {g.mislabeled})"
+                )
+        except ProviderError as e:  # timeout, rate limit, missing key, malformed reply, HTTP error
+            out.fallback_reason = f"{s.provider} error: {e}"
+            stage = "regenerated" if out.regenerated else "initial"
+            out.attempts.append(self._attempt(s.provider, s.model, stage, None, None, tb, error=str(e)))
+        if out.fallback_reason:
+            log.warning("analyst fallback: %s", out.fallback_reason)
+            if not s.fallback:
+                raise AnalystUnavailable(out.fallback_reason)
+        return out
+
     def ask(self, question: str, context: dict | None = None, history: list[dict] | None = None) -> dict:
+        """Answer one question (the ``POST /ask`` and MCP ``ask_analyst`` contract).
+
+        1. Policy-guarded questions and location-less cell questions get the deterministic answer.
+        2. Otherwise an LLM provider answers with tools (bounded loop, one grounded rewrite).
+        3. If it fails, the deterministic provider answers from the same tools (``fallback_used``).
+        4. The final text is checked again; if still ungrounded it is withheld, never shown.
+        """
         t0 = time.perf_counter()
         s = self.settings
         history = history or []
-        # numbers the user typed (this question and earlier questions) may be repeated; earlier ANSWERS are
-        # client-supplied and never count as evidence
+        # Numbers the user typed (this and earlier questions) may be repeated; earlier ANSWERS are
+        # client-supplied and never count as evidence.
         user_text = " ".join([*(t["question"] for t in history), question])
+        guarded = guard(question) is not None
+
+        text = intent = tb = llm_model = None
+        provider_used = "deterministic"
         attempts: list[dict] = []
         fallback_reason: str | None = None
-        guarded = guard(question) is not None
-        # a cell-level question with no coordinates, place, selected cell or earlier located turn: ask which
-        # location is meant instead of letting the LLM pick one (eval C2.1, 2026-12-07)
-        clarify = (
-            not guarded
-            and context is None
-            and not any(_location_of(t["question"]) for t in history)
-            and route(question).intent == "needs_location"
-        )
-
-        text = intent = tb = None
-        provider_used = "deterministic"
-        llm_model = None
         regenerated = False
-        if not guarded and not clarify and s.provider in ("ollama", "groq"):
-            name = s.provider
-            prov = self._llm(s)
-            tb = Toolbox(self.store)
-            regen_left = int(self.cfg.get("max_regenerations", 1)) if hasattr(prov, "revise") else 0
-            try:
-                text = prov.answer(question, context, tb, history).text
-                while True:
-                    g = self._check(text, tb, context, user_text)
-                    attempts.append(
-                        {
-                            "provider": name,
-                            "model": s.model,
-                            "stage": "regenerated" if regenerated else "initial",
-                            "ok": g.grounded,
-                            "answer": text,
-                            "grounding": g.as_dict(),
-                            "tool_calls": [c.trace() for c in tb.calls],
-                            "error": None,
-                        }
-                    )
-                    if g.grounded or regen_left <= 0:
-                        break
-                    regen_left -= 1
-                    regenerated = True
-                    log.info("analyst: regenerating after failed grounding %s", g.as_dict())
-                    text = prov.revise(text, self._feedback(g), tb).text
-                if g.grounded:
-                    provider_used, intent, llm_model = name, "llm", s.model
-                else:
-                    fallback_reason = (
-                        f"{name} answer failed grounding (unsupported numbers {g.unsupported}, "
-                        f"wording {g.wording_violations}, mislabeled {g.mislabeled})"
-                    )
-            except ProviderError as e:
-                fallback_reason = f"{name} error: {e}"
-                attempts.append(
-                    {
-                        "provider": name,
-                        "model": s.model,
-                        "stage": "regenerated" if regenerated else "initial",
-                        "ok": False,
-                        "answer": None,
-                        "grounding": None,
-                        "tool_calls": [c.trace() for c in tb.calls],
-                        "error": str(e),
-                    }
-                )
-            if fallback_reason:
-                log.warning("analyst fallback: %s", fallback_reason)
-                if not s.fallback:
-                    raise AnalystUnavailable(fallback_reason)
-                text = None
-        elif not guarded and not clarify and s.provider != "deterministic":
-            fallback_reason = f"unknown LLM_PROVIDER {s.provider!r}; using deterministic"
-            log.error(fallback_reason)
+        if not guarded and not self._needs_location(question, context, history):
+            if s.provider in ("ollama", "groq"):
+                llm = self._ask_llm(question, context, history, user_text)
+                attempts, fallback_reason, regenerated = llm.attempts, llm.fallback_reason, llm.regenerated
+                if llm.text is not None:
+                    text, tb, intent = llm.text, llm.toolbox, "llm"
+                    provider_used, llm_model = s.provider, s.model
+            elif s.provider != "deterministic":
+                fallback_reason = f"unknown LLM_PROVIDER {s.provider!r}; using deterministic"
+                log.error(fallback_reason)
 
         if text is None:
             text, intent, tb = self._run(self.deterministic, question, context, history)
@@ -250,17 +278,9 @@ class Analyst:
         if not g.grounded:
             # never show unsupported numbers: withhold the answer, keep the findings in the response
             log.error("final answer not grounded (provider %s): %s", provider_used, g.as_dict())
+            withheld = "final answer failed grounding and was withheld"
             attempts.append(
-                {
-                    "provider": provider_used,
-                    "model": llm_model or "rules",
-                    "stage": "withheld",
-                    "ok": False,
-                    "answer": None,
-                    "grounding": g.as_dict(),
-                    "tool_calls": [c.trace() for c in tb.calls],
-                    "error": "final answer failed grounding and was withheld",
-                }
+                self._attempt(provider_used, llm_model or "rules", "withheld", None, g, tb, withheld)
             )
             text = (
                 "I could not produce an answer whose numbers are all supported by this conversation's tool "
