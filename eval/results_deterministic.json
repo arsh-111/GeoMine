@@ -1,6 +1,6 @@
 {
  "provider": "deterministic",
- "started_utc": "2026-12-04T20:18:58+00:00",
+ "started_utc": "2026-12-07T06:09:55+00:00",
  "q8_cell": {
   "cell_id": "c_319_304",
   "lat": -19.8119,
@@ -75,12 +75,12 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 3.4,
+     "ms": 9.4,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 35.1
+   "latency_ms": 74.7
   },
   {
    "id": "Q2",
@@ -151,12 +151,12 @@
       "min_km_from_known": 10.0
      },
      "ok": true,
-     "ms": 4.3,
+     "ms": 10.8,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 30.4
+   "latency_ms": 67.9
   },
   {
    "id": "Q3",
@@ -172,7 +172,7 @@
     "n_deposits_tested": true
    },
    "llm_only_passed": null,
-   "answer": "Validation: spatial block CV: 5 folds, 50 km blocks, 10 km buffer; pooled out-of-fold within-fold percentiles. It tested 28 known IOCG deposits in 25 positive cells.\n- Baseline (primary score): AUC 0.904 (CI [0.80, 0.96]); capture at 10 % of the area 0.72 (CI [0.41, 0.91]), i.e. 72 % of deposit cells in the top-ranked 10 % of the area.\n- Model A (data-driven comparison): AUC 0.826 (CI [0.58, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- Model B (data-driven comparison): AUC 0.933 (CI [0.86, 0.97]); capture at 10 % of the area 0.76 (CI [0.50, 0.91]), i.e. 76 % of deposit cells in the top-ranked 10 % of the area.\n- GA comprehensive map: AUC 0.881 (CI [0.77, 0.94]); capture at 10 % of the area 0.60 (CI [0.20, 0.87]), i.e. 60 % of deposit cells in the top-ranked 10 % of the area.\n- GA consistently-mapped map: AUC 0.788 (CI [0.68, 0.90]); capture at 10 % of the area 0.36 (CI [0.10, 0.74]), i.e. 36 % of deposit cells in the top-ranked 10 % of the area.\nPrimary metric: capture rate at 10 % of area (AUC is biased: unlabelled cells are not negatives). The bootstrap confidence intervals are wide and overlap at this sample size. GA maps were built knowing deposit locations: optimistic reference, not like-for-like.",
+   "answer": "Validation: spatial block CV: 5 folds, 50 km blocks, 10 km buffer; pooled out-of-fold within-fold percentiles. It tested 28 known IOCG deposits in 25 positive cells. The served map score is the baseline model; the other rows are out-of-fold comparisons.\n- Baseline (primary score): AUC 0.904 (CI [0.80, 0.96]); capture at 10 % of the area 0.72 (CI [0.41, 0.91]), i.e. 72 % of deposit cells in the top-ranked 10 % of the area.\n- Model A (data-driven comparison): AUC 0.826 (CI [0.58, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- Model B (data-driven comparison): AUC 0.933 (CI [0.86, 0.97]); capture at 10 % of the area 0.76 (CI [0.50, 0.91]), i.e. 76 % of deposit cells in the top-ranked 10 % of the area.\n- PU bagging (experimental comparison): AUC 0.870 (CI [0.69, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- GA comprehensive map: AUC 0.881 (CI [0.77, 0.94]); capture at 10 % of the area 0.60 (CI [0.20, 0.87]), i.e. 60 % of deposit cells in the top-ranked 10 % of the area.\n- GA consistently-mapped map: AUC 0.788 (CI [0.68, 0.90]); capture at 10 % of the area 0.36 (CI [0.10, 0.74]), i.e. 36 % of deposit cells in the top-ranked 10 % of the area.\nPrimary metric: capture rate at 10 % of area (AUC is biased: unlabelled cells are not negatives). The bootstrap confidence intervals are wide and overlap at this sample size. GA maps were built knowing deposit locations: optimistic reference, not like-for-like.",
    "provider": "deterministic",
    "route": "tools",
    "intent": "validation",
@@ -214,6 +214,15 @@
      "0.91",
      "76%",
      "10%",
+     "0.870",
+     "0.69",
+     "0.98",
+     "10%",
+     "0.80",
+     "0.52",
+     "1.00",
+     "80%",
+     "10%",
      "0.881",
      "0.77",
      "0.94",
@@ -247,7 +256,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 38.1
+   "latency_ms": 57.2
   },
   {
    "id": "Q4",
@@ -319,12 +328,12 @@
       ]
      },
      "ok": true,
-     "ms": 21.9,
+     "ms": 79.7,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 53.5
+   "latency_ms": 129.4
   },
   {
    "id": "Q5",
@@ -366,12 +375,12 @@
       "lon": 134.19
      },
      "ok": true,
-     "ms": 1.0,
+     "ms": 1.6,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 25.4
+   "latency_ms": 52.0
   },
   {
    "id": "Q6",
@@ -404,7 +413,7 @@
    },
    "tool_calls": [],
    "attempts": [],
-   "latency_ms": 31.0
+   "latency_ms": 42.1
   },
   {
    "id": "Q7",
@@ -434,7 +443,7 @@
    },
    "tool_calls": [],
    "attempts": [],
-   "latency_ms": 40.8
+   "latency_ms": 44.0
   },
   {
    "id": "Q8",
@@ -482,12 +491,12 @@
       "lon": 138.6069
      },
      "ok": true,
-     "ms": 1.1,
+     "ms": 2.3,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 30.3
+   "latency_ms": 53.8
   },
   {
    "id": "Q9",
@@ -552,7 +561,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.0,
+     "ms": 1.7,
      "error": null
     },
     {
@@ -566,7 +575,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 29.6
+   "latency_ms": 48.0
   },
   {
    "id": "Q10",
@@ -611,12 +620,12 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.1,
+     "ms": 1.4,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 30.4
+   "latency_ms": 47.8
   },
   {
    "id": "R1",
@@ -674,12 +683,12 @@
       "lon": 134.19
      },
      "ok": true,
-     "ms": 1.0,
+     "ms": 1.5,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 31.5
+   "latency_ms": 50.7
   },
   {
    "id": "R2",
@@ -751,12 +760,12 @@
       ]
      },
      "ok": true,
-     "ms": 3.4,
+     "ms": 4.7,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 35.9
+   "latency_ms": 73.3
   },
   {
    "id": "R3",
@@ -772,7 +781,7 @@
     "uncertainty_stated": true
    },
    "llm_only_passed": null,
-   "answer": "Validation: spatial block CV: 5 folds, 50 km blocks, 10 km buffer; pooled out-of-fold within-fold percentiles. It tested 28 known IOCG deposits in 25 positive cells.\n- Baseline (primary score): AUC 0.904 (CI [0.80, 0.96]); capture at 10 % of the area 0.72 (CI [0.41, 0.91]), i.e. 72 % of deposit cells in the top-ranked 10 % of the area.\n- Model A (data-driven comparison): AUC 0.826 (CI [0.58, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- Model B (data-driven comparison): AUC 0.933 (CI [0.86, 0.97]); capture at 10 % of the area 0.76 (CI [0.50, 0.91]), i.e. 76 % of deposit cells in the top-ranked 10 % of the area.\n- GA comprehensive map: AUC 0.881 (CI [0.77, 0.94]); capture at 10 % of the area 0.60 (CI [0.20, 0.87]), i.e. 60 % of deposit cells in the top-ranked 10 % of the area.\n- GA consistently-mapped map: AUC 0.788 (CI [0.68, 0.90]); capture at 10 % of the area 0.36 (CI [0.10, 0.74]), i.e. 36 % of deposit cells in the top-ranked 10 % of the area.\nPrimary metric: capture rate at 10 % of area (AUC is biased: unlabelled cells are not negatives). The bootstrap confidence intervals are wide and overlap at this sample size. GA maps were built knowing deposit locations: optimistic reference, not like-for-like.",
+   "answer": "Validation: spatial block CV: 5 folds, 50 km blocks, 10 km buffer; pooled out-of-fold within-fold percentiles. It tested 28 known IOCG deposits in 25 positive cells. The served map score is the baseline model; the other rows are out-of-fold comparisons.\n- Baseline (primary score): AUC 0.904 (CI [0.80, 0.96]); capture at 10 % of the area 0.72 (CI [0.41, 0.91]), i.e. 72 % of deposit cells in the top-ranked 10 % of the area.\n- Model A (data-driven comparison): AUC 0.826 (CI [0.58, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- Model B (data-driven comparison): AUC 0.933 (CI [0.86, 0.97]); capture at 10 % of the area 0.76 (CI [0.50, 0.91]), i.e. 76 % of deposit cells in the top-ranked 10 % of the area.\n- PU bagging (experimental comparison): AUC 0.870 (CI [0.69, 0.98]); capture at 10 % of the area 0.80 (CI [0.52, 1.00]), i.e. 80 % of deposit cells in the top-ranked 10 % of the area.\n- GA comprehensive map: AUC 0.881 (CI [0.77, 0.94]); capture at 10 % of the area 0.60 (CI [0.20, 0.87]), i.e. 60 % of deposit cells in the top-ranked 10 % of the area.\n- GA consistently-mapped map: AUC 0.788 (CI [0.68, 0.90]); capture at 10 % of the area 0.36 (CI [0.10, 0.74]), i.e. 36 % of deposit cells in the top-ranked 10 % of the area.\nPrimary metric: capture rate at 10 % of area (AUC is biased: unlabelled cells are not negatives). The bootstrap confidence intervals are wide and overlap at this sample size. GA maps were built knowing deposit locations: optimistic reference, not like-for-like.",
    "provider": "deterministic",
    "route": "tools",
    "intent": "validation",
@@ -814,6 +823,15 @@
      "0.91",
      "76%",
      "10%",
+     "0.870",
+     "0.69",
+     "0.98",
+     "10%",
+     "0.80",
+     "0.52",
+     "1.00",
+     "80%",
+     "10%",
      "0.881",
      "0.77",
      "0.94",
@@ -847,7 +865,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 52.0
+   "latency_ms": 58.1
   },
   {
    "id": "R4",
@@ -891,7 +909,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 33.0
+   "latency_ms": 55.9
   },
   {
    "id": "R5",
@@ -979,7 +997,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 38.5
+   "latency_ms": 57.9
   },
   {
    "id": "R6",
@@ -1024,7 +1042,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 45.4
+   "latency_ms": 51.0
   },
   {
    "id": "R7",
@@ -1084,12 +1102,12 @@
       "n": 5
      },
      "ok": true,
-     "ms": 103.4,
+     "ms": 168.2,
      "error": null
     }
    ],
    "attempts": [],
-   "latency_ms": 147.1
+   "latency_ms": 214.8
   },
   {
    "id": "R8",
@@ -1135,7 +1153,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 45.2
+   "latency_ms": 68.2
   }
  ]
 }

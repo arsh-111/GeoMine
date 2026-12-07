@@ -63,6 +63,41 @@ def drivers_for(store: ArtefactStore, r: dict):
     return top_drivers(r, store.catalogue, store.eps, store.ecfg["drivers"]["n"])
 
 
+def has_pubag(store: ArtefactStore) -> bool:
+    return "pct_PUBAG" in store.table.columns and "model_PUBAG" in store.manifest["model_versions"]
+
+
+def pubag_drivers(store: ArtefactStore, r: dict, n: int) -> list[str]:
+    """Largest |PU-bagging layer contributions| in words (log-odds vs the declared reference cell)."""
+    contrib = {k: float(r[f"puc_{k}"]) for k in store.catalogue if f"puc_{k}" in r}
+    out = []
+    for k, v in sorted(contrib.items(), key=lambda kv: -abs(kv[1]))[:n]:
+        c = store.catalogue[k]
+        out.append(
+            f"{k} ({c['component']}): {c['note']} - {'raises' if v > 0 else 'lowers'} the PU-bagging "
+            f"log-odds by {abs(v):.2f} relative to the reference cell"
+        )
+    return out
+
+
+def pubag_explanation(store: ArtefactStore, r: dict) -> S.MLExplanation:
+    m = store.manifest
+    return S.MLExplanation(
+        model_version=m["model_versions"]["model_PUBAG"],
+        percentile=float(r["pct_PUBAG"]),
+        log_odds=float(r["logit_PUBAG"]),
+        intercept=float(m["intercepts"]["model_PUBAG"]),
+        component_contributions=_components(r, "PUBAG_"),
+        attribution=m.get("attribution", {}).get("model_PUBAG", "integrated gradients"),
+        feature_contributions={k: round(float(r[f"puc_{k}"]), 6) for k in store.catalogue if f"puc_{k}" in r},
+        top_drivers=pubag_drivers(store, r, store.ecfg["drivers"]["n"]),
+        ensemble_disagreement=S.EnsembleDisagreement(
+            member_logodds_std=float(r["pubag_std_logodds"]),
+            member_percentile_std=float(r["pubag_pct_std"]),
+        ),
+    )
+
+
 def explain(store: ArtefactStore, lat: float, lon: float) -> S.Explanation:
     r = locate(store, lat, lon)
     drv = drivers_for(store, r)
@@ -79,6 +114,7 @@ def explain(store: ArtefactStore, lat: float, lon: float) -> S.Explanation:
         )
         for k in ("A", "B")
     }
+    ml["PUBAG"] = pubag_explanation(store, r) if has_pubag(store) else None
 
     def ga(prefix: str) -> S.GAModel:
         return S.GAModel(
@@ -118,6 +154,7 @@ def explain(store: ArtefactStore, lat: float, lon: float) -> S.Explanation:
         ml=S.MLBlock(
             model_A=ml["A"],
             model_B=ml["B"],
+            model_PUBAG=ml["PUBAG"],
             uncertainty=S.Uncertainty(
                 refit_pct_std=float(r["pct_std"]),
                 refit_p10_p90_width=float(r["pct_p10_p90"]),
@@ -140,10 +177,22 @@ def targets(
     bbox: list[float] | None,
     min_separation_km: float,
     include_offshore: bool,
+    model: str = "baseline",
 ) -> S.TargetsResponse:
-    """Greedy spatially separated top-n by the ranking (baseline score, then Model A, then stability).
-    ``min_km_from_known`` filters candidates AFTER scoring (post-hoc, never a feature)."""
+    """Greedy spatially separated top-n by the ranking (baseline: score, then Model A, then stability;
+    model_PUBAG: PU-bagging percentile, then member agreement). ``min_km_from_known`` filters candidates
+    AFTER scoring (post-hoc, never a feature)."""
     t = store.table
+    if model == "model_PUBAG":
+        if not has_pubag(store):
+            raise NotInGrid("model_PUBAG is not available in these artefacts")  # -> 404
+        order = store.pubag_order
+        ranking = "PU-bagging percentile desc; ties: member disagreement asc, cell id"
+    else:
+        order, ranking = (
+            store.order,
+            "baseline score desc; ties: Model A percentile desc, refit spread asc, cell id",
+        )
     ok = t.dist_known_km.to_numpy() >= min_km_from_known
     if not include_offshore:
         ok &= ~t.offshore.to_numpy()
@@ -152,7 +201,7 @@ def targets(
         ok &= (lon >= bbox[0]) & (lon <= bbox[2]) & (lat >= bbox[1]) & (lat <= bbox[3])
     picked: list[int] = []
     sep_m = min_separation_km * 1000.0
-    for i in store.order[ok[store.order]]:
+    for i in order[ok[order]]:
         if picked and np.min(np.hypot(*(store.xy[picked] - store.xy[i]).T)) < sep_m:
             continue
         picked.append(int(i))
@@ -161,7 +210,12 @@ def targets(
     out = []
     for rank, i in enumerate(picked, 1):
         r = _row(store, i)
-        drv = drivers_for(store, r)
+        if model == "model_PUBAG":  # reasons come from the model that ranked the target
+            texts = pubag_drivers(store, r, store.ecfg["drivers"]["n"])
+            reason, mpct = "PU bagging: " + texts[0].split(" - ")[0], float(r["pct_PUBAG"])
+        else:
+            drv = drivers_for(store, r)
+            texts, reason, mpct = [d.text for d in drv], one_line_reason(drv), None
         out.append(
             S.Target(
                 rank=rank,
@@ -172,18 +226,20 @@ def targets(
                 percentile=float(r["percentile"]),
                 confidence=r["confidence"],
                 dist_any_deposit_km=float(r["dist_known_km"]),
-                reason=one_line_reason(drv),
-                top_drivers=[d.text for d in drv],
+                reason=reason,
+                top_drivers=texts,
+                model_percentile=mpct,
             )
         )
     return S.TargetsResponse(
+        model=model,
         n_requested=n,
         n_returned=len(out),
         min_km_from_known=min_km_from_known,
         min_separation_km=min_separation_km,
         bbox=bbox,
         include_offshore=include_offshore,
-        ranking="baseline score desc; ties: Model A percentile desc, refit spread asc, cell id",
+        ranking=ranking,
         targets=out,
     )
 
@@ -239,3 +295,78 @@ def meta(store: ArtefactStore) -> S.Meta:
         confidence_counts=m["confidence_counts"],
         attribution=ATTRIBUTION,
     )
+
+
+MODEL_TEXT = {
+    "baseline": "Label-free mineral-system baseline: fuzzy-OR components, epsilon-clipped weighted geometric "
+    "mean. Weights set a priori, never fitted to deposits.",
+    "model_A": "L2 logistic regression on 30 layers (median impute + missing indicators, standardise); C by "
+    "inner spatial CV. PU-style: positives vs unlabelled background.",
+    "model_B": "Logistic regression on log(baseline component scores): learned weights for the 4 components.",
+    "model_PUBAG": "PU bagging: mean of 20 logistic regressions, each on all positives + a 20:1 sample of "
+    "unlabelled background (fixed C = 1). Unlabelled cells are background, not negatives.",
+}
+
+
+def models(store: ArtefactStore) -> S.ModelsResponse:
+    """Every available model with its version, role, attribution method and out-of-fold validation."""
+    m = store.manifest
+    v = m["validation"]
+    sel = v.get("selection", {})
+    served = v.get("served_model", m["primary_score"])
+    by_method = {r["method"]: r for r in v["metrics"]}
+    attr = {
+        "baseline": "exact log decomposition (layer points and component deductions sum to the score)",
+        **m.get("attribution", {}),
+    }
+    out = []
+    for name in ("baseline", "model_A", "model_B", "model_PUBAG"):
+        if name not in m["model_versions"]:
+            continue
+        role = "served" if name == served else ("experimental" if name == "model_PUBAG" else "comparison")
+        out.append(
+            S.ModelInfo(
+                name=name,
+                version=m["model_versions"][name],
+                role=role,
+                description=MODEL_TEXT[name],
+                attribution=attr.get(name, "linear contributions"),
+                validation=by_method.get(name, {}),
+                selection=sel.get("candidates", {}).get(name),
+            )
+        )
+    return S.ModelsResponse(served_model=served, selection_rule=sel.get("rule", "n/a"), models=out)
+
+
+def feature_importance(store: ArtefactStore, model: str = "model_PUBAG", n: int = 10) -> dict:
+    """Global importance = mean |per-cell layer contribution| over all valid cells, for the given model.
+    Baseline: layer points above the no-evidence floor (score points). PU bagging: integrated-gradient
+    contributions (log-odds vs the reference cell). Association with the ranking, not geological causation."""
+    prefix, unit = {"baseline": ("pts_", "score points"), "model_PUBAG": ("puc_", "log-odds")}[model]
+    t = store.table
+    cols = [prefix + k for k in store.catalogue if prefix + k in t.columns]
+    if not cols:
+        raise NotInGrid(f"no per-layer contributions for {model} in these artefacts")
+    imp = t[cols].abs().mean().sort_values(ascending=False).head(n)
+    rows = []
+    for col, v in imp.items():
+        k = col.removeprefix(prefix)
+        c = store.catalogue[k]
+        mean_signed = float(t[col].mean())
+        rows.append(
+            {
+                "layer": k,
+                "component": c["component"],
+                "mean_abs_contribution": round(float(v), 4),
+                "mean_signed_contribution": round(mean_signed, 4),
+                "description": c["note"],
+            }
+        )
+    return {
+        "model": model,
+        "unit": unit,
+        "n_cells": len(t),
+        "importance": rows,
+        "note": "Mean absolute contribution over all valid cells: association with the ranking, "
+        "not geological causation.",
+    }

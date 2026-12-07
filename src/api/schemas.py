@@ -61,15 +61,31 @@ class Decomposition(BaseModel):
     identity: str = "score = 100 - sum(deductions) = floor_score + sum(layer_points)"
 
 
+class EnsembleDisagreement(BaseModel):
+    member_logodds_std: float = Field(description="std of the members' log-odds for this cell")
+    member_percentile_std: float = Field(description="std of the members' regional percentiles (points)")
+    note: str = (
+        "Disagreement between ensemble members trained on different background samples. Not calibrated "
+        "predictive uncertainty and not geological survey coverage."
+    )
+
+
 class MLExplanation(BaseModel):
     model_version: str
     percentile: float = Field(description="regional percentile of the model's log-odds ranking value")
     log_odds: float
-    intercept: float
-    component_contributions: Components = Field(
-        description="exact linear contributions to log_odds vs the training-mean cell; "
-        "sum + intercept = log_odds"
+    intercept: float = Field(
+        description="intercept (Models A/B) or, for PU bagging, the ensemble log-odds of the reference cell"
     )
+    component_contributions: Components = Field(
+        description="exact contributions to log_odds summed per component; sum + intercept = log_odds"
+    )
+    attribution: str = "linear: coef x standardised feature vs the training-mean cell"
+    feature_contributions: dict[str, float] | None = Field(
+        default=None, description="per-layer contributions (PU bagging only); sum + intercept = log_odds"
+    )
+    top_drivers: list[str] | None = Field(default=None, description="largest |layer contributions| in words")
+    ensemble_disagreement: EnsembleDisagreement | None = None
 
 
 class Uncertainty(BaseModel):
@@ -82,10 +98,13 @@ class Uncertainty(BaseModel):
 class MLBlock(BaseModel):
     model_A: MLExplanation
     model_B: MLExplanation
+    model_PUBAG: MLExplanation | None = Field(
+        default=None, description="PU bagging (experimental comparison; absent in older artefacts)"
+    )
     uncertainty: Uncertainty
     note: str = (
         "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out "
-        "test (reports/validation.md)."
+        "test; PU bagging did not meet the model-selection rule (reports/validation.md)."
     )
 
 
@@ -122,15 +141,22 @@ class Target(BaseModel):
     cell_id: str
     lat: float
     lon: float
-    score: float
-    percentile: float
+    score: float = Field(description="baseline prospectivity score (primary)")
+    percentile: float = Field(description="regional percentile of the baseline score")
     confidence: Literal["high", "medium", "low"]
     dist_any_deposit_km: float
     reason: str
     top_drivers: list[str]
+    model_percentile: float | None = Field(
+        default=None, description="regional percentile under the ranking model (when not the baseline)"
+    )
+
+
+RankingModel = Literal["baseline", "model_PUBAG"]
 
 
 class TargetsResponse(BaseModel):
+    model: RankingModel = Field(default="baseline", description="model whose ranking ordered the targets")
     n_requested: int
     n_returned: int
     min_km_from_known: float
@@ -160,6 +186,23 @@ class Meta(BaseModel):
     validation: dict
     confidence_counts: dict[str, int]
     attribution: str
+    interpretation: str = INTERPRETATION
+
+
+class ModelInfo(BaseModel):
+    name: str
+    version: str
+    role: Literal["served", "comparison", "experimental"]
+    description: str
+    attribution: str
+    validation: dict = Field(description="spatial-CV results for this model (out-of-fold only)")
+    selection: dict | None = Field(default=None, description="model-selection rule outcome (candidates only)")
+
+
+class ModelsResponse(BaseModel):
+    served_model: str
+    selection_rule: str
+    models: list[ModelInfo]
     interpretation: str = INTERPRETATION
 
 

@@ -183,6 +183,18 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\blow.scor\w* (known )?deposits?",
     ):
         return Route("failure_cases", [("get_failure_cases", {})])
+    pu = _has(q, r"\bpu\b", r"\bbagg", r"\bensemble\b", r"positive.unlabel")
+    if (
+        pu
+        or _has(
+            q,
+            r"\bwhich models?\b",
+            r"\bmodels? (available|selection|selected)\b",
+            r"\bserved model\b",
+            r"\bdefault model\b",
+        )
+    ) and not _has(q, r"\btargets?\b"):
+        return Route("models", [("get_model_metrics", {})])
     if _has(
         q,
         r"\bhow well\b",
@@ -217,7 +229,10 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\bprospects?\b",
     ):
         km = find_km(q)
-        return Route("targets", [("get_targets", {"n": find_count(q, 5), "min_km_from_known": km or 0.0})])
+        args = {"n": find_count(q, 5), "min_km_from_known": km or 0.0}
+        if pu:
+            args["model"] = "model_PUBAG"
+        return Route("targets", [("get_targets", args)])
     if _has(q, r"\breliab", r"\btrust", r"\bconfiden", r"\buncertain", r"\bthin\b", r"\bcoverage\b"):
         # with a location (coordinates, place or the map-selected cell): judge that cell;
         # without one: list the highest-scoring cells whose confidence is reduced
