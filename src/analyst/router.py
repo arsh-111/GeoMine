@@ -183,6 +183,15 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\blow.scor\w* (known )?deposits?",
     ):
         return Route("failure_cases", [("get_failure_cases", {})])
+    if loc is None and _has(
+        q,
+        r"\bwhat (does|do|is meant by) .{0,40}\bmean\b",
+        r"\bguarantee",
+        r"\bdisagreement\b",
+        r"\bdefin(e|ition)\b",
+        r"\bdifference between\b.{0,40}\b(score|percentile|contribution|importance|confidence|coverage)",
+    ):
+        return Route("interpretation", [("get_policy_notes", {"topic": "interpretation"})])
     pu = _has(q, r"\bpu\b", r"\bbagg", r"\bensemble\b", r"positive.unlabel")
     if (
         pu
@@ -206,6 +215,7 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\bbetter than\b",
         r"\bbaseline\b.*\bmodel\b|\bmodel\b.*\bbaseline\b",
         r"\bfind known\b",
+        r"\b(test|tested|testing|evaluat\w*)\b.{0,40}\b(model|deposits?)\b",
     ):
         return Route("validation", [("get_metadata", {})])
     if zones or (_has(q, r"\bcompar", r"\bversus\b", r"\bvs\.?\b", r"\bdiffer") and len(places) >= 2):

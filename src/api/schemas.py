@@ -224,9 +224,20 @@ class AskContext(BaseModel):
     lon: float = Field(description="map-selected cell longitude (EPSG:4283)")
 
 
+class AskTurn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(max_length=4000)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     context: AskContext | None = None
+    history: list[AskTurn] = Field(
+        default_factory=list,
+        max_length=6,
+        description="earlier turns of THIS conversation (oldest first), kept by the client; context for the "
+        "LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools",
+    )
 
 
 class ToolCallTrace(BaseModel):
@@ -241,7 +252,15 @@ class Grounding(BaseModel):
     grounded: bool
     numbers_checked: list[str]
     unsupported: list[str] = Field(description="numbers not found in tool outputs, the question or constants")
-    wording_violations: list[str] = Field(description="sentences presenting the score as a probability")
+    wording_violations: list[str] = Field(
+        description="sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed "
+        "or unlabelled cells as confirmed negatives"
+    )
+    mislabeled: list[str] = Field(
+        default_factory=list,
+        description="numbers labelled as a score / percentile / AUC that match only tool values of another "
+        "kind",
+    )
 
 
 class Citation(BaseModel):
@@ -254,6 +273,7 @@ class Citation(BaseModel):
 class AskAttempt(BaseModel):
     provider: str
     model: str
+    stage: Literal["initial", "regenerated", "withheld"] = "initial"
     ok: bool
     answer: str | None
     grounding: Grounding | None
@@ -269,6 +289,12 @@ class AskResponse(BaseModel):
     requested_provider: str = Field(description="LLM_PROVIDER setting")
     fallback_used: bool
     fallback_reason: str | None
+    llm_model: str | None = Field(
+        default=None, description="exact LLM model identifier when an LLM produced the answer"
+    )
+    regenerated: bool = Field(
+        default=False, description="the LLM's first answer failed grounding and was rewritten once"
+    )
     route: Literal["policy_guard", "tools"] = Field(
         description="policy_guard: override / probability / price / unavailable-data questions, always "
         "answered deterministically"

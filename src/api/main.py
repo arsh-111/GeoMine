@@ -191,7 +191,9 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         ):
             raise HTTPException(422, detail="context lat/lon must be inside the study area")
         try:
-            return request.app.state.analyst.ask(req.question, ctx.model_dump() if ctx else None)
+            return request.app.state.analyst.ask(
+                req.question, ctx.model_dump() if ctx else None, [t.model_dump() for t in req.history]
+            )
         except AnalystUnavailable as e:
             raise HTTPException(503, detail=f"LLM unavailable and fallback disabled: {e}") from None
 

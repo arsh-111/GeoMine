@@ -4,7 +4,7 @@ only numbers taken from tool payloads, at the precision the payload holds. Zero 
 from __future__ import annotations
 
 from src.analyst.providers.base import LLMProvider, ProviderAnswer
-from src.analyst.router import GuardHit, Route, guard, locate, route
+from src.analyst.router import GuardHit, Route, _norm, guard, locate, route
 from src.analyst.tools import Toolbox, ToolCall
 from src.models.baseline import COMPONENTS
 
@@ -31,14 +31,25 @@ def _failed(call: ToolCall) -> str:
     return f"No data for that request: {call.error}"
 
 
+def _location_of(question: str) -> dict | None:
+    loc = locate(_norm(question), None)
+    return {"lat": loc.lat, "lon": loc.lon} if loc else None
+
+
 class DeterministicProvider(LLMProvider):
     name = "deterministic"
 
     # ------------------------------------------------------------------ entry points -------------------
-    def answer(self, question: str, context: dict | None, toolbox: Toolbox) -> ProviderAnswer:
+    def answer(
+        self, question: str, context: dict | None, toolbox: Toolbox, history: list[dict] | None = None
+    ) -> ProviderAnswer:
         hit = guard(question)
         if hit:
             return self.answer_guard(hit, question, context, toolbox)
+        if context is None:  # follow-up ("which component contributes most?"): reuse the last asked location
+            context = next(
+                (ctx for t in reversed(history or []) if (ctx := _location_of(t["question"]))), None
+            )
         r = route(question, context)
         calls = [toolbox.call(name, args) for name, args in r.calls]
         bad = next((c for c in calls if not c.ok), None)
@@ -322,6 +333,9 @@ class DeterministicProvider(LLMProvider):
 
     def _limitations(self, r: Route, calls: list[ToolCall]) -> str:
         return self._notes("Main limitations:", calls)
+
+    def _interpretation(self, r: Route, calls: list[ToolCall]) -> str:
+        return self._notes("How to read GeoMine's outputs:", calls)
 
     def _ga_caveats(self, r: Route, calls: list[ToolCall]) -> str:
         return self._notes(

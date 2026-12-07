@@ -23,6 +23,7 @@ from src.analyst.providers.ollama import OllamaProvider
 from src.analyst.router import guard
 from src.analyst.tools import Toolbox, citations
 from src.api.store import ArtefactStore
+from src.utils.config import load_yaml
 
 log = logging.getLogger("analyst")
 
@@ -61,7 +62,8 @@ class Settings:
             ollama_base_url=e.get("OLLAMA_BASE_URL") or "http://localhost:11434",
             ollama_model=(e.get("OLLAMA_MODEL") or "").strip(),
             ollama_tool_mode=(e.get("OLLAMA_TOOL_MODE") or "").strip() or None,
-            groq_api_key=(e.get("GROQ_API_KEY") or "").strip(),
+            # first token only: keys never contain spaces, and `docker run --env-file` keeps " # comment"
+            groq_api_key=next(iter((e.get("GROQ_API_KEY") or "").split()), ""),
             groq_model=(e.get("GROQ_MODEL") or "openai/gpt-oss-20b").strip(),
             groq_base_url=(e.get("GROQ_BASE_URL") or "").strip() or None,
             groq_max_wait_s=float(e["GROQ_MAX_WAIT_S"]) if e.get("GROQ_MAX_WAIT_S") else None,
@@ -88,6 +90,7 @@ class Analyst:
         self._settings = settings
         self.validator = GroundingValidator()
         self.deterministic = DeterministicProvider()
+        self.cfg = load_yaml("analyst").get("agent", {})
         # injectable httpx transports and sleep (unit tests only: no network, no real waiting)
         self.ollama_transport = ollama_transport
         self.groq_transport = groq_transport
@@ -124,49 +127,88 @@ class Analyst:
         # (user input) and the configured place coordinates (shown to the LLM in its system prompt)
         return [*(c.result if c.ok else c.error for c in tb.calls), context or {}, tb.places]
 
-    def _run(self, provider, question: str, context: dict | None) -> tuple[str, str | None, Toolbox]:
+    def _run(
+        self, provider, question: str, context: dict | None, history: list[dict] | None = None
+    ) -> tuple[str, str | None, Toolbox]:
         tb = Toolbox(self.store)
-        ans = provider.answer(question, context, tb)
+        ans = provider.answer(question, context, tb, history)
         return ans.text, ans.intent, tb
 
-    def ask(self, question: str, context: dict | None = None) -> dict:
+    def _check(self, text: str, tb: Toolbox, context: dict | None, user_text: str):
+        g = self.validator.check(text, self._sources(tb, context), user_text)
+        if not any(c.ok for c in tb.calls):
+            # an answer about the map that used no tool output is unverified even when it contains no
+            # numbers (eval run 1: a 1.5B model invented layer names this way)
+            g.grounded = False
+            g.unsupported = [*g.unsupported, "<no successful tool call>"]
+        return g
+
+    @staticmethod
+    def _feedback(g) -> str:
+        parts = ["Your answer failed the automatic grounding check and was not shown to the user."]
+        if "<no successful tool call>" in g.unsupported:
+            parts.append("You must call the tools and answer from their results.")
+        nums = [u for u in g.unsupported if u != "<no successful tool call>"]
+        if nums:
+            parts.append(f"These numbers are not in any tool result of this conversation: {', '.join(nums)}.")
+        if g.wording_violations:
+            parts.append("Rule violations: " + " | ".join(g.wording_violations))
+        if g.mislabeled:
+            parts.append("Mislabelled numbers: " + " | ".join(g.mislabeled))
+        parts.append(
+            "Rewrite the answer using only numbers copied from tool results (call tools if needed); "
+            "remove anything you cannot support."
+        )
+        return " ".join(parts)
+
+    def ask(self, question: str, context: dict | None = None, history: list[dict] | None = None) -> dict:
         t0 = time.perf_counter()
         s = self.settings
+        history = history or []
+        # numbers the user typed (this question and earlier questions) may be repeated; earlier ANSWERS are
+        # client-supplied and never count as evidence
+        user_text = " ".join([*(t["question"] for t in history), question])
         attempts: list[dict] = []
         fallback_reason: str | None = None
         guarded = guard(question) is not None
 
         text = intent = tb = None
         provider_used = "deterministic"
+        llm_model = None
+        regenerated = False
         if not guarded and s.provider in ("ollama", "groq"):
             name = s.provider
             prov = self._llm(s)
             tb = Toolbox(self.store)
+            regen_left = int(self.cfg.get("max_regenerations", 1)) if hasattr(prov, "revise") else 0
             try:
-                text = prov.answer(question, context, tb).text
-                g = self.validator.check(text, self._sources(tb, context), question)
-                if not any(c.ok for c in tb.calls):
-                    # an answer about the map that used no tool output is unverified even when it
-                    # contains no numbers (eval run 1: a 1.5B model invented layer names this way)
-                    g.grounded = False
-                    g.unsupported = [*g.unsupported, "<no successful tool call>"]
-                attempts.append(
-                    {
-                        "provider": name,
-                        "model": s.model,
-                        "ok": g.grounded,
-                        "answer": text,
-                        "grounding": g.as_dict(),
-                        "tool_calls": [c.trace() for c in tb.calls],
-                        "error": None,
-                    }
-                )
+                text = prov.answer(question, context, tb, history).text
+                while True:
+                    g = self._check(text, tb, context, user_text)
+                    attempts.append(
+                        {
+                            "provider": name,
+                            "model": s.model,
+                            "stage": "regenerated" if regenerated else "initial",
+                            "ok": g.grounded,
+                            "answer": text,
+                            "grounding": g.as_dict(),
+                            "tool_calls": [c.trace() for c in tb.calls],
+                            "error": None,
+                        }
+                    )
+                    if g.grounded or regen_left <= 0:
+                        break
+                    regen_left -= 1
+                    regenerated = True
+                    log.info("analyst: regenerating after failed grounding %s", g.as_dict())
+                    text = prov.revise(text, self._feedback(g), tb).text
                 if g.grounded:
-                    provider_used, intent = name, "llm"
+                    provider_used, intent, llm_model = name, "llm", s.model
                 else:
                     fallback_reason = (
                         f"{name} answer failed grounding (unsupported numbers {g.unsupported}, "
-                        f"wording {g.wording_violations})"
+                        f"wording {g.wording_violations}, mislabeled {g.mislabeled})"
                     )
             except ProviderError as e:
                 fallback_reason = f"{name} error: {e}"
@@ -174,6 +216,7 @@ class Analyst:
                     {
                         "provider": name,
                         "model": s.model,
+                        "stage": "regenerated" if regenerated else "initial",
                         "ok": False,
                         "answer": None,
                         "grounding": None,
@@ -191,19 +234,40 @@ class Analyst:
             log.error(fallback_reason)
 
         if text is None:
-            text, intent, tb = self._run(self.deterministic, question, context)
+            text, intent, tb = self._run(self.deterministic, question, context, history)
             if guarded:
                 intent = intent or "guard"
 
-        g = self.validator.check(text, self._sources(tb, context), question)
+        g = self.validator.check(text, self._sources(tb, context), user_text)
         if not g.grounded:
+            # never show unsupported numbers: withhold the answer, keep the findings in the response
             log.error("final answer not grounded (provider %s): %s", provider_used, g.as_dict())
+            attempts.append(
+                {
+                    "provider": provider_used,
+                    "model": llm_model or "rules",
+                    "stage": "withheld",
+                    "ok": False,
+                    "answer": None,
+                    "grounding": g.as_dict(),
+                    "tool_calls": [c.trace() for c in tb.calls],
+                    "error": "final answer failed grounding and was withheld",
+                }
+            )
+            text = (
+                "I could not produce an answer whose numbers are all supported by this conversation's tool "
+                "results, so I am not showing one. The map, explanations and targets are unaffected."
+            )
+            g = self.validator.check(text, self._sources(tb, context), user_text)
+            g.grounded = False  # the request failed; the shown text itself makes no claims
         return {
             "answer": text,
             "provider": provider_used,
             "requested_provider": s.provider,
             "fallback_used": fallback_reason is not None,
             "fallback_reason": fallback_reason,
+            "llm_model": llm_model,
+            "regenerated": regenerated,
             "route": "policy_guard" if guarded else "tools",
             "intent": intent,
             "grounded": g.grounded,

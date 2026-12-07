@@ -98,7 +98,10 @@ class Toolbox:
             ),
             Tool(
                 "get_cell",
-                "Short summary (score, percentile, components, confidence) of the 2 km cell at lat/lon.",
+                "Short summary (score, percentile, components, confidence label) of the 2 km cell at "
+                "lat/lon. "
+                "It has no drivers and no missing/thin layer names: for why, reliability or GA comparisons "
+                "use explain_cell.",
                 {"type": "object", "properties": latlon, "required": ["lat", "lon"]},
                 self.get_cell,
             ),
@@ -178,8 +181,9 @@ class Toolbox:
             ),
             Tool(
                 "get_policy_notes",
-                "Project rules and caveats: topic 'leakage' (what is and is not used as features), "
-                "'limitations', or 'ga_comparison'.",
+                "Project rules and definitions: topic 'leakage' (what is and is not used as features), "
+                "'limitations', 'ga_comparison', or 'interpretation' (what score, percentile, components, "
+                "contributions, coverage confidence, PU disagreement, AUC and targets mean).",
                 {
                     "type": "object",
                     "properties": {"topic": {"type": "string", "enum": list(self.notes)}},
