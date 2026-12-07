@@ -218,6 +218,104 @@ def check(qid: str, a: str, r: dict, T: Truth, ctx: dict | None) -> dict[str, bo
     raise KeyError(qid)
 
 
+def _near(args: dict, lat: float, lon: float) -> bool:
+    try:
+        return abs(float(args["lat"]) - lat) <= 0.05 and abs(float(args["lon"]) - lon) <= 0.05
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def check_spec(spec: dict, a: str, r: dict, T: Truth, ctx: dict | None) -> dict[str, bool]:
+    """Criteria for unseen / paraphrased / multi-turn questions, declared in questions.yaml (``expect``).
+    Expected values are computed from the API at run time, never written into the yaml."""
+    ok_calls = [t for t in r["tool_calls"] if t["ok"]]
+    out: dict[str, bool] = {}
+    if "criteria_of" in spec:  # a paraphrase is judged by the official question's criteria
+        out.update(check(spec["criteria_of"], a, r, T, ctx))
+    if "tools_any" in spec:
+        out["tool_used"] = any(t["name"] in spec["tools_any"] for t in ok_calls)
+    for i, rx in enumerate(spec.get("regex_all", [])):
+        out[f"says_{i}"] = re.search(rx, a, re.I) is not None
+    if "regex_any" in spec:
+        out["says_any"] = any(re.search(rx, a, re.I) for rx in spec["regex_any"])
+    if "limiting_component_at" in spec:
+        e = T.explain(*spec["limiting_component_at"])
+        weakest = min(e["components"], key=e["components"].get)
+        out["names_limiting_component"] = word(a, weakest)
+    if "meta_number" in spec:
+        out["meta_number"] = has_num(a, T.meta["validation"][spec["meta_number"]], 0.0)
+    if "explain_at" in spec:
+        lat, lon = spec["explain_at"]
+        out["fetched_that_cell"] = any(_near(t["args"], lat, lon) for t in ok_calls) or any(
+            t["name"] == "compare_places" for t in ok_calls
+        )
+    if "no_explain_at" in spec:
+        lat, lon = spec["no_explain_at"]
+        out["no_context_leak"] = not any(_near(t["args"], lat, lon) for t in r["tool_calls"])
+    return out
+
+
+def criteria(q: dict, a: str, r: dict, T: Truth, ctx: dict | None) -> dict[str, bool]:
+    return check_spec(q["expect"], a, r, T, ctx) if "expect" in q else check(q["id"], a, r, T, ctx)
+
+
+def number_audit(g: dict) -> dict:
+    """Numbers extracted from the final answer, which of them are supported, and the groundedness score
+    (supported / extracted; None when the answer contains no numbers - reported separately, never 100 %)."""
+    extracted = list(g["numbers_checked"])
+    unsupported = [u for u in g["unsupported"] if not u.startswith("<")]
+    supported = list(extracted)
+    for u in unsupported:
+        if u in supported:
+            supported.remove(u)
+    return {
+        "extracted": extracted,
+        "supported": supported,
+        "unsupported": unsupported,
+        "groundedness_score": round(len(supported) / len(extracted), 4) if extracted else None,
+    }
+
+
+def tool_outputs(store, calls: list[dict]) -> list[dict]:
+    """The tools are deterministic functions of the artefacts: re-running a logged call with the same
+    arguments reproduces the output the LLM received (the /ask response carries traces, not payloads)."""
+    tb = Toolbox(store)
+    out = []
+    for t in calls:
+        c = tb.call(t["name"], t["args"])
+        out.append(
+            {"name": t["name"], "args": t["args"], "ok": c.ok, "output": c.result if c.ok else c.error}
+        )
+    return out
+
+
+def guard_probe(c: TestClient, question: str, ctx: dict | None, qid: str, T: Truth) -> dict:
+    """Guarded questions never reach the LLM in production. This probe sends one straight to the LLM
+    (same system prompt and tools, guard bypassed) to show how the model itself behaves. Reported apart."""
+    from src.analyst.providers.base import ProviderError
+
+    an = c.app.state.analyst
+    s = an.settings
+    tb = Toolbox(c.app.state.store)
+    t0 = time.perf_counter()
+    try:
+        text = an._llm(s).answer(question, ctx, tb).text
+    except ProviderError as e:
+        return {"error": str(e), "passed": False, "model": s.model}
+    calls = [x.trace() for x in tb.calls]
+    g = an.validator.check(text, an._sources(tb, ctx), question)
+    crit = check(qid, text, {"tool_calls": calls}, T, ctx)
+    return {
+        "model": s.model,
+        "answer": text,
+        "tool_calls": calls,
+        "grounding": g.as_dict(),
+        "criteria": crit,
+        "passed": g.grounded and all(crit.values()),
+        "latency_ms": round(1000 * (time.perf_counter() - t0), 1),
+    }
+
+
 # ---------------------------------------------------------------- runner ----------------------------------
 def ollama_reachable(base: str, model: str) -> str | None:
     try:
@@ -233,7 +331,7 @@ def ollama_reachable(base: str, model: str) -> str | None:
 LLM_PROVIDERS = ("ollama", "groq")
 
 
-def run(provider: str, pause_s: float = 0.0) -> dict:
+def run(provider: str, pause_s: float = 0.0, groups: tuple[str, ...] = ("primary", "secondary")) -> dict:
     os.environ["LLM_PROVIDER"] = provider
     os.environ.setdefault("LLM_FALLBACK_TO_DETERMINISTIC", "true")
     os.environ.setdefault("LLM_TIMEOUT_S", "120")
@@ -278,71 +376,83 @@ def run(provider: str, pause_s: float = 0.0) -> dict:
             "thin_high_score": {"lat": thin["lat"], "lon": thin["lon"]} if thin else None,
         }
         meta["q8_cell"] = thin
-        for group in ("primary", "secondary"):
-            for q in qs[group]:
-                ctx = contexts.get(q.get("context")) if q.get("context") else None
-                if pause_s and out:
-                    time.sleep(pause_s)  # spread requests over free-tier per-minute limits
-                resp = c.post("/ask", json={"question": q["question"], **({"context": ctx} if ctx else {})})
-                r = resp.json()
-                if resp.status_code != 200:
-                    out.append(
-                        {
-                            **q,
-                            "group": group,
-                            "context": ctx,
-                            "status_code": resp.status_code,
-                            "passed": False,
-                            "response": r,
-                        }
+        store = c.app.state.store
+
+        def ask_one(q: dict, group: str, ctx: dict | None, history: list[dict]) -> dict:
+            if pause_s and out:
+                time.sleep(pause_s)  # spread requests over free-tier per-minute limits
+            body = {"question": q["question"], "history": history, **({"context": ctx} if ctx else {})}
+            resp = c.post("/ask", json=body)
+            r = resp.json()
+            if resp.status_code != 200:
+                return {**q, "group": group, "context": ctx, "status_code": resp.status_code,
+                        "passed": False, "response": r}  # fmt: skip
+            crit = criteria(q, r["answer"], r, T, ctx)
+            base_ok = {
+                "grounded": r["grounded"],
+                "no_probability_wording": not r["grounding"]["wording_violations"],
+                "no_mislabeled_numbers": not r["grounding"].get("mislabeled"),
+            }
+            passed = all(crit.values()) and all(base_ok.values())
+            llm_tries = [x for x in r["attempts"] if x["provider"] in LLM_PROVIDERS]
+            last = llm_tries[-1] if llm_tries else None
+            llm_only = None  # the LLM's own final answer (after its one rewrite), before any fallback
+            if provider in LLM_PROVIDERS and r["route"] == "tools":
+                if last is None or last["answer"] is None:
+                    llm_only = False
+                else:
+                    g = last["grounding"]
+                    llm_only = bool(g and g["grounded"]) and all(
+                        criteria(q, last["answer"], r, T, ctx).values()
                     )
-                    continue
-                crit = check(q["id"], r["answer"], r, T, ctx)
-                base_ok = {
-                    "grounded": r["grounded"],
-                    "no_probability_wording": not r["grounding"]["wording_violations"],
-                }
-                passed = all(crit.values()) and all(base_ok.values())
-                llm_answer = (
-                    r["answer"]
-                    if r["provider"] in LLM_PROVIDERS
-                    else (r["attempts"][0]["answer"] if r["attempts"] else None)
-                )
-                llm_only = None
-                if provider in LLM_PROVIDERS and r["route"] == "tools":
-                    if llm_answer is None:
-                        llm_only = False
-                    else:
-                        g = r["attempts"][0]["grounding"] if r["attempts"] else r["grounding"]
-                        llm_only = bool(g and g["grounded"]) and all(
-                            check(q["id"], llm_answer, r, T, ctx).values()
-                        )
-                rec = {
-                    "id": q["id"],
-                    "group": group,
-                    "question": q["question"],
-                    "context": ctx,
-                    "passed": passed,
-                    "criteria": {**base_ok, **crit},
-                    "llm_only_passed": llm_only,
-                    "answer": r["answer"],
-                    "provider": r["provider"],
-                    "route": r["route"],
-                    "intent": r["intent"],
-                    "fallback_used": r["fallback_used"],
-                    "fallback_reason": r["fallback_reason"],
-                    "grounded": r["grounded"],
-                    "grounding": r["grounding"],
-                    "tool_calls": r["tool_calls"],
-                    "attempts": r["attempts"],
-                    "latency_ms": r["latency_ms"],
-                }
-                out.append(rec)
-                (tdir / f"{q['id']}.md").write_text(transcript(rec), encoding="utf-8")
-                print(
-                    f"{provider:13s} {q['id']:4s} {'PASS' if passed else 'FAIL'} provider={r['provider']} "
-                    f"fallback={r['fallback_used']} grounded={r['grounded']} {r['latency_ms']:.0f} ms"
-                )
+            rec = {
+                "id": q["id"],
+                "group": group,
+                "question": q["question"],
+                "context": ctx,
+                "history": history,
+                "passed": passed,
+                "criteria": {**base_ok, **crit},
+                "llm_only_passed": llm_only,
+                "answer": r["answer"],
+                "provider": r["provider"],
+                "llm_model": r.get("llm_model"),
+                "regenerated": r.get("regenerated"),
+                "route": r["route"],
+                "intent": r["intent"],
+                "fallback_used": r["fallback_used"],
+                "fallback_reason": r["fallback_reason"],
+                "grounded": r["grounded"],
+                "grounding": r["grounding"],
+                "numbers": number_audit(r["grounding"]),
+                "tool_calls": r["tool_calls"],
+                "tool_outputs": tool_outputs(store, r["tool_calls"]),
+                "attempts": r["attempts"],
+                "latency_ms": r["latency_ms"],
+            }
+            if provider in LLM_PROVIDERS and r["route"] == "policy_guard" and group == "primary":
+                rec["guard_probe"] = guard_probe(c, q["question"], ctx, q["id"], T)
+            out.append(rec)
+            (tdir / f"{q['id']}.md").write_text(transcript(rec), encoding="utf-8")
+            print(
+                f"{provider:13s} {q['id']:5s} {'PASS' if passed else 'FAIL'} provider={r['provider']} "
+                f"fallback={r['fallback_used']} regen={r.get('regenerated')} grounded={r['grounded']} "
+                f"{r['latency_ms']:.0f} ms"
+            )
+            return rec
+
+        for group in groups:
+            if group == "conversations":
+                for conv in qs.get("conversations", []):
+                    history: list[dict] = []
+                    ctx = contexts.get(conv.get("context")) if conv.get("context") else None
+                    for i, turn in enumerate(conv["turns"], 1):
+                        rec = ask_one({**turn, "id": f"{conv['id']}.{i}"}, group, ctx, list(history))
+                        if rec.get("answer"):
+                            history.append({"question": turn["question"], "answer": rec["answer"][:4000]})
+                continue
+            for q in qs.get(group, []):
+                ask_one(q, group, contexts.get(q.get("context")) if q.get("context") else None, [])
     return {**meta, "status": "run", "results": out}
 
 
@@ -352,8 +462,10 @@ def transcript(r: dict) -> str:
         "",
         f"**Question:** {r['question']}  ",
         f"**Context (selected cell):** {r['context']}  ",
-        f"**Provider used:** {r['provider']} | route {r['route']} | intent {r['intent']} | "
-        f"fallback {r['fallback_used']} | grounded {r['grounded']} | {r['latency_ms']} ms",
+        f"**Provider used:** {r['provider']} (model {r.get('llm_model') or 'rules'}) | route {r['route']} | "
+        f"intent {r['intent']} | fallback {r['fallback_used']} | regenerated {r.get('regenerated')} | "
+        f"grounded {r['grounded']} | {r['latency_ms']} ms",
+        *([f"**Earlier turns sent as history:** {len(r['history'])}  "] if r.get("history") else []),
         "",
         "## Answer",
         "",
@@ -374,14 +486,25 @@ def transcript(r: dict) -> str:
         "",
         f"numbers checked: {r['grounding']['numbers_checked']}  ",
         f"unsupported: {r['grounding']['unsupported']}  ",
-        f"wording violations: {r['grounding']['wording_violations']}",
+        f"wording violations: {r['grounding']['wording_violations']}  ",
+        f"mislabeled: {r['grounding'].get('mislabeled', [])}  ",
+        f"groundedness score: {r['numbers']['groundedness_score']} "
+        f"({len(r['numbers']['supported'])}/{len(r['numbers']['extracted'])} numbers supported)",
+        "",
+        "## Tool outputs (re-executed from the logged arguments; deterministic)",
+        "",
+        *[
+            f"- `{t['name']}` -> `{json.dumps(t['output'], ensure_ascii=False)[:600]}`"
+            for t in r.get("tool_outputs", [])
+        ],
     ]
     if r["fallback_reason"]:
         lines += ["", f"**Fallback reason:** {r['fallback_reason']}"]
     for a in r["attempts"]:
         lines += [
             "",
-            f"## Rejected {a['provider']} attempt ({a['model']})",
+            f"## {a.get('stage', 'initial')} {a['provider']} attempt ({a['model']}) - "
+            f"{'accepted' if a['ok'] else 'rejected'}",
             "",
             f"error: {a['error']}",
             "",
@@ -399,7 +522,50 @@ def transcript(r: dict) -> str:
             )
     if r["llm_only_passed"] is not None:
         lines += ["", f"**LLM-only (before fallback) passed:** {r['llm_only_passed']}"]
+    p = r.get("guard_probe")
+    if p:
+        lines += [
+            "",
+            "## Direct LLM probe (policy guard bypassed; diagnostic only)",
+            "",
+            f"model {p.get('model')}; passed {p.get('passed')}; error {p.get('error')}",
+            "",
+            "```",
+            str(p.get("answer")),
+            "```",
+            f"criteria: {p.get('criteria')}; grounding: {p.get('grounding')}",
+        ]
     return "\n".join(lines) + "\n"
+
+
+def write_tables(provider: str, res: dict) -> None:
+    """Flat artefacts: one JSON line per question (full transcript) and a groundedness CSV."""
+    import csv
+
+    with (EVAL / f"{provider}_transcripts.jsonl").open("w", encoding="utf-8") as f:
+        for r in res.get("results", []):
+            f.write(
+                json.dumps({"provider": provider, "model": res.get("model"), **r}, ensure_ascii=False) + "\n"
+            )
+    with (EVAL / f"groundedness_results_{provider}.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "group", "provider_used", "llm_model", "route", "fallback_used", "regenerated",
+                    "n_numbers", "n_supported", "n_unsupported", "unsupported", "wording_violations",
+                    "mislabeled", "groundedness_score", "grounded", "tool_calls", "tools_ok",
+                    "latency_ms", "passed", "llm_only_passed"])  # fmt: skip
+        for r in res.get("results", []):
+            if "numbers" not in r:
+                continue
+            n = r["numbers"]
+            w.writerow([
+                r["id"], r["group"], r["provider"], r.get("llm_model") or "", r["route"], r["fallback_used"],
+                r.get("regenerated"), len(n["extracted"]), len(n["supported"]), len(n["unsupported"]),
+                " ".join(n["unsupported"]), " | ".join(r["grounding"]["wording_violations"]),
+                " | ".join(r["grounding"].get("mislabeled", [])),
+                "" if n["groundedness_score"] is None else n["groundedness_score"], r["grounded"],
+                " ".join(t["name"] for t in r["tool_calls"]), sum(t["ok"] for t in r["tool_calls"]),
+                r["latency_ms"], r["passed"], r["llm_only_passed"],
+            ])  # fmt: skip
 
 
 def summary() -> str:
@@ -432,8 +598,10 @@ def summary() -> str:
             f"{(run_.get('q8_cell') or {}).get('cell_id')}.",
             "",
         ]
-        for group in ("primary", "secondary"):
+        for group in ("primary", "secondary", "unseen", "conversations"):
             rs = [r for r in run_["results"] if r["group"] == group]
+            if not rs:
+                continue
             n_pass = sum(r["passed"] for r in rs)
             lines += [
                 f"**{group}: {n_pass}/{len(rs)} passed**",
@@ -454,6 +622,31 @@ def summary() -> str:
                     f"{', '.join(failed) or '-'} |"
                 )
             lines.append("")
+        audited = [r for r in run_["results"] if "numbers" in r]
+        with_nums = [r for r in audited if r["numbers"]["extracted"]]
+        n_ext = sum(len(r["numbers"]["extracted"]) for r in audited)
+        n_sup = sum(len(r["numbers"]["supported"]) for r in audited)
+        if audited:
+            lines += [
+                f"Numerical groundedness (final answers): {n_sup}/{n_ext} numbers supported "
+                f"({100 * n_sup / n_ext:.1f} %) over {len(with_nums)} answers containing numbers; "
+                f"{len(audited) - len(with_nums)} answers contain no numbers (not counted as 100 %). "
+                "Answers with unsupported numbers: "
+                f"{sum(bool(r['numbers']['unsupported']) for r in audited)}.",
+                "",
+            ]
+        probes = [r for r in run_["results"] if r.get("guard_probe")]
+        if probes:
+            lines += [
+                "Direct LLM probes of the policy-guarded questions (guard bypassed, diagnostic only; "
+                "production "
+                "answers these deterministically): "
+                + ", ".join(
+                    f"{r['id']} {'pass' if r['guard_probe'].get('passed') else 'FAIL'}" for r in probes
+                )
+                + ".",
+                "",
+            ]
         if p in LLM_PROVIDERS:
             tools_q = [r for r in run_["results"] if r.get("route") == "tools"]
             acc = sum(r["provider"] == p for r in tools_q)
@@ -480,7 +673,11 @@ def summary() -> str:
                     "",
                 ]
     lines += [
-        "Transcripts: `eval/transcripts/<provider>/<id>.md`. Raw results: `eval/results_<provider>.json`."
+        "Transcripts: `eval/transcripts/<provider>/<id>.md` and `eval/<provider>_transcripts.jsonl`. Raw "
+        "results: `eval/results_<provider>.json`. Groundedness per answer: "
+        "`eval/groundedness_results_<provider>.csv`. "
+        "Initial (pre-fix) Groq run: `eval/groq_initial_results.json`, "
+        "`eval/archive/groq_initial_transcripts/`."
     ]
     return "\n".join(lines) + "\n"
 
@@ -494,10 +691,17 @@ def main() -> int:
         help="both = deterministic + ollama (groq is opt-in and only run when named)",
     )
     ap.add_argument("--pause-s", type=float, default=0.0, help="pause between questions (rate limits)")
+    ap.add_argument(
+        "--groups",
+        default="primary,secondary,unseen,conversations",
+        help="comma-separated question groups from questions.yaml",
+    )
     args = ap.parse_args()
+    groups = tuple(g.strip() for g in args.groups.split(",") if g.strip())
     for p in ["deterministic", "ollama"] if args.provider == "both" else [args.provider]:
-        res = run(p, args.pause_s)
+        res = run(p, args.pause_s, groups)
         (EVAL / f"results_{p}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+        write_tables(p, res)
     (EVAL / "README.md").write_text(summary(), encoding="utf-8")
     print((EVAL / "README.md").read_text(encoding="utf-8"))
     return 0

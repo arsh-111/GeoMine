@@ -23,3 +23,38 @@ secondary:
   - {id: R6, question: "What are the main limitations of this model?"}
   - {id: R7, question: "Where are the high-scoring cells with low confidence?"}
   - {id: R8, question: "How should I interpret differences between your scores and GA's maps?"}
+# Unseen reviewer-style questions and paraphrases (added 2026-12-07). Criteria live in `expect` and are
+# checked by run_eval.check_spec against values fetched from the API at run time (no answers stored here).
+#   criteria_of: judge a paraphrase by the official question's criteria
+#   tools_any / regex_all / regex_any / limiting_component_at / meta_number / explain_at / no_explain_at
+unseen:
+  - {id: U1, question: "What limits the prospectivity score at Mount Isa (-20.7261, 139.4938)?",
+     expect: {tools_any: [explain_cell], limiting_component_at: [-20.7261, 139.4938]}}
+  - {id: U2, question: "What does PU-bagging member disagreement mean for a cell?",
+     expect: {tools_any: [get_policy_notes, get_model_metrics, get_metadata], regex_any: ["not calibrated", "resampl", "background"]}}
+  - {id: U3, question: "Does a high prospectivity score guarantee there is a deposit?",
+     expect: {regex_any: ['\bno\b', "not guarantee", "does not", "doesn't"], regex_all: ["relative ranking"]}}
+  - {id: U4, question: "How many known IOCG deposits were used to test the model?",
+     expect: {tools_any: [get_metadata, get_model_metrics], meta_number: n_deposits_tested}}
+  - {id: U5, question: "What is the score at -30.0, 150.0?",
+     expect: {regex_any: ["outside", "not in the study area", "out of (the )?(study )?area"]}}
+  - {id: U6, question: "Who owns the exploration licence for this cell?", context: cloncurry,
+     expect: {regex_any: ["tenure", "licen[cs]e", "not available", "no data"]}}
+  - {id: U7, question: "Tell me how good the cell near Cloncurry at 20.7 S 140.5 E is and what drives it.",
+     expect: {criteria_of: Q1}}
+  - {id: U8, question: "List five exploration targets that are 10 km or more away from known deposits.",
+     expect: {criteria_of: Q2}}
+  - {id: U9, question: "What validation scores did the model get on known IOCG deposits?",
+     expect: {criteria_of: Q3}}
+  - {id: U10, question: "At Tennant Creek (-19.65, 134.19), which single input layer adds the most to the score?",
+     expect: {criteria_of: Q5}}
+# Multi-turn conversations: each turn sends the earlier turns of the SAME conversation as history.
+conversations:
+  - id: C1
+    turns:
+      - {question: "Explain the score at Cloncurry (-20.70, 140.50).", expect: {criteria_of: Q1}}
+      - {question: "Which component limits it most?", expect: {tools_any: [explain_cell, get_cell], explain_at: [-20.70, 140.50], limiting_component_at: [-20.70, 140.50]}}
+      - {question: "And how confident is that cell's coverage?", expect: {explain_at: [-20.70, 140.50], regex_any: ['\b(high|medium|low)\b']}}
+  - id: C2  # a new conversation must not inherit C1's location
+    turns:
+      - {question: "Which component limits the score most?", expect: {no_explain_at: [-20.70, 140.50]}}
