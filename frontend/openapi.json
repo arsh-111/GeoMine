@@ -47,6 +47,16 @@
             "title": "Provider",
             "type": "string"
           },
+          "stage": {
+            "default": "initial",
+            "enum": [
+              "initial",
+              "regenerated",
+              "withheld"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
           "tool_calls": {
             "items": {
               "$ref": "#/components/schemas/ToolCallTrace"
@@ -98,6 +108,15 @@
                 "type": "null"
               }
             ]
+          },
+          "history": {
+            "description": "earlier turns of THIS conversation (oldest first), kept by the client; context for the LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools",
+            "items": {
+              "$ref": "#/components/schemas/AskTurn"
+            },
+            "maxItems": 6,
+            "title": "History",
+            "type": "array"
           },
           "question": {
             "maxLength": 1000,
@@ -177,6 +196,18 @@
             "title": "Latency Ms",
             "type": "number"
           },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "exact LLM model identifier when an LLM produced the answer",
+            "title": "Llm Model"
+          },
           "model_version": {
             "title": "Model Version",
             "type": "string"
@@ -190,6 +221,12 @@
             ],
             "title": "Provider",
             "type": "string"
+          },
+          "regenerated": {
+            "default": false,
+            "description": "the LLM's first answer failed grounding and was rewritten once",
+            "title": "Regenerated",
+            "type": "boolean"
           },
           "requested_provider": {
             "description": "LLM_PROVIDER setting",
@@ -230,6 +267,27 @@
           "latency_ms"
         ],
         "title": "AskResponse",
+        "type": "object"
+      },
+      "AskTurn": {
+        "properties": {
+          "answer": {
+            "maxLength": 4000,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "AskTurn",
         "type": "object"
       },
       "CellSummary": {
@@ -689,6 +747,14 @@
             "title": "Grounded",
             "type": "boolean"
           },
+          "mislabeled": {
+            "description": "numbers labelled as a score / percentile / AUC that match only tool values of another kind",
+            "items": {
+              "type": "string"
+            },
+            "title": "Mislabeled",
+            "type": "array"
+          },
           "numbers_checked": {
             "items": {
               "type": "string"
@@ -705,7 +771,7 @@
             "type": "array"
           },
           "wording_violations": {
-            "description": "sentences presenting the score as a probability",
+            "description": "sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed or unlabelled cells as confirmed negatives",
             "items": {
               "type": "string"
             },

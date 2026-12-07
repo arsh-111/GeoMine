@@ -229,6 +229,12 @@ export interface components {
             ok: boolean;
             /** Provider */
             provider: string;
+            /**
+             * Stage
+             * @default initial
+             * @enum {string}
+             */
+            stage: "initial" | "regenerated" | "withheld";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallTrace"][];
         };
@@ -248,6 +254,11 @@ export interface components {
         /** AskRequest */
         AskRequest: {
             context?: components["schemas"]["AskContext"] | null;
+            /**
+             * History
+             * @description earlier turns of THIS conversation (oldest first), kept by the client; context for the LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools
+             */
+            history?: components["schemas"]["AskTurn"][];
             /** Question */
             question: string;
         };
@@ -284,6 +295,11 @@ export interface components {
             interpretation: string;
             /** Latency Ms */
             latency_ms: number;
+            /**
+             * Llm Model
+             * @description exact LLM model identifier when an LLM produced the answer
+             */
+            llm_model?: string | null;
             /** Model Version */
             model_version: string;
             /**
@@ -292,6 +308,12 @@ export interface components {
              * @enum {string}
              */
             provider: "deterministic" | "ollama" | "groq";
+            /**
+             * Regenerated
+             * @description the LLM's first answer failed grounding and was rewritten once
+             * @default false
+             */
+            regenerated: boolean;
             /**
              * Requested Provider
              * @description LLM_PROVIDER setting
@@ -305,6 +327,13 @@ export interface components {
             route: "policy_guard" | "tools";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallTrace"][];
+        };
+        /** AskTurn */
+        AskTurn: {
+            /** Answer */
+            answer: string;
+            /** Question */
+            question: string;
         };
         /** CellSummary */
         CellSummary: {
@@ -541,6 +570,11 @@ export interface components {
         Grounding: {
             /** Grounded */
             grounded: boolean;
+            /**
+             * Mislabeled
+             * @description numbers labelled as a score / percentile / AUC that match only tool values of another kind
+             */
+            mislabeled?: string[];
             /** Numbers Checked */
             numbers_checked: string[];
             /**
@@ -550,7 +584,7 @@ export interface components {
             unsupported: string[];
             /**
              * Wording Violations
-             * @description sentences presenting the score as a probability
+             * @description sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed or unlabelled cells as confirmed negatives
              */
             wording_violations: string[];
         };
