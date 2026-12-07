@@ -46,6 +46,9 @@ Dates are commit dates; the **Hours** column is for the developer.
 | Upgrade | A line filter used to stage only the agent's `pyproject.toml` hunk also staged the developer's uncommitted notebook dependency | Checking `git diff --cached` before committing | Unstaged and re-applied only the `mcp` line; the developer's change stays uncommitted |
 | Upgrade | The Explain panel's PU driver list reused the baseline `.drivers` class, so the baseline test counted 6 drivers | Failing Vitest | Separate `.pu-drivers` list with its own test |
 | Upgrade | PU-bagging target answers omitted the PU percentile and did not name the ranking model | Manual analyst spot-check | Template shows the PU percentile and says the served score is the baseline |
+| Analyst | Groq returned 401: `docker run --env-file` kept an inline `# comment` as part of the key | Connectivity test (key length checked, never printed) | Settings take the first token of the key; tested |
+| Analyst | Grounding split "17 428" (narrow no-break space) into 17 and 428 | Initial Groq eval (Q4) | Unicode thousands separators handled; regression test |
+| Analyst | Heredoc edits again collapsed the regex word boundary `\b` into a backspace (YAML eval criteria) | Deterministic eval failures | Single-quoted YAML, file-editor edits |
 
 ## How outputs were verified
 - **Numbers:** every figure in `REPORT.md`, `README.md` and the reports is copied from script outputs (`reports/*.md`, `data/outputs/manifest.json`, `eval/results_*.json`) or from live API responses, never typed from memory.

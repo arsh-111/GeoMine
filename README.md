@@ -57,6 +57,7 @@ flowchart LR
   A -->|read-only mount| API[FastAPI api<br/>/health /meta /cell /explain<br/>/targets /layers POST /ask]
   API --> AN[analyst: guard -> provider -> grounding -> fallback]
   AN -.optional.-> OL[Ollama local LLM]
+  AN -.opt-in.-> GQ[Groq openai/gpt-oss-20b]
   A -->|read-only mount| MCP[FastMCP server<br/>stdio or HTTP :8001/mcp]
   MCP --> AN
   UI[React + MapLibre<br/>nginx frontend] -->|/api proxy| API
@@ -112,7 +113,26 @@ Copy `.env.example` to `.env`; Compose reads it. No variable is needed for the d
 | `API_PORT` / `UI_PORT` / `MCP_PORT` | `8000` / `8080` / `8001` | host ports in Compose (`MCP_PORT` only with `--profile mcp`) |
 | `MCP_TRANSPORT`, `MCP_HOST` | `stdio`, `127.0.0.1` | MCP server transport (`stdio` or `streamable-http`) and bind address; the compose `mcp` service sets `streamable-http` on `0.0.0.0` inside the container |
 
-**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used by default. **Opt-in:** `LLM_PROVIDER=groq` with a `GROQ_API_KEY` sends the question and that request's tool outputs to Groq; its answers pass the same grounding validator and fall back to deterministic on a missing key, rate limit or ungrounded answer. Groq eval with `openai/gpt-oss-20b` (free tier, 20 s between questions, `GROQ_MAX_WAIT_S=60`): its own answer was accepted (grounded) on 14 of 15 tool-routed questions; final pass 8/10 primary and 7/8 secondary, because three grounded answers missed a question's criteria (Q5, Q8, R5; `eval/README.md`). With the default 20 s wait cap and 5 s spacing, 10 of 15 fell back on the free-tier token limit (`eval/archive/results_groq_run1_wait20.json`).
+**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used by default. **Opt-in Groq (hosted, free tier):** `LLM_PROVIDER=groq` with `GROQ_API_KEY` uses `openai/gpt-oss-20b` through Groq's OpenAI-compatible chat completions with native tool calling. The question, up to 6 earlier turns of the same conversation, and that request's tool outputs are sent to Groq. To get a key, sign in at https://console.groq.com/keys and paste the key into your untracked `.env` (`GROQ_API_KEY=...`, with no comment on the same line). The key is never logged or returned. Run the evaluation with `docker run --rm --env-file .env -e GROQ_MAX_WAIT_S=60 -v "${PWD}:/app" geomine-pipeline python eval/run_eval.py --provider groq --pause-s 20`.
+
+**Analyst agent loop:**
+1. **Policy guard.** Questions about drilling, tenure, prices, probability or rule overrides never reach the LLM.
+2. **LLM tool loop.** The LLM chooses tools; each call is validated and executed in-process by the same services as the REST routes; the loop is bounded.
+3. **Grounding validator.** Every number in the answer is checked against the tool outputs, as are labels: a percentile may not be called a score, and AUC is not accuracy. Wording rules apply too: no probability, guarantee or "confirmed negatives".
+4. **One rewrite.** On a grounding failure the LLM gets one rewrite, with the unsupported claims listed.
+5. **Deterministic fallback.** If the rewrite still fails, the deterministic answer is used. If even that is ungrounded, the answer is withheld.
+
+Earlier turns are context only: their numbers are never accepted as evidence. Without an LLM, with a missing or invalid key, on 429 or timeout, the analyst answers deterministically and flags `fallback_used`; the map, explanations and targets do not depend on the LLM.
+
+Groq results (2026-12-07, `eval/README.md`, `reports/ai_analyst_final_validation.md`):
+
+| Run | Q1–Q10 | R1–R8 | Unseen + paraphrases | Multi-turn turns |
+|---|---|---|---|---|
+| Initial (code before this work) | 8/10 | 6/8 | — | — |
+| Final | 10/10 | 6/8 | 10/10 | 4/4 |
+
+- **Grounding.** In the final run, 511/511 numbers in final answers were supported, over 27 answers that contain numbers; 5 answers contain none.
+- **Fallback.** The LLM's own answer was accepted on 24 of 28 tool-routed questions; 4 fell back (2 grounding failures, 2 empty model responses).
 
 ## Tests and evaluation
 

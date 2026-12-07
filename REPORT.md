@@ -155,6 +155,7 @@ Results on 10 primary (CLAUDE.md Q1–Q10) and 8 secondary questions (`eval/READ
 | deterministic (default) | 10/10 | 8/8 | n/a |
 | ollama `qwen2.5:1.5b`, run 2 | 10/10 | 8/8 | 4/15 tool-routed questions; 11 fell back |
 | ollama run 1 (archived; before the no-tool-call rule) | 7/10 | 5/8 | 10 accepted, only 4 met their criteria |
+| groq `openai/gpt-oss-20b`, final (opt-in, free tier) | 10/10 | 6/8 | 24/28 tool-routed (incl. 10 unseen + 4 multi-turn); 511/511 numbers supported |
 
 - Run 1 showed that number-only grounding accepts tool-less answers, including an invented layer name. The rule was added and tested before run 2.
 - The small local model rarely produces a usable tool-grounded answer. The *guardrail*, not the LLM, keeps final answers correct.
