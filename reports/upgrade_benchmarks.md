@@ -30,9 +30,9 @@ Exploratory only (cannot select): nested-C PU bagging 0.891 (worst fold 0.616); 
 
 | Step | Before s | After s | Before peak MB | After peak MB | Why |
 |---|---:|---:|---:|---:|---|
-| features | 30.4 | see §4 | 430 | see §4 | code unchanged |
-| baseline | 2.1 | see §4 | 392 | see §4 | code unchanged |
-| train_evaluate | 591.2 | 876.9 | 961 | 953 | + PU bagging main CV (7.1 s), 25 km / random contrasts for PU, nested-C PU (inner spatial CV), 3 C-sensitivity runs, bootstrap of mean-fold AUC |
+| features | 30.4 | 36.3 (clean run) | 430 | n/m | code unchanged |
+| baseline | 2.1 | 2.3 (clean run) | 392 | n/m | code unchanged |
+| train_evaluate | 591.2 | 876.9 (clean run: 669.4) | 961 | 953 | + PU bagging main CV (7.1 s), 25 km / random contrasts for PU, nested-C PU (inner spatial CV), 3 C-sensitivity runs, bootstrap of mean-fold AUC |
 | failure_analysis | - | 13.8 | - | 560 | |
 | stretch (uncertainty, ablations) | - | 408.2 | - | 942 | code unchanged |
 | baseline_sensitivity (new) | - | 7.8 | - | 730 | |
@@ -67,7 +67,11 @@ Artefacts: `data/outputs` 46 MB -> 58 MB; `model_card.json` 12 kB.
 
 ## 4. Uncached full run (fresh clone, fresh image, downloads included)
 
-Filled in from `reports/upgrade_reproducibility.md`.
+Fresh clone of `be5f796`, fresh image, all 15 steps from GA downloads: **passed**, 2,881 s (48 min 01 s), peak
+2,095 MB (GDAL inventory step). Every artefact is byte-identical to the development build except timing/memory
+fields (`reports/upgrade_reproducibility.md`). For reference, the pre-upgrade clean run (Phase 7, 14 steps) took
+44 min 34 s. Clean-run step times: features 36.3 s, baseline 2.3 s, train_evaluate 669.4 s, stretch 467.2 s,
+baseline_sensitivity 9.0 s, explanations 30.2 s.
 
 ## 5. Maturity re-score (same rubric and weights as the audit; judgement, not accuracy)
 
