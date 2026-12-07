@@ -6,7 +6,8 @@ first failing step (never silently skips). Steps completed so far (Phases 1-2):
   download -> smoke -> inventory -> layer_audit -> grid -> labels -> features -> baseline
 
 Usage (inside the pipeline container, repo mounted at /app):
-  python scripts/run_all.py                       # everything (inventory ~20 min, layer_audit ~6 min)
+  python scripts/run_all.py                       # all mandatory steps (~31 min measured incl. downloads)
+  python scripts/run_all.py --with-optional       # + optional component ablations (~8 min)
   python scripts/run_all.py --skip inventory layer_audit
   python scripts/run_all.py --only features baseline
 """
@@ -24,7 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 STEPS: list[tuple[str, list[str]]] = [
     ("download", ["scripts/download_data.py"]),
     ("smoke", ["scripts/smoke_test_gdal.py"]),
-    ("inventory", ["scripts/inventory.py"]),
+    # exact raster statistics (19 of 48 min, used by no later step) are optional: python scripts/inventory.py
+    ("inventory", ["scripts/inventory.py", "--no-stats"]),
     ("layer_audit", ["scripts/layer_audit.py"]),
     ("grid", ["scripts/build_grid.py"]),
     ("labels", ["scripts/build_labels.py"]),
@@ -33,31 +35,43 @@ STEPS: list[tuple[str, list[str]]] = [
     ("ga_reference", ["scripts/build_ga_reference.py"]),
     ("train_evaluate", ["scripts/train_evaluate.py"]),
     ("failure_analysis", ["scripts/failure_analysis.py"]),
-    ("stretch", ["scripts/stretch_uncertainty_ablation.py"]),
+    ("uncertainty", ["scripts/stretch_uncertainty_ablation.py", "--uncertainty-only"]),
+    # optional STRETCH experiment (~8 min): component ablations + reports/ablation_uncertainty.md
+    ("ablations", ["scripts/stretch_uncertainty_ablation.py"]),
     ("baseline_sensitivity", ["scripts/baseline_sensitivity.py"]),
     ("explanations", ["scripts/build_explanations.py"]),
     ("layers", ["scripts/render_layers.py"]),
 ]
+OPTIONAL = {"ablations"}  # exploratory, used by no later step; run with --with-optional or --only ablations
 log = logging.getLogger("run_all")
 
 
-def select_steps(only: list[str] | None, skip: list[str] | None) -> list[tuple[str, list[str]]]:
+def select_steps(
+    only: list[str] | None, skip: list[str] | None, with_optional: bool = False
+) -> list[tuple[str, list[str]]]:
     names = [n for n, _ in STEPS]
     unknown = [s for s in (only or []) + (skip or []) if s not in names]
     if unknown:
         raise SystemExit(f"unknown step(s) {unknown}; valid: {names}")
-    return [(n, a) for n, a in STEPS if (not only or n in only) and n not in (skip or [])]
+    return [
+        (n, a)
+        for n, a in STEPS
+        if (n in only if only else with_optional or n not in OPTIONAL) and n not in (skip or [])
+    ]
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="+", metavar="STEP")
     ap.add_argument("--skip", nargs="+", metavar="STEP")
+    ap.add_argument(
+        "--with-optional", action="store_true", help=f"also run optional steps {sorted(OPTIONAL)}"
+    )
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     timings = []
-    for name, cmd in select_steps(args.only, args.skip):
+    for name, cmd in select_steps(args.only, args.skip, args.with_optional):
         log.info("=== step %s: %s", name, " ".join(cmd))
         t0 = time.time()
         rc = subprocess.call([sys.executable, *cmd], cwd=REPO_ROOT)
