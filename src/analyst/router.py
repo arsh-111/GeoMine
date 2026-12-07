@@ -243,6 +243,8 @@ def route(question: str, context: dict | None = None) -> Route:
         if pu:
             args["model"] = "model_PUBAG"
         return Route("targets", [("get_targets", args)])
+    if _has(q, r"\b(limits?|limiting|weakest)\b"):  # the score answer lists component deductions
+        return at("score")
     if _has(q, r"\breliab", r"\btrust", r"\bconfiden", r"\buncertain", r"\bthin\b", r"\bcoverage\b"):
         # with a location (coordinates, place or the map-selected cell): judge that cell;
         # without one: list the highest-scoring cells whose confidence is reduced

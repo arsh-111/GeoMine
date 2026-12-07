@@ -144,6 +144,19 @@ def test_history_goes_to_the_llm_but_is_not_evidence(store):
 
 
 @needs_data
+def test_location_less_cell_question_asks_for_a_location_without_calling_the_llm(store):
+    # eval C2.1 (2026-12-07): Groq silently picked the top-ranked cell for "which component limits the score?"
+    r, seen = ask(store, [], question="Which component limits the score most?")
+    assert seen == [] and r["provider"] == "deterministic" and r["intent"] == "needs_location"
+    assert "Which location do you mean?" in r["answer"] and r["grounded"] and not r["fallback_used"]
+    # with an earlier located turn, the same follow-up goes to the LLM (history test above)
+    hist = [{"question": "Explain Cloncurry (-20.70, 140.50).", "answer": "..."}]
+    no_tool = {"role": "assistant", "content": "It is limited by deposition."}
+    _, seen = ask(store, [no_tool, no_tool], question="Which component limits it most?", history=hist)
+    assert seen
+
+
+@needs_data
 def test_deterministic_follow_up_reuses_the_last_asked_location(store):
     a = Analyst(store, Settings(provider="deterministic"))
     hist = [{"question": "What is the score at Tennant Creek (-19.65, 134.19)?", "answer": "..."}]

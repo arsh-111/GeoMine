@@ -17,10 +17,10 @@ from dataclasses import dataclass, field
 
 from src.analyst.grounding import GroundingValidator
 from src.analyst.providers.base import ProviderError
-from src.analyst.providers.deterministic import DeterministicProvider
+from src.analyst.providers.deterministic import DeterministicProvider, _location_of
 from src.analyst.providers.groq import GroqProvider
 from src.analyst.providers.ollama import OllamaProvider
-from src.analyst.router import guard
+from src.analyst.router import guard, route
 from src.analyst.tools import Toolbox, citations
 from src.api.store import ArtefactStore
 from src.utils.config import load_yaml
@@ -171,12 +171,20 @@ class Analyst:
         attempts: list[dict] = []
         fallback_reason: str | None = None
         guarded = guard(question) is not None
+        # a cell-level question with no coordinates, place, selected cell or earlier located turn: ask which
+        # location is meant instead of letting the LLM pick one (eval C2.1, 2026-12-07)
+        clarify = (
+            not guarded
+            and context is None
+            and not any(_location_of(t["question"]) for t in history)
+            and route(question).intent == "needs_location"
+        )
 
         text = intent = tb = None
         provider_used = "deterministic"
         llm_model = None
         regenerated = False
-        if not guarded and s.provider in ("ollama", "groq"):
+        if not guarded and not clarify and s.provider in ("ollama", "groq"):
             name = s.provider
             prov = self._llm(s)
             tb = Toolbox(self.store)
@@ -229,7 +237,7 @@ class Analyst:
                 if not s.fallback:
                     raise AnalystUnavailable(fallback_reason)
                 text = None
-        elif not guarded and s.provider != "deterministic":
+        elif not guarded and not clarify and s.provider != "deterministic":
             fallback_reason = f"unknown LLM_PROVIDER {s.provider!r}; using deterministic"
             log.error(fallback_reason)
 
