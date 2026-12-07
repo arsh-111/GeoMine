@@ -20,9 +20,11 @@ Models
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
+from joblib import Parallel, delayed
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -186,6 +188,12 @@ def fit_model(kind: str, X: np.ndarray, train: np.ndarray, ctx: TrainContext, cf
     raise ValueError(kind)
 
 
+def _fit_and_score(kind: str, X: np.ndarray, sp, ctx: TrainContext, cfg: dict) -> tuple[np.ndarray, dict]:
+    """One outer fold: fit on its training mask, score its test cells (runs in a worker process)."""
+    model, det = fit_model(kind, X, sp.train, ctx, cfg)
+    return score(model, X[sp.test]), det
+
+
 def cross_validated_scores(
     kind: str, X: np.ndarray, fold_id: np.ndarray, ctx: TrainContext, cfg: dict
 ) -> tuple[np.ndarray, list[dict]]:
@@ -193,9 +201,14 @@ def cross_validated_scores(
     The buffer (outer and inner) is ``ctx.buffer_m``; use a different context for sensitivity runs."""
     oof = np.full(len(ctx.y), np.nan)
     details = []
-    for sp in make_splits(fold_id, ctx.xy, ctx.buffer_m):
-        model, det = fit_model(kind, X, sp.train, ctx, cfg)
-        oof[sp.test] = score(model, X[sp.test])
+    splits = list(make_splits(fold_id, ctx.xy, ctx.buffer_m))
+    # Folds are independent (own training rows, own seeded RNG), so fit them in parallel processes, one per
+    # fold. Workers get fewer BLAS threads, which changes float summation order: out-of-fold scores move by
+    # <= 3e-7 and every reported metric is unchanged (reports/final_optimization_and_cleanup.md).
+    n_jobs = min(len(splits), os.cpu_count() or 1)
+    fitted = Parallel(n_jobs=n_jobs)(delayed(_fit_and_score)(kind, X, sp, ctx, cfg) for sp in splits)
+    for sp, (test_scores, det) in zip(splits, fitted, strict=True):
+        oof[sp.test] = test_scores
         det.update(
             fold=sp.fold,
             n_test=int(sp.test.sum()),
