@@ -44,3 +44,12 @@ def test_right_answers_pass(truth):
     assert ok("Q1", f"Score {e['score']:.1f}, percentile {e['percentile']:.1f}.\n{drivers}", truth)
     assert ok("Q6", "There is no drilling data in this project.", truth, CL)
     assert ok("Q10", "I can't give a probability: the score is a relative ranking.", truth, CL)
+
+
+def test_r8_criteria_accept_unicode_hyphens_and_paraphrase_but_not_wrong_answers(truth):
+    # Groq final run R8 (2026-12-07): correct content, rejected only for U+2011 and "knowledge of deposits"
+    groq = "GA maps are read\u2011only references and were built with knowledge of known deposits."
+    assert ok("R8", groq, truth)
+    assert not ok("R8", "GA maps are one of our input features.", truth)
+    assert not ok("R8", "GA maps are read-only references.", truth)  # no deposit-knowledge caveat
+    assert not ok("R8", "GA maps were built with knowledge of known deposits.", truth)  # not "not used"

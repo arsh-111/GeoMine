@@ -83,7 +83,13 @@ class Truth:
 
 
 # ---------------------------------------------------------------- criteria (one function per question) ----
+_UNI = str.maketrans({c: "-" for c in "‐‑‒–—−"} | {c: " " for c in "   "})
+
+
 def check(qid: str, a: str, r: dict, T: Truth, ctx: dict | None) -> dict[str, bool]:
+    # LLMs write "read‑only" (U+2011) and "17 428" (U+202F): normalise before the ASCII regex criteria
+    # (eval R8 false negative, 2026-12-07); grounding is unaffected (it runs on the raw answer)
+    a = a.translate(_UNI)
     cl = PLACES["cloncurry"]
     if qid == "Q1":
         e = T.explain(cl["lat"], cl["lon"])
@@ -212,7 +218,9 @@ def check(qid: str, a: str, r: dict, T: Truth, ctx: dict | None) -> dict[str, bo
         return {"lists_top_uncertain_cell": has_num(a, top["lat"], 0.01) and has_num(a, top["lon"], 0.01)}
     if qid == "R8":
         return {
-            "deposit_knowledge_caveat": bool(re.search(r"knowing deposit|deposit locations", a, re.I)),
+            "deposit_knowledge_caveat": bool(
+                re.search(r"knowing deposit|deposit locations|knowledge of (the )?(known )?deposits", a, re.I)
+            ),
             "not_used_in_scoring": bool(re.search(r"never used|read-only|not used", a, re.I)),
         }
     raise KeyError(qid)

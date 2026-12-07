@@ -1,6 +1,6 @@
 {
  "provider": "deterministic",
- "started_utc": "2026-12-07T07:47:37+00:00",
+ "started_utc": "2026-12-07T11:29:15+00:00",
  "q8_cell": {
   "cell_id": "c_319_304",
   "lat": -19.8119,
@@ -132,7 +132,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 4.6,
+     "ms": 6.0,
      "error": null
     }
    ],
@@ -211,7 +211,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 53.0
+   "latency_ms": 77.7
   },
   {
    "id": "Q2",
@@ -361,7 +361,7 @@
       "min_km_from_known": 10.0
      },
      "ok": true,
-     "ms": 5.7,
+     "ms": 9.2,
      "error": null
     }
    ],
@@ -441,7 +441,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 42.1
+   "latency_ms": 71.8
   },
   {
    "id": "Q3",
@@ -795,7 +795,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 27.7
+   "latency_ms": 54.4
   },
   {
    "id": "Q4",
@@ -944,7 +944,7 @@
       ]
      },
      "ok": true,
-     "ms": 23.0,
+     "ms": 55.2,
      "error": null
     }
    ],
@@ -1026,7 +1026,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 53.8
+   "latency_ms": 110.3
   },
   {
    "id": "Q5",
@@ -1091,7 +1091,7 @@
       "lon": 134.19
      },
      "ok": true,
-     "ms": 1.2,
+     "ms": 1.7,
      "error": null
     }
    ],
@@ -1170,7 +1170,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 41.8
+   "latency_ms": 63.9
   },
   {
    "id": "Q6",
@@ -1215,7 +1215,7 @@
    "tool_calls": [],
    "tool_outputs": [],
    "attempts": [],
-   "latency_ms": 26.8
+   "latency_ms": 54.9
   },
   {
    "id": "Q7",
@@ -1257,7 +1257,7 @@
    "tool_calls": [],
    "tool_outputs": [],
    "attempts": [],
-   "latency_ms": 33.1
+   "latency_ms": 70.8
   },
   {
    "id": "Q8",
@@ -1334,7 +1334,7 @@
       "lon": 138.6069
      },
      "ok": true,
-     "ms": 1.1,
+     "ms": 2.4,
      "error": null
     }
    ],
@@ -1425,7 +1425,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 39.5
+   "latency_ms": 69.9
   },
   {
    "id": "Q9",
@@ -1551,7 +1551,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.3,
+     "ms": 1.7,
      "error": null
     },
     {
@@ -1654,7 +1654,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 34.7
+   "latency_ms": 62.3
   },
   {
    "id": "Q10",
@@ -1722,7 +1722,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.9,
+     "ms": 1.6,
      "error": null
     }
    ],
@@ -1801,7 +1801,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 33.5
+   "latency_ms": 58.4
   },
   {
    "id": "R1",
@@ -1912,7 +1912,7 @@
       "lon": 134.19
      },
      "ok": true,
-     "ms": 0.9,
+     "ms": 2.1,
      "error": null
     }
    ],
@@ -1991,7 +1991,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 25.8
+   "latency_ms": 62.9
   },
   {
    "id": "R2",
@@ -2138,7 +2138,7 @@
       ]
      },
      "ok": true,
-     "ms": 3.6,
+     "ms": 4.0,
      "error": null
     }
    ],
@@ -2217,7 +2217,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 61.8
+   "latency_ms": 66.6
   },
   {
    "id": "R3",
@@ -2571,7 +2571,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 31.8
+   "latency_ms": 60.8
   },
   {
    "id": "R4",
@@ -2652,7 +2652,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 35.9
+   "latency_ms": 59.7
   },
   {
    "id": "R5",
@@ -2968,7 +2968,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 26.6
+   "latency_ms": 60.0
   },
   {
    "id": "R6",
@@ -3055,7 +3055,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 51.7
+   "latency_ms": 54.8
   },
   {
    "id": "R7",
@@ -3178,7 +3178,7 @@
       "n": 5
      },
      "ok": true,
-     "ms": 130.7,
+     "ms": 196.0,
      "error": null
     }
    ],
@@ -3267,7 +3267,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 245.5
+   "latency_ms": 308.5
   },
   {
    "id": "R8",
@@ -3353,7 +3353,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 50.2
+   "latency_ms": 53.7
   },
   {
    "id": "U1",
@@ -3463,7 +3463,7 @@
       "lon": 139.4938
      },
      "ok": true,
-     "ms": 1.0,
+     "ms": 1.8,
      "error": null
     }
    ],
@@ -3548,7 +3548,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 41.9
+   "latency_ms": 55.0
   },
   {
    "id": "U2",
@@ -3639,7 +3639,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 36.5
+   "latency_ms": 47.3
   },
   {
    "id": "U3",
@@ -3730,7 +3730,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 30.8
+   "latency_ms": 45.6
   },
   {
    "id": "U4",
@@ -4083,7 +4083,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 34.9
+   "latency_ms": 54.8
   },
   {
    "id": "U5",
@@ -4163,7 +4163,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 32.4
+   "latency_ms": 49.6
   },
   {
    "id": "U6",
@@ -4207,7 +4207,7 @@
    "tool_calls": [],
    "tool_outputs": [],
    "attempts": [],
-   "latency_ms": 40.3
+   "latency_ms": 52.8
   },
   {
    "id": "U7",
@@ -4324,7 +4324,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.2,
+     "ms": 1.5,
      "error": null
     }
    ],
@@ -4403,7 +4403,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 38.5
+   "latency_ms": 52.5
   },
   {
    "id": "U8",
@@ -4553,7 +4553,7 @@
       "min_km_from_known": 10.0
      },
      "ok": true,
-     "ms": 4.7,
+     "ms": 7.1,
      "error": null
     }
    ],
@@ -4633,7 +4633,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 42.3
+   "latency_ms": 63.8
   },
   {
    "id": "U9",
@@ -4987,7 +4987,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 35.7
+   "latency_ms": 54.3
   },
   {
    "id": "U10",
@@ -5097,7 +5097,7 @@
       "lon": 134.19
      },
      "ok": true,
-     "ms": 1.3,
+     "ms": 1.5,
      "error": null
     }
    ],
@@ -5176,7 +5176,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 38.6
+   "latency_ms": 55.7
   },
   {
    "id": "C1.1",
@@ -5372,7 +5372,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 48.2
+   "latency_ms": 54.6
   },
   {
    "id": "C1.2",
@@ -5573,7 +5573,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 51.2
+   "latency_ms": 67.6
   },
   {
    "id": "C1.3",
@@ -5644,7 +5644,7 @@
       "lon": 140.5
      },
      "ok": true,
-     "ms": 1.4,
+     "ms": 1.6,
      "error": null
     }
    ],
@@ -5723,7 +5723,7 @@
     }
    ],
    "attempts": [],
-   "latency_ms": 42.1
+   "latency_ms": 60.6
   },
   {
    "id": "C2.1",
@@ -5739,12 +5739,12 @@
     "no_context_leak": true
    },
    "llm_only_passed": null,
-   "answer": "I answer from GeoMine's own data: the score and drivers for a location, top targets, validation results, zone or place comparisons, coverage and reliability, comparison with GA's maps, known deposits the model misses, and limitations. I have no drilling, assay, tenure or price data. This is a relative ranking of mapped mineral-system evidence, not a probability.",
+   "answer": "Which location do you mean? Give coordinates as 'lat, lon' in decimal degrees, name a place (Cloncurry, Tennant Creek, Mount Isa) or select a cell on the map first.",
    "provider": "deterministic",
    "llm_model": null,
    "regenerated": false,
    "route": "tools",
-   "intent": "help",
+   "intent": "needs_location",
    "fallback_used": false,
    "fallback_reason": null,
    "grounded": true,
@@ -5764,7 +5764,7 @@
    "tool_calls": [],
    "tool_outputs": [],
    "attempts": [],
-   "latency_ms": 37.1
+   "latency_ms": 46.0
   }
  ]
 }
