@@ -37,3 +37,33 @@ evaluation:
 stretch:
   uncertainty_refits: 50   # bootstrap refits of Model A on resampled positive blocks
   epsilon_grid: [0.001, 0.01, 0.05]
+
+# ---- ML pipeline upgrade (branch upgrade/mlpipeline, 2026-12-07) -----------------------------------------
+pu_bagging:                # PU bagging (notebook Stage 6, Model 2) on the app's in-fold preprocessing
+  n_estimators: 20         # logistic-regression members
+  unlabelled_ratio: 20     # unlabelled:positive rows per member, sampled WITHOUT replacement from the
+                           # training fold's PU background (unlabelled cells > background.exclusion_m from
+                           # every training positive). Unlabelled rows are background, never negatives.
+  C: 1.0                   # FIXED, declared before the experiments (headline). Not tuned on outer folds.
+  sensitivity_C: [0.01, 0.1, 10.0]   # EXPLORATORY ONLY (outer-fold results are looked at): never selects C
+  nested: true             # also report a nested variant: C from model_a.C_grid by inner spatial CV over
+                           # the training blocks only (held-out valid, reported as an alternative)
+  # member = impute(median + missing indicators) -> standardise -> LogisticRegression(class_weight=balanced)
+  # ensemble score = mean member decision function (log-odds); disagreement = std across members
+
+# Model-selection protocol (docs/model_selection_protocol.md). Written on 2026-12-07 BEFORE the upgrade
+# experiments were run, but AFTER the earlier Phase 3 and audit results had been seen; NOT independently
+# pre-registered. Applied mechanically by src/models/selection.py; thresholds must not be edited after runs.
+selection:
+  incumbent: baseline                       # current served score
+  candidates: [model_B, model_A, model_PUBAG]
+  primary_metric: mean_fold_auc             # macro mean of per-fold ROC-AUC over the 5 outer spatial folds
+  min_improvement: 0.02                     # candidate mean-fold AUC - incumbent >= this ...
+  require_ci_lower_above_zero: true         # ... AND paired block-bootstrap 95 % CI lower bound > 0
+  max_capture10_drop: 0.04                  # capture@10 may not drop by more than one positive cell (1/25)
+  max_worst_fold_drop: 0.05                 # worst-fold AUC may not fall more than this below the incumbent's
+  max_training_s: 600                       # candidate CV + final fit, measured in this pipeline run
+  max_peak_rss_mb: 8192                     # half of the 16 GB target laptop
+  require_layer_level_attribution: true     # CLAUDE.md §8 / acceptance Q5: exact layer-level contributions
+  tie_break_margin: 0.02                    # qualifying candidates within this of the best: pick the simplest
+  complexity_order: [baseline, model_B, model_A, model_PUBAG]   # simplest first
