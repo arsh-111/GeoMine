@@ -28,6 +28,7 @@ import pandas as pd  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.features.build_features import ml_feature_columns  # noqa: E402
+from src.features.layer_audit import feature_entries  # noqa: E402
 from src.models.baseline import COMPONENTS  # noqa: E402
 from src.models.evaluate import (  # noqa: E402
     block_bootstrap,
@@ -43,15 +44,23 @@ from src.models.pu_logistic import (  # noqa: E402
     fit_model,
     pipeline_a,
     pipeline_b,
+    pubag,
     score,
     select_C,
     training_rows,
+)
+from src.models.selection import (  # noqa: E402
+    bootstrap_mean_fold_auc,
+    mean_fold_auc,
+    per_positive_fold_u,
+    select_model,
 )
 from src.models.spatial_cv import (  # noqa: E402
     assign_folds,
     block_ids,
     district_split,
     fold_of_cells,
+    make_splits,
     random_folds,
     within_distance,
 )
@@ -87,7 +96,38 @@ def load_tables() -> tuple[pd.DataFrame, dict]:
 def model_inputs(df: pd.DataFrame, fcfg: dict) -> dict[str, np.ndarray]:
     xa = df[ml_feature_columns(fcfg)].to_numpy(dtype="float64")
     xb = np.log(df[[f"comp_{c}" for c in COMPONENTS]].to_numpy(dtype="float64"))
-    return {"A": xa, "B": xb, "GBDT": xa}
+    return {"A": xa, "B": xb, "GBDT": xa, "PUBAG": xa, "PUBAG_nested": xa}
+
+
+def peak_rss_mb() -> float | None:
+    try:
+        import resource  # POSIX only (the pipeline runs in Docker)
+
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    except ImportError:
+        return None
+
+
+def split_checks(fold: np.ndarray, blocks: np.ndarray, xy: np.ndarray, buffer_m: float, y) -> list[dict]:
+    """Verify, per outer split: no shared cell or block between train and test, min train-test distance
+    > buffer, positives on each side."""
+    from scipy.spatial import cKDTree
+
+    rows = []
+    for sp in make_splits(fold, xy, buffer_m):
+        d = cKDTree(xy[sp.test]).query(xy[sp.train])[0]
+        rows.append(
+            {
+                "fold": sp.fold,
+                "shared_cells": int((sp.train & sp.test).sum()),
+                "shared_blocks": len(set(blocks[sp.train]) & set(blocks[sp.test])),
+                "min_train_test_km": round(float(d.min()) / 1000, 3),
+                "buffer_ok": bool(d.min() > buffer_m),
+                "n_train_pos": int(y[sp.train].sum()),
+                "n_test_pos": int(y[sp.test].sum()),
+            }
+        )
+    return rows
 
 
 def pooled_ranks(scores: np.ndarray, fold: np.ndarray, y: np.ndarray) -> pd.DataFrame:
@@ -104,12 +144,16 @@ def per_fold_metrics(scores: np.ndarray, fold: np.ndarray, y: np.ndarray, fracs)
     return rows
 
 
-def run_cv(kinds, X, fold, ctx, cv) -> tuple[dict, dict]:
+CV_SECONDS: dict[str, float] = {}  # main-run CV wall time per model kind (protocol resource check)
+
+
+def run_cv(kinds, X, fold, ctx, cv, tag: str = "") -> tuple[dict, dict]:
     oof, det = {}, {}
     for k in kinds:
         t = time.time()
         oof[k], det[k] = cross_validated_scores(k, X[k], fold, ctx, cv)
-        log.info("CV %s done in %.0f s", k, time.time() - t)
+        CV_SECONDS[k + tag] = time.time() - t
+        log.info("CV %s%s done in %.0f s", k, tag, CV_SECONDS[k + tag])
     return oof, det
 
 
@@ -124,7 +168,7 @@ def district_transfer(df, X, ctx, cv) -> pd.DataFrame:
         train = ~test & ~near
         y = ctx.y[test]
         res = {"test_district": name, "n_test_pos": int(y.sum()), "n_train_pos": int(ctx.y[train].sum())}
-        for k in ("A", "B"):
+        for k in ("A", "B", "PUBAG"):
             m, det = fit_model(k, X[k], train, ctx, cv)
             r = metric_row(positive_ranks(score(m, X[k][test]), y), [0.10])
             res[f"{k}_auc"], res[f"{k}_capture@10"] = r["auc"], r["capture@10"]
@@ -158,13 +202,17 @@ def main() -> int:
     )
 
     # --- main spatial CV ---------------------------------------------------------------------------------
-    oof, det = run_cv(["A", "B", "GBDT"], X, fold, ctx, cv)
+    checks = split_checks(fold, blocks, xy, ctx.buffer_m, y)
+    if not all(c["buffer_ok"] and not c["shared_cells"] and not c["shared_blocks"] for c in checks):
+        raise RuntimeError(f"spatial split check failed: {checks}")
+    oof, det = run_cv(["A", "B", "GBDT", "PUBAG"], X, fold, ctx, cv)
     fixed = {"baseline": df.score.to_numpy(), **{k: df[c].to_numpy() for k, c in GA.items()}}
     methods = {
         "baseline": fixed["baseline"],
         "model_A": oof["A"],
         "model_B": oof["B"],
         "GBDT": oof["GBDT"],
+        "model_PUBAG": oof["PUBAG"],
         "GA_comprehensive": fixed["GA_comprehensive"],
         "GA_coverage": fixed["GA_coverage"],
     }
@@ -181,6 +229,9 @@ def main() -> int:
         ("model_B", "baseline"),
         ("model_A", "model_B"),
         ("GBDT", "model_A"),
+        ("model_PUBAG", "baseline"),
+        ("model_PUBAG", "model_A"),
+        ("model_PUBAG", "GA_comprehensive"),
         ("baseline", "GA_comprehensive"),
         ("baseline", "GA_coverage"),
     ]
@@ -198,32 +249,58 @@ def main() -> int:
         buffer_m=cv["buffer_sensitivity_m"],
         seed=cv["seed"],
     )
-    oof25, det25 = run_cv(["A", "B"], X, fold, ctx25, cv)
+    oof25, det25 = run_cv(["A", "B", "PUBAG"], X, fold, ctx25, cv, tag="_25km")
     rfold = random_folds(len(y), cv["folds"]["k"], cv["seed"])
     ctx_r = TrainContext(y=y, xy=xy, blocks=blocks, exclusion_m=ctx.exclusion_m, buffer_m=0, seed=cv["seed"])
-    oofr, detr = run_cv(["A", "B"], X, rfold, ctx_r, cv)
+    oofr, detr = run_cv(["A", "B", "PUBAG"], X, rfold, ctx_r, cv, tag="_random")
     district = district_transfer(df, X, ctx, cv)
+
+    # exploratory PU variants (never select the served model; protocol §5)
+    explo, explo_det = {}, {}
+    if cv["pu_bagging"].get("nested"):
+        o, d = run_cv(["PUBAG_nested"], X, fold, ctx, cv)
+        explo["model_PUBAG nested C (inner spatial CV)"], explo_det["nested"] = o["PUBAG_nested"], d
+    for c_ in cv["pu_bagging"]["sensitivity_C"]:
+        cfg_c = {**cv, "pu_bagging": {**cv["pu_bagging"], "C": c_}}
+        o, _ = cross_validated_scores("PUBAG", X["PUBAG"], fold, ctx, cfg_c)
+        explo[f"model_PUBAG C={c_} (EXPLORATORY)"] = o
 
     extra = {
         "model_A (25 km buffer)": pooled_ranks(oof25["A"], fold, y),
         "model_B (25 km buffer)": pooled_ranks(oof25["B"], fold, y),
+        "model_PUBAG (25 km buffer)": pooled_ranks(oof25["PUBAG"], fold, y),
         "model_A (RANDOM CV, contrast)": pooled_ranks(oofr["A"], rfold, y),
         "model_B (RANDOM CV, contrast)": pooled_ranks(oofr["B"], rfold, y),
+        "model_PUBAG (RANDOM CV, contrast)": pooled_ranks(oofr["PUBAG"], rfold, y),
+        **{k: pooled_ranks(v, fold, y) for k, v in explo.items()},
     }
 
     # --- final refit on all data (map product; metrics never come from this) -----------------------------
     allc = np.ones(len(y), bool)
+    t_fit = time.time()
     C_final, inner = select_C(X["A"], allc, ctx, cv["model_a"]["C_grid"], cv["model_a"]["inner_folds"])
     rows = training_rows(allc, ctx)
     final_a = pipeline_a(C_final).fit(X["A"][rows], y[rows])
+    fit_s = {"A": time.time() - t_fit}
     final_b = pipeline_b(cv["model_b"]["C"]).fit(X["B"][rows], y[rows])
+    t_fit = time.time()
+    final_pu = pubag(cv, cv["seed"]).fit(X["PUBAG"][rows], y[rows])
+    final_pu.feature_names_ = ml_feature_columns(fcfg)
+    # declared, label-free integrated-gradients reference: column-wise median of all valid cells
+    final_pu.reference_ = np.nanmedian(X["PUBAG"], axis=0)
+    fit_s["PUBAG"] = time.time() - t_fit
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     joblib.dump(final_a, OUT / "models/model_A.joblib")
     joblib.dump(final_b, OUT / "models/model_B.joblib")
+    joblib.dump(final_pu, OUT / "models/model_PUBAG.joblib")
     ml = pd.DataFrame({"cell_id": df.cell_id})
-    for k, m in [("A", final_a), ("B", final_b)]:
+    for k, m in [("A", final_a), ("B", final_b), ("PUBAG", final_pu)]:
         ml[f"raw_{k}"] = score(m, X[k])
         ml[f"score_{k}"] = 100.0 * pd.Series(ml[f"raw_{k}"]).rank(method="max", pct=True)
+    members = final_pu.member_scores(X["PUBAG"])
+    ml["pubag_std_logodds"] = members.std(axis=0)
+    member_pct = np.stack([100.0 * pd.Series(s).rank(method="max", pct=True).to_numpy() for s in members])
+    ml["pubag_pct_std"] = member_pct.std(axis=0)
     ml.to_parquet(OUT / "ml_scores.parquet", index=False)
     feat_names = ml_feature_columns(fcfg)
     imp_names = [f"missing_{feat_names[i]}" for i in final_a.named_steps["impute"].indicator_.features_]
@@ -277,6 +354,55 @@ def main() -> int:
     folds_df.to_csv(REPORTS_DIR / "validation_folds.csv", index=False)
     fold_det = pd.DataFrame([{k: v for k, v in d.items() if k != "inner_auc"} for d in det["A"]])
     fold_det25 = pd.DataFrame([{k: v for k, v in d.items() if k != "inner_auc"} for d in det25["A"]])
+    fold_det_pu = pd.DataFrame([{k: v for k, v in d.items() if k != "inner_auc"} for d in det["PUBAG"]])
+
+    # --- model selection (docs/model_selection_protocol.md; thresholds from configs/cv.yaml) -------------
+    pos_fold = fold[y == 1]
+    sel_methods = ["baseline", "model_A", "model_B", "model_PUBAG", "GA_comprehensive", "GA_coverage"]
+    us = {m: per_positive_fold_u(methods[m], fold, y) for m in sel_methods}
+    draws = bootstrap_mean_fold_auc(us, pos_fold, pos_blocks, cv["evaluation"]["bootstrap_reps"], cv["seed"])
+    rss = peak_rss_mb()
+    train_s = {
+        "baseline": None,
+        "model_A": CV_SECONDS["A"] + fit_s["A"],
+        "model_B": CV_SECONDS["B"],
+        "model_PUBAG": CV_SECONDS["PUBAG"] + fit_s["PUBAG"],
+    }
+    summary = {}
+    for m in sel_methods:
+        f = folds_df[folds_df.method == m]
+        summary[m] = {
+            "mean_fold_auc": mean_fold_auc(us[m], pos_fold),
+            "fold_aucs": f.auc.tolist(),
+            "worst_fold_auc": float(f.auc.min()),
+            "capture@10": point[m]["capture@10"],
+            "n_pos": point[m]["n_pos"],
+            "n_pos_expected": int(y.sum()),
+            "train_s": train_s.get(m),
+            "peak_rss_mb": rss,
+        }
+    selection = select_model(summary, draws, cv["selection"], cv["evaluation"]["ci"])
+    a_ = (1 - cv["evaluation"]["ci"]) / 2
+    for m in sel_methods:
+        summary[m]["mean_fold_auc_ci"] = [
+            float(np.quantile(draws[m], a_)),
+            float(np.quantile(draws[m], 1 - a_)),
+        ]
+    log.info("selection: %s (changed=%s)", selection["selected"], selection["changed"])
+    explo_rows = []
+    for name, s in {**{"model_PUBAG (C=1, headline)": oof["PUBAG"]}, **explo}.items():
+        u = per_positive_fold_u(s, fold, y)
+        f = pd.DataFrame(per_fold_metrics(s, fold, y, fracs))
+        explo_rows.append(
+            {
+                "variant": name,
+                "mean_fold_auc": round(mean_fold_auc(u, pos_fold), 3),
+                "worst_fold_auc": round(float(f.auc.min()), 3),
+                **{k: round(v, 3) for k, v in metric_row(pooled_ranks(s, fold, y), fracs).items()},
+            }
+        )
+    nested_C = [d["C"] for d in explo_det.get("nested", {}).get("PUBAG_nested", [])]
+    write_model_card(final_a, final_b, final_pu, C_final, cv, fcfg, summary, selection, point, fold_det_pu)
 
     # figures
     fig_dir = REPORTS_DIR / "figures"
@@ -287,6 +413,7 @@ def main() -> int:
         "model_A": ("#d95f02", "-"),
         "model_B": ("#7570b3", "-"),
         "GBDT": ("#e7298a", ":"),
+        "model_PUBAG": ("#e6ab02", "-."),
         "GA_comprehensive": ("#444444", "--"),
         "GA_coverage": ("#999999", "--"),
     }
@@ -344,6 +471,7 @@ def main() -> int:
         len(np.unique(pos_blocks)),
         cv,
     )
+    append_upgrade_report(summary, selection, checks, fold_det_pu, explo_rows, nested_C, cv, rss)
     (OUT / "validation_meta.json").write_text(
         json.dumps(
             {
@@ -355,12 +483,204 @@ def main() -> int:
                 "model_A_C": C_final,
                 "gbdt_kept": gbdt_kept,
                 "headline": {m: {k: round(v, 4) for k, v in point[m].items()} for m in point},
+                "mean_fold_auc": {m: round(s["mean_fold_auc"], 4) for m, s in summary.items()},
+                "fold_summary": summary,
+                "selection": selection,
+                "served_model": selection["selected"],
+                "split_checks": checks,
+                "pu_bagging": {**cv["pu_bagging"], "nested_C_per_fold": nested_C},
+                "cv_seconds": {k: round(v, 1) for k, v in CV_SECONDS.items()},
+                "peak_rss_mb": rss,
             },
             indent=2,
         ),
         encoding="utf-8",
     )
     return 0
+
+
+def _versions() -> dict:
+    import platform
+
+    import scipy
+    import sklearn
+
+    return {
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "scikit-learn": sklearn.__version__,
+        "scipy": scipy.__version__,
+        "joblib": joblib.__version__,
+    }
+
+
+def _git_commit() -> str:
+    import subprocess
+
+    try:
+        return (
+            subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=10
+            ).stdout.strip()
+            or "unknown"
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown (git not available in this environment)"
+
+
+def _lr_features(pipe, names: list[str]) -> list[str]:
+    ind = pipe.named_steps.get("impute")
+    return names + ([f"missing_{names[i]}" for i in ind.indicator_.features_] if ind is not None else [])
+
+
+def write_model_card(final_a, final_b, final_pu, C_final, cv, fcfg, summary, selection, point, fold_det_pu):
+    """data/outputs/models/model_card.json: schema, parameters, provenance and validation per model."""
+    import datetime as dt
+
+    names = ml_feature_columns(fcfg)
+    dl = REPORTS_DIR / "download_manifest.json"
+    data = (
+        [{k: d.get(k) for k in ("key", "url", "sha256", "bytes")} for d in json.loads(dl.read_text())]
+        if dl.is_file()
+        else "reports/download_manifest.json missing"
+    )
+    grid = load_yaml("grid")
+    card = {
+        "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "git_commit": _git_commit(),
+        "library_versions": _versions(),
+        "datasets": data,
+        "grid": {"crs": grid["crs"], "cell_size_m": grid["cell_size_m"], "source_crs": grid["source_crs"]},
+        "labels": {
+            "definition": "strict IOCG (configs/deposit_classes.yaml)",
+            "n_positive_cells": summary["baseline"]["n_pos_expected"],
+            "unlabelled": "background, never confirmed negatives",
+        },
+        "feature_schema": {
+            "ml_features_ordered": names,
+            "dropped_duplicates": [e["layer"] for e in feature_entries(fcfg) if e.get("duplicate_of")],
+            "scale": "GA 0..1000 -> 0..1 cell means; D3/P3 value 0 = missing (NaN)",
+        },
+        "models": {
+            "model_A": {
+                "file": "model_A.joblib",
+                "type": "median-impute+indicators -> standardise -> L2 "
+                "logistic regression (class_weight=balanced)",
+                "C": C_final,
+                "C_selection": "inner spatial CV over all blocks (map product only)",
+                "inputs_ordered": _lr_features(final_a, names),
+                "seed": cv["seed"],
+            },
+            "model_B": {
+                "file": "model_B.joblib",
+                "type": "standardise -> logistic regression on log(baseline component scores)",
+                "C": cv["model_b"]["C"],
+                "inputs_ordered": list(COMPONENTS),
+            },
+            "model_PUBAG": {
+                "file": "model_PUBAG.joblib",
+                "class": "src.models.pu_logistic.PUBaggingLR",
+                "n_estimators": final_pu.n_estimators,
+                "unlabelled_ratio": final_pu.unlabelled_ratio,
+                "C": final_pu.C,
+                "C_policy": "fixed, declared before experiments",
+                "seed": final_pu.seed,
+                "member": "pipeline_a (same as Model A)",
+                "bag_rows": int(len(final_pu.bags_[0])),
+                "score": "mean member decision function (log-odds); ranking value only",
+                "disagreement": "std of member log-odds; not calibrated uncertainty",
+                "explanation": "integrated gradients from reference_ (exact for linear members), "
+                "averaged over members",
+                "ig_reference": dict(zip(names, np.round(final_pu.reference_, 6).tolist(), strict=True)),
+                "per_fold_training": json.loads(fold_det_pu.to_json(orient="records")),
+            },
+        },
+        "validation": {
+            "protocol": "spatial block CV (configs/cv.yaml)",
+            "summary": summary,
+            "pooled": {m: point[m] for m in point},
+        },
+        "selection": selection,
+        "load": "joblib.load(path) inside this repository's environment (needs src.models.pu_logistic for "
+        "PUBAG). Load only trusted files: joblib uses pickle.",
+        "limitations": [
+            "25 positive cells in 12 positive 50 km blocks, clustered in two districts: wide CIs.",
+            "AUC is computed against unlabelled cells, which contain undiscovered deposits.",
+            "Scores are relative rankings, not probabilities of discovery.",
+            "Full-fit models are map products; validation numbers come only from out-of-fold scores.",
+            "Coefficients and contributions are associations, not geological causes.",
+        ],
+    }
+    (OUT / "models/model_card.json").write_text(json.dumps(card, indent=2, default=float), encoding="utf-8")
+
+
+def append_upgrade_report(summary, selection, checks, fold_det_pu, explo_rows, nested_C, cv, rss) -> None:
+    """Append the upgrade sections (PU bagging, protocol outcome) to reports/validation.md."""
+    rows = [
+        {
+            "method": m,
+            "mean_fold_auc": round(s["mean_fold_auc"], 3),
+            "mean_fold_auc_ci": "[{:.2f}, {:.2f}]".format(*s["mean_fold_auc_ci"]),
+            "fold_aucs": ", ".join(f"{a:.3f}" for a in s["fold_aucs"]),
+            "worst_fold_auc": round(s["worst_fold_auc"], 3),
+            "capture@10": round(s["capture@10"], 3),
+            "n_pos": s["n_pos"],
+            "train_s": None if s["train_s"] is None else round(s["train_s"], 1),
+        }
+        for m, s in summary.items()
+    ]
+    cand = [
+        {
+            "candidate": c,
+            "delta_mean_fold_auc": round(r["delta_mean_fold_auc"], 3),
+            "ci_95": "[{:+.3f}, {:+.3f}]".format(*r["ci"]),
+            "failed_checks": ", ".join(k for k, v in r["checks"].items() if not v) or "none",
+            "qualifies": r["qualifies"],
+        }
+        for c, r in selection["candidates"].items()
+    ]
+    p = cv["pu_bagging"]
+    lines = [
+        "",
+        "## Upgrade: PU bagging and model selection (docs/model_selection_protocol.md)",
+        "",
+        f"PU bagging: {p['n_estimators']} members, each = all training positives + "
+        f"{p['unlabelled_ratio']}x as "
+        "many PU-background rows (unlabelled cells > 10 km from every training positive, inside the training "
+        f"fold), sampled without replacement; member = Model A pipeline with fixed C = {p['C']}. Score = "
+        "mean "
+        "member log-odds (ranking value, not a probability).",
+        "",
+        "### Split checks (outer folds)",
+        "",
+        *md_table(pd.DataFrame(checks)),
+        "",
+        "### PU bagging folds (training / test positives per fold)",
+        "",
+        *md_table(fold_det_pu),
+        "",
+        "### Primary metric: mean of per-fold ROC-AUC (95 % CI: paired block bootstrap)",
+        "",
+        *md_table(pd.DataFrame(rows)),
+        "",
+        "### Protocol outcome",
+        "",
+        *md_table(pd.DataFrame(cand)),
+        "",
+        f"**Served model: `{selection['selected']}`** "
+        f"({'changed' if selection['changed'] else 'incumbent retained'}). Peak RSS of this run: "
+        f"{rss if rss is None else round(rss)} MB.",
+        "",
+        "### Exploratory PU variants (results on outer folds were looked at; cannot select anything)",
+        "",
+        *md_table(pd.DataFrame(explo_rows)),
+        "",
+        f"Nested variant: C chosen per outer fold by inner spatial CV over training blocks only: {nested_C}.",
+        "",
+    ]
+    with open(REPORTS_DIR / "validation.md", "a", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
 
 
 def write_report(
@@ -381,7 +701,7 @@ def write_report(
     n_pos_blocks,
     cv,
 ) -> None:
-    head = metrics.iloc[:6]
+    head = metrics.iloc[:7]
     lines = [
         "# Phase 3 validation (spatial block CV)",
         "",
@@ -411,7 +731,7 @@ def write_report(
         "",
         "## Sensitivity and contrast",
         "",
-        *md_table(metrics.iloc[6:].dropna(axis=1, how="all")),
+        *md_table(metrics.iloc[7:].dropna(axis=1, how="all")),
         "",
         "Random CV is a **contrast only**: cells of the same deposit cluster fall in train and test, "
         "so the gap to spatial CV shows how optimistic non-spatial validation would be.",

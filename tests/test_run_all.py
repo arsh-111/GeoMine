@@ -24,6 +24,7 @@ def test_step_order_is_pipeline_order():
         "train_evaluate",
         "failure_analysis",
         "stretch",
+        "baseline_sensitivity",
         "explanations",
         "layers",
     ]

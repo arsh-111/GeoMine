@@ -34,6 +34,7 @@ STEPS: list[tuple[str, list[str]]] = [
     ("train_evaluate", ["scripts/train_evaluate.py"]),
     ("failure_analysis", ["scripts/failure_analysis.py"]),
     ("stretch", ["scripts/stretch_uncertainty_ablation.py"]),
+    ("baseline_sensitivity", ["scripts/baseline_sensitivity.py"]),
     ("explanations", ["scripts/build_explanations.py"]),
     ("layers", ["scripts/render_layers.py"]),
 ]
