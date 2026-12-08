@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type AskResponse, type AskTurn, type Citation, askAnalyst } from "../api/client";
 import { AnswerText } from "../lib/answer";
 import { errorMessage, fmtCoord } from "../lib/format";
@@ -110,17 +110,42 @@ function Result({ d, onCite }: { d: AskResponse; onCite: (c: Citation) => void }
   );
 }
 
+/** Shown while a request is genuinely pending (no timer, no invented stages: /ask has no progress events). */
+function Pending() {
+  return (
+    <div className="pending">
+      <span className="dots" aria-hidden="true"><span /><span /><span /></span>
+      Preparing your answer…
+    </div>
+  );
+}
+
 export function AskPanel({ provider, selected, onCite }: AskPanelProps) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const busy = turns.at(-1)?.status === "loading";
+  const conversation = useRef(0); // bumped on "New conversation": answers to an abandoned thread are dropped
+  const lastTurn = useRef<HTMLLIElement>(null);
+  const pendingCount = turns.filter((t) => t.status === "loading").length;
+
+  // a new question was just submitted: bring its pending turn into view (nearest = no jump if already visible).
+  // Not on answer arrival, so a user reading older turns is not moved.
+  useEffect(() => {
+    if (pendingCount === 0) return;
+    const el = lastTurn.current;
+    if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
+  }, [pendingCount]);
 
   const ask = (q: string) => {
     const text = q.trim();
     if (!text || busy) return;
     const history = historyOf(turns);
     const at = turns.length;
-    const settle = (t: Turn) => setTurns((ts) => ts.map((x, i) => (i === at ? t : x)));
+    const conv = conversation.current;
+    const settle = (t: Turn) => {
+      if (conv !== conversation.current) return; // the conversation was reset while this request was pending
+      setTurns((ts) => ts.map((x, i) => (i === at ? t : x)));
+    };
     setQuestion("");
     setTurns((ts) => [...ts, { status: "loading", question: text }]);
     askAnalyst(text, selected, history)
@@ -165,19 +190,19 @@ export function AskPanel({ provider, selected, onCite }: AskPanelProps) {
                   placeholder="e.g. Why does Cloncurry score high?" />
         <button type="submit" disabled={busy || !question.trim()}>Ask</button>
         {turns.length > 0 && (
-          <button type="button" className="link" disabled={busy} onClick={() => setTurns([])}>
+          <button type="button" className="link" onClick={() => { conversation.current += 1; setTurns([]); }}>
             New conversation
           </button>
         )}
       </form>
+      <p role="status" className="sr-only">{busy ? "Preparing your answer…" : ""}</p>
       <ol className="thread" aria-label="Conversation">
         {turns.map((t, i) => (
-          <li key={i} className="turn">
+          <li key={i} className="turn" ref={i === turns.length - 1 ? lastTurn : undefined}>
             <p className="turn-q"><strong>You:</strong> {t.question}</p>
-            <div aria-live={i === turns.length - 1 ? "polite" : undefined}>
-              {t.status === "loading" && (
-                <div aria-busy="true" aria-label="Waiting for the analyst" className="skeleton block" />
-              )}
+            <p className="turn-who">GeoMine Analyst</p>
+            <div aria-live={i === turns.length - 1 ? "polite" : undefined} aria-busy={t.status === "loading"}>
+              {t.status === "loading" && <Pending />}
               {t.status === "error" && <p role="alert" className="error">{errorMessage(t.error)}</p>}
               {t.status === "ready" && <Result d={t.data} onCite={onCite} />}
             </div>

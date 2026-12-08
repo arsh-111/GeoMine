@@ -1,10 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AskResponse } from "../api/client";
 import askDrill from "../test/fixtures/ask_drill.json";
 import askTargets from "../test/fixtures/ask_targets.json";
 import { AskPanel, PRESETS } from "./AskPanel";
+import { Tabs } from "./Tabs";
 
 const targetsResp = askTargets as unknown as AskResponse;
 
@@ -110,5 +112,119 @@ describe("AskPanel", () => {
     render(<AskPanel provider="ollama" selected={null} onCite={vi.fn()} />);
     await userEvent.click(chip("Q1"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Analyst unavailable: LLM unavailable/);
+  });
+});
+
+/** fetch that stays pending until the test settles it: the indicator must track the real request, not a timer. */
+function deferAsk() {
+  const calls: { resolve: (body: unknown, status?: number) => void; reject: (e: unknown) => void }[] = [];
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((res, rej) => calls.push({
+    resolve: (body, status = 200) =>
+      res(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })),
+    reject: rej,
+  }))));
+  return calls;
+}
+const indicator = () => screen.queryByText("Preparing your answer…", { selector: ".pending" });
+
+describe("AskPanel processing indicator", () => {
+  it("appears on submit, stays while pending, blocks duplicates, then is replaced by the answer", async () => {
+    const calls = deferAsk();
+    render(<AskPanel provider="deterministic" selected={null} onCite={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Question"), "Which are the five best exploration targets?");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(screen.getByText("Which are the five best exploration targets?")).toBeVisible(); // user message at once
+    expect(indicator()).toBeVisible();
+    expect(screen.getByText("GeoMine Analyst")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Preparing your answer…"); // one polite announcement
+    // still pending: no timer clears it
+    await new Promise((r) => setTimeout(r, 50));
+    expect(indicator()).toBeVisible();
+    // duplicates blocked; typing the next question is still allowed
+    await userEvent.type(screen.getByLabelText("Question"), "next one");
+    expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
+    expect(chip("Q3")).toBeDisabled();
+    fireEvent.submit(screen.getByRole("button", { name: "Ask" }).closest("form")!); // e.g. a scripted submit
+    await userEvent.click(chip("Q3"));
+    expect(calls).toHaveLength(1);
+    calls[0]!.resolve(targetsResp);
+    expect(await screen.findByText("grounded")).toBeVisible();
+    expect(indicator()).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByLabelText("Question")).toHaveValue("next one");
+    expect(document.querySelectorAll(".citations button")).toHaveLength(5);
+  });
+
+  it("disappears on an API error and on a network failure, showing the error instead", async () => {
+    const calls = deferAsk();
+    render(<AskPanel provider="ollama" selected={null} onCite={vi.fn()} />);
+    await userEvent.click(chip("Q1"));
+    expect(indicator()).toBeVisible();
+    calls[0]!.resolve({ detail: "LLM unavailable and fallback disabled" }, 503);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Analyst unavailable/);
+    expect(indicator()).toBeNull();
+    await userEvent.click(chip("Q3"));
+    expect(indicator()).toBeVisible();
+    calls[1]!.reject(new TypeError("Failed to fetch"));
+    expect(await screen.findByText(/The API is unreachable/)).toBeVisible();
+    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(indicator()).toBeNull();
+  });
+
+  it("timeout fallback and ungrounded answers replace it with their warnings", async () => {
+    const calls = deferAsk();
+    render(<AskPanel provider="ollama" selected={null} onCite={vi.fn()} />);
+    await userEvent.click(chip("Q3"));
+    calls[0]!.resolve({ ...targetsResp, provider: "deterministic", requested_provider: "ollama", fallback_used: true,
+      fallback_reason: "ollama error: timeout", grounded: false,
+      grounding: { ...targetsResp.grounding, grounded: false, unsupported: ["97.5"] } });
+    expect(await screen.findByText(/Deterministic fallback used .*timeout/)).toBeVisible();
+    expect(screen.getByText("UNGROUNDED")).toBeVisible();
+    expect(screen.queryByText("grounded")).toBeNull(); // never a success state for a failed check
+    expect(indicator()).toBeNull();
+  });
+
+  it("policy-guard answers render after the indicator", async () => {
+    const calls = deferAsk();
+    render(<AskPanel provider="deterministic" selected={{ lat: -20.7, lon: 140.5 }} onCite={vi.fn()} />);
+    await userEvent.click(chip("Q6"));
+    expect(indicator()).toBeVisible();
+    calls[0]!.resolve(askDrill);
+    expect(await screen.findByText("policy guard")).toBeVisible();
+    expect(indicator()).toBeNull();
+  });
+
+  it("New conversation while pending clears the indicator and drops the late answer", async () => {
+    const calls = deferAsk();
+    render(<AskPanel provider="deterministic" selected={null} onCite={vi.fn()} />);
+    await userEvent.click(chip("Q2"));
+    expect(indicator()).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    expect(indicator()).toBeNull();
+    expect(chip("Q3")).toBeEnabled();
+    calls[0]!.resolve(targetsResp);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(/Top 5 targets/)).toBeNull();
+    expect(screen.queryByText(/^You:/)).toBeNull();
+  });
+
+  it("survives switching tabs while pending (panels stay mounted)", async () => {
+    const calls = deferAsk();
+    function Harness() {
+      const [tab, setTab] = useState<"loc" | "ask">("ask");
+      return <Tabs id="t" label="Inspector" active={tab} onChange={setTab} tabs={[
+        { key: "loc", label: "Location", panel: <p>location</p> },
+        { key: "ask", label: "Ask analyst", panel: <AskPanel provider="deterministic" selected={null} onCite={vi.fn()} /> },
+      ]} />;
+    }
+    render(<Harness />);
+    await userEvent.click(chip("Q2"));
+    await userEvent.click(screen.getByRole("tab", { name: "Location" }));
+    expect(indicator()).not.toBeVisible();
+    calls[0]!.resolve(targetsResp);
+    await userEvent.click(screen.getByRole("tab", { name: "Ask analyst" }));
+    expect(await screen.findByText(/Top 5 targets/)).toBeVisible();
+    expect(screen.getByText(PRESETS[1]!.question)).toBeVisible();
+    expect(indicator()).toBeNull();
   });
 });
