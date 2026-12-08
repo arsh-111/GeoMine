@@ -15,7 +15,7 @@
   --c-low: #b34700; /* Okabe-Ito vermillion, darkened: white text >= 4.5:1 (checked in lib.test.ts) */
   /* 4 px spacing scale */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
-  --rail-w: 264px;
+  --rail-w: 304px;
   --inspector-w: 368px;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
@@ -109,16 +109,6 @@ button[type="submit"] { border: 1px solid var(--accent); background: var(--accen
 button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------- targets ---------- */
-.target-form { display: grid; grid-template-columns: 56px 1fr auto; gap: var(--s2); align-items: end;
-  font-size: 12px; color: var(--ink-2); }
-.target-form label { display: flex; flex-direction: column; gap: 2px; }
-.target-form input { width: 100%; color: var(--ink); }
-.targets { list-style: none; padding: 0; margin: var(--s2) 0 0; border-top: 1px solid var(--rule); }
-.targets li { border-bottom: 1px solid var(--rule); }
-.target { display: flex; gap: var(--s2); width: 100%; text-align: left; background: none; border: none;
-  border-left: 2px solid transparent; padding: var(--s2) var(--s1) var(--s2) var(--s2); cursor: pointer; }
-.target:hover { background: var(--paper); }
-.target.selected { border-left-color: var(--accent); background: var(--accent-wash); }
 .rank, .target-marker { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
   background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; flex: none;
   font-variant-numeric: tabular-nums; }
@@ -228,17 +218,11 @@ summary { cursor: pointer; color: var(--ink-2); }
   .rail-toggle { display: none; }
   .rail-body[hidden] { display: flex !important; }
   .tabpanel { overflow: visible; }
+  .target-scroll { max-height: 60vh; }
   .map-legend { width: 200px; }
 }
 
 /* ---------- upgrade: targets, filters, presets, opacity ---------- */
-.filters { margin: 0 0 var(--s2); }
-.filters > summary { font-size: 13px; padding: var(--s1) 0; }
-.filters[open] > summary { margin-bottom: var(--s2); }
-.target-form { grid-template-columns: 1fr 1fr; }
-.target-form button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
-.tie-note { margin: var(--s2) 0; padding: var(--s2); background: var(--paper); border-left: 2px solid var(--rule); }
-.tie-note em { font-style: normal; color: var(--ink); }
 .row.opacity { display: grid; grid-template-columns: 1fr 40px; gap: 2px var(--s2); cursor: default; margin: var(--s2) 0; }
 .row.opacity > span:first-child { grid-column: 1 / -1; }
 .row.opacity .num { text-align: right; }
@@ -287,18 +271,6 @@ h4 { font-size: 13px; margin: var(--s3) 0 var(--s1); color: var(--ink-2); }
 .model .metrics tr.ga th { font-weight: 400; color: var(--ink-2); }
 .model td.outcome { text-align: left; white-space: normal; }
 
-/* ---------- V2: compact target rows ---------- */
-.target-head, .target { display: grid; grid-template-columns: 24px 48px 1fr auto; gap: var(--s2); align-items: center; }
-.target-head { padding: 0 var(--s2) 2px; color: var(--ink-2); font-size: 12px; }
-.target-head span:last-child, .target-dist { text-align: right; }
-.target { padding: 6px var(--s2); }
-.target .badge { justify-self: start; }
-.target-score { font-size: 14px; }
-.target-dist { color: var(--ink-2); font-size: 13px; }
-.tie-note p { margin: 0; }
-.tie-details { margin: var(--s1) 0 0; }
-.tie-details > summary { color: var(--accent); }
-.tie-details .evidence-table { margin-bottom: 0; }
 
 /* ---------- V2: location overview ---------- */
 .explain .meta { margin-top: 0; }
@@ -341,3 +313,49 @@ h3.reliability-head { margin: 0; flex-wrap: wrap; column-gap: var(--s2); row-gap
 .wide-dialog .metrics.full td { white-space: nowrap; }
 /* scroll containers must contain their absolutely positioned (.sr-only) descendants, or those extend the page */
 .tabpanel { position: relative; }
+
+/* ---------- final: GIS-style target sidebar ---------- */
+/* the Targets panel does not scroll as a whole: header, filters and notice stay put, the list scrolls */
+.tabpanel:not([hidden]):has(> .targets-pane) { display: flex; flex-direction: column; padding-bottom: 0; }
+.targets-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane-title { font-size: 15px; font-weight: 600; margin: 0 0 var(--s2); }
+.filters { flex: none; border: 1px solid var(--rule); border-radius: 4px; margin: 0 0 var(--s2); }
+.filters > summary { display: flex; gap: var(--s2); align-items: baseline; padding: 6px var(--s2); font-size: 13px;
+  font-weight: 600; cursor: pointer; }
+.filters > summary .muted { font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.target-form { display: grid; grid-template-columns: 1fr 72px; gap: 6px var(--s3); align-items: center;
+  padding: var(--s1) var(--s2) var(--s2); border-top: 1px solid var(--rule); font-size: 13px; }
+.target-form label { white-space: nowrap; color: var(--ink-2); }
+.target-form input { width: 100%; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.target-form .link { justify-self: start; }
+.target-form button[type="submit"] { justify-self: end; white-space: nowrap; }
+.target-count { flex: none; display: flex; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s1); }
+.tie-note { flex: none; margin: 0 0 var(--s2); padding: 6px var(--s2); background: var(--paper);
+  border-left: 2px solid var(--accent); border-radius: 0 4px 4px 0; }
+.tie-note p { margin: 0 0 2px; color: var(--ink); }
+.target-scroll { position: relative; flex: 1; min-height: 132px; overflow-y: auto; overflow-x: hidden; margin: 0 calc(-1 * var(--s4));
+  border-top: 1px solid var(--rule); }
+.target-head, .target { display: grid; grid-template-columns: 44px 52px 1fr 60px; align-items: center;
+  column-gap: var(--s3); padding: 0 var(--s4); }
+.target-head { position: sticky; top: 0; z-index: 1; height: 30px; background: var(--sheet);
+  border-bottom: 1px solid var(--rule); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.target-head .r, .target .r { text-align: right; }
+.targets { list-style: none; padding: 0; margin: 0; }
+.targets li { border-bottom: 1px solid #e8ecef; }
+.target { width: 100%; min-height: 44px; text-align: left; background: none; border: none; cursor: pointer;
+  border-left: 3px solid transparent; padding-left: calc(var(--s4) - 3px); color: var(--ink); font: inherit; }
+.target:hover { background: var(--paper); }
+.target:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.target.selected { background: var(--accent-wash); border-left-color: var(--accent); }
+.target .rank { width: 20px; height: 20px; font-size: 11px; }
+.target-score { font-size: 14px; font-weight: 600; }
+.target-dist { font-size: 13px; color: var(--ink-2); }
+.rel { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-2); }
+.dot.high { background: var(--c-high); }
+.dot.medium { background: var(--c-medium); }
+.dot.low { background: var(--c-low); }
+.targets .skeleton.line { margin: 14px var(--s4); }
+.rank-table code { font-size: 12px; }
+.rank-table { width: auto; min-width: 60%; }

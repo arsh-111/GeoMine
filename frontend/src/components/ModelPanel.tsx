@@ -1,5 +1,6 @@
-import { Fragment, useRef } from "react";
+import { Fragment } from "react";
 import type { Health, Meta } from "../api/client";
+import { useDialog } from "../lib/dialog";
 import { type Candidate, type MetricRow, type Validation, checkLabel, isGa, methodLabel, parseValidation }
   from "../lib/meta";
 
@@ -87,7 +88,7 @@ function Candidates({ cands }: { cands: Candidate[] }) {
 /** Read-only model overview from /meta (validation, selection) and /health (loaded versions); details on request.
  * `meta` undefined = loading, null = failed; the rest of the app does not depend on it. */
 export function ModelPanel({ meta, health }: { meta: Meta | null | undefined; health: Health | null }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const table = useDialog();
   if (meta === undefined) {
     return <div aria-busy="true" aria-label="Loading model information"><div className="skeleton block" /></div>;
   }
@@ -104,17 +105,6 @@ export function ModelPanel({ meta, health }: { meta: Meta | null | undefined; he
   const main = v.metrics.find((r) => r.method === served);
   const cells = v.nPositiveCells ?? main?.nPosCells;
   const ga = v.metrics.some((r) => isGa(r.method));
-  const openTable = () => {
-    const d = dialog.current;
-    if (!d) return;
-    if (typeof d.showModal === "function") d.showModal();
-    else d.setAttribute("open", ""); // jsdom and very old browsers
-  };
-  const closeTable = () => {
-    const d = dialog.current;
-    if (d && typeof d.close === "function") d.close();
-    else d?.removeAttribute("open");
-  };
   return (
     <section aria-labelledby="model-h" className="pane model">
       <h2 id="model-h" className="sr-only">Model &amp; validation</h2>
@@ -199,7 +189,7 @@ export function ModelPanel({ meta, health }: { meta: Meta | null | undefined; he
             <dt>Worst-fold AUC</dt>
             <dd>The lowest single fold: how badly the ranking can transfer to an unseen area.</dd>
           </dl>
-          <button type="button" className="ask-link" onClick={openTable}>Open full validation table</button>
+          <button type="button" className="ask-link" onClick={table.open}>Open full validation table</button>
           <p className="small">Success-rate curves, ablations and the failure analysis are in REPORT.md
             {v.report && <> and <code>{v.report}</code></>}.</p>
         </details>
@@ -221,10 +211,10 @@ export function ModelPanel({ meta, health }: { meta: Meta | null | undefined; he
         </details>
       </div>
 
-      <dialog ref={dialog} className="wide-dialog" aria-labelledby="full-table-h">
+      <dialog {...table.props} className="wide-dialog" aria-labelledby="full-table-h">
         <div className="pane-head">
           <h2 id="full-table-h">Full validation results</h2>
-          <button type="button" className="link" onClick={closeTable}>Close</button>
+          <button type="button" className="link" onClick={table.close}>Close</button>
         </div>
         <FullTable rows={v.metrics} />
         {ga && v.gaCaveat && <p className="small">* {v.gaCaveat}</p>}

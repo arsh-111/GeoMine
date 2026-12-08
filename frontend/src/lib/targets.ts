@@ -34,7 +34,6 @@ export function tieNote(ts: Target[]): string | null {
     const all = groups.length === 1 && g.first === ts[0]!.rank && g.last === ts.at(-1)!.rank;
     const who = all ? `All ${ts.length} targets` : `Targets ${g.first}–${g.last}`;
     if (!g.exact) return `${who} show ${g.label} after rounding; their scores differ slightly.`;
-    const what = g.label === "100.0" ? "the maximum prospectivity score" : "the same score";
-    return `${who} share ${what} (${g.label}). Their order uses secondary ranking criteria.`;
+    return `${who} share a score of ${g.label}.`;
   }).join(" ");
 }

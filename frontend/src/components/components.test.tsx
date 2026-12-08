@@ -161,17 +161,24 @@ describe("TargetList", () => {
   it("submits filters from a collapsed section whose summary shows the applied settings", async () => {
     const onSearch = vi.fn();
     const { rerender } = render(<TargetList state={{ status: "loading" }} onSearch={onSearch} onSelect={vi.fn()} />);
-    expect(screen.getByLabelText("Loading targets")).toBeInTheDocument();
-    const summary = screen.getByText("Filters: 10 targets · at least 10 km from known deposits");
-    expect(screen.getByLabelText("Number of targets")).not.toBeVisible(); // collapsed by default
-    await userEvent.click(summary);
-    const count = screen.getByLabelText("Number of targets");
+    const filters = screen.getByText("Filters", { selector: "summary", exact: false });
+    expect(filters).toHaveTextContent("10 targets · min. 10 km from deposits");
+    const count = screen.getByLabelText("Number of Targets");
+    expect(count).not.toBeVisible(); // collapsed by default
+    await userEvent.click(filters);
     expect(count).toBeVisible();
+    expect(screen.getByLabelText("Min. distance from known deposits (km)")).toBeVisible(); // short visible label
+    expect(screen.getByText("Min. distance", { exact: false, selector: "label" })).toBeVisible();
     await userEvent.clear(count);
     await userEvent.type(count, "5");
-    await userEvent.click(screen.getByRole("button", { name: "Update" }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
     expect(onSearch).toHaveBeenCalledWith(5, 10);
-    expect(screen.getByText("Filters: 5 targets · at least 10 km from known deposits")).toBeVisible();
+    expect(filters).toHaveTextContent("5 targets · min. 10 km from deposits");
+    // native validation blocks out-of-range values (API max 50)
+    await userEvent.clear(count);
+    await userEvent.type(count, "51");
+    await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    expect(count).toBeInvalid();
     rerender(<TargetList state={{ status: "error", error: new ApiError(503, "x") }} onSearch={onSearch}
       onSelect={vi.fn()} />);
     expect(screen.getByRole("alert")).toHaveTextContent(/run_all/);

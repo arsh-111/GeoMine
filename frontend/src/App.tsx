@@ -63,12 +63,14 @@ export default function App() {
     getMeta().then(setMeta).catch(() => setMeta(null));
   }, []);
 
+  const targetsReq = useRef(0); // only the latest search may set the list (an older, slower one is dropped)
   const loadTargets = useCallback((n: number, minKm: number) => {
+    const id = ++targetsReq.current;
     getTargets(n, minKm)
-      .then((r) =>
+      .then((r) => id === targetsReq.current &&
         setTargets({ status: "ready", targets: r.targets, ranking: r.ranking, minSeparationKm: r.min_separation_km }),
       )
-      .catch((error) => setTargets({ status: "error", error }));
+      .catch((error) => id === targetsReq.current && setTargets({ status: "error", error }));
   }, []);
   const searchTargets = useCallback(
     (n: number, minKm: number) => {

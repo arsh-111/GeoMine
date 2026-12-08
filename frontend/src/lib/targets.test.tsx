@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -46,10 +46,11 @@ describe("splitDriver (API driver string -> display parts)", () => {
 });
 
 describe("tie detection keeps the API order and adds no precision", () => {
-  it("reports exact ties at the maximum without inventing differences", () => {
+  it("reports exact ties with the API's count and score", () => {
     expect(tieGroups(targets)).toEqual([{ first: 1, last: 5, label: "100.0", exact: true }]);
-    expect(tieNote(targets)).toBe(
-      "All 5 targets share the maximum prospectivity score (100.0). Their order uses secondary ranking criteria.");
+    expect(tieNote(targets)).toBe("All 5 targets share a score of 100.0.");
+    const twenty = Array.from({ length: 20 }, (_, i) => t(i + 1, 87.25));
+    expect(tieNote(twenty)).toBe("All 20 targets share a score of 87.3."); // count and score are not hardcoded
   });
 
   it("separates exact ties from values that only look equal after rounding", () => {
@@ -59,12 +60,8 @@ describe("tie detection keeps the API order and adds no precision", () => {
       { first: 3, last: 4, label: "98.4", exact: false },
     ]);
     expect(tieNote(ts)).toBe(
-      "Targets 1–2 share the maximum prospectivity score (100.0). Their order uses secondary ranking criteria. " +
-      "Targets 3–4 show 98.4 after rounding; their scores differ slightly.",
+      "Targets 1–2 share a score of 100.0. Targets 3–4 show 98.4 after rounding; their scores differ slightly.",
     );
-    // an exact tie below 100 is "the same score", never "the maximum"
-    expect(tieNote([t(1, 80), t(2, 80)])).toBe(
-      "All 2 targets share the same score (80.0). Their order uses secondary ranking criteria.");
   });
 
   it("is silent when no two targets display the same score", () => {
@@ -72,50 +69,101 @@ describe("tie detection keeps the API order and adds no precision", () => {
   });
 });
 
-describe("TargetList rows", () => {
+describe("Exploration target sidebar", () => {
   const ranking = "baseline score desc; ties: Model A percentile desc, refit spread asc, cell id";
+  const many = (n: number) => Array.from({ length: n }, (_, i) =>
+    ({ ...targets[i % targets.length]!, rank: i + 1, cell_id: `c_${i}` }));
+  const ready = (ts: Target[], extra: object = {}) =>
+    render(<TargetList state={{ status: "ready", targets: ts, ranking, ...extra }} onSearch={vi.fn()} onSelect={vi.fn()} />);
 
-  it("show only rank, score, reliability and distance by default; the reason is the row's description", () => {
-    render(<TargetList state={{ status: "ready", targets, ranking }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+  it("rows show only target, score, reliability (dot + text) and distance; the reason is the row's description", () => {
+    ready(targets);
+    expect(screen.getByRole("heading", { name: "Exploration targets" })).toBeVisible();
     const first = screen.getByRole("button", { name: /^Target 1,/ });
-    expect(first).toHaveTextContent("1");
+    expect(first.querySelector(".rank")).toHaveTextContent(/^1$/); // same text as the map marker
     expect(first).toHaveTextContent("100.0");
-    expect(first).toHaveTextContent("high");
+    expect(first).toHaveTextContent("High"); // readable text, not colour alone
+    expect(first.querySelector(".dot.high")).not.toBeNull();
     expect(first).toHaveTextContent("11 km");
-    expect(first).not.toHaveTextContent(/P2a|Model A|refit/);
-    // one-line reason: accessible description + tooltip (full text is in the Location inspector)
+    expect(first).not.toHaveTextContent(/P2a|Model A|refit|p99/);
     expect(first).toHaveAccessibleDescription(
       "Within 75 km of a crustal domain boundary, hanging-wall side (crustal-scale fluid pathway) (pathway)");
     expect(first).toHaveAttribute("title", targetReason(targets[0]!));
   });
 
-  it("explain a tie once above the list; values and the rule sit behind 'How are they ordered?'", async () => {
-    render(<TargetList state={{ status: "ready", targets, ranking }} onSearch={vi.fn()} onSelect={vi.fn()} />);
-    const note = screen.getByRole("note");
-    expect(note).toHaveTextContent("All 5 targets share the maximum prospectivity score (100.0).");
-    const summary = screen.getByText("How are they ordered?");
-    expect(summary.tagName).toBe("SUMMARY"); // native disclosure: keyboard and screen-reader operable
-    const table = screen.getByRole("table", { name: /Tie-break values/ });
-    expect(table).not.toBeVisible();
-    expect(screen.getByText(ranking)).not.toBeVisible();
-    await userEvent.click(summary);
-    expect(table).toBeVisible();
-    expect(screen.getByText(ranking)).toBeVisible(); // the API's rule, verbatim
+  it.each([5, 10, 20, 50])("renders all %i targets in API order with the count from the response", (n) => {
+    const ts = many(n);
+    ready(ts);
+    const rows = within(screen.getByRole("list")).getAllByRole("button");
+    expect(rows).toHaveLength(n);
+    expect(rows.map((r) => r.querySelector(".rank")!.textContent)).toEqual(ts.map((x) => String(x.rank)));
+    expect(screen.getByRole("status")).toHaveTextContent(`${n} targets`);
+    expect(screen.getByRole("note")).toHaveTextContent(`All ${n} targets share a score of 100.0.`);
+  });
+
+  it("marks only the selected row", () => {
+    render(<TargetList state={{ status: "ready", targets }} onSearch={vi.fn()} onSelect={vi.fn()}
+      selectedCellId={targets[2]!.cell_id} />);
+    const rows = within(screen.getByRole("list")).getAllByRole("button");
+    expect(rows.filter((r) => r.classList.contains("selected"))).toEqual([rows[2]]);
+    expect(rows[2]).toHaveAttribute("aria-current", "true");
+    expect(rows[0]).not.toHaveAttribute("aria-current");
+  });
+
+  it("the ranking dialog opens from the notice, shows the API rule and tie-break values, closes on Escape and restores focus", async () => {
+    ready(targets);
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    expect(dialog).not.toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull(); // no inline tie-break table in the sidebar
+    const link = within(screen.getByRole("note")).getByRole("button", { name: "View ranking method" });
+    await userEvent.click(link);
+    expect(dialog).toBeVisible();
+    expect(dialog).toHaveAccessibleName("Ranking method");
+    expect(within(dialog).getByText(ranking)).toBeVisible(); // verbatim
+    expect(within(dialog).getByText(/order among them is not a difference in prospectivity/)).toBeVisible();
+    const table = within(dialog).getByRole("table", { name: /Tie-break values/ });
     const row1 = within(table).getByRole("row", { name: /^1 / });
+    expect(row1).toHaveTextContent(targets[0]!.cell_id);
     expect(row1).toHaveTextContent(`p${targets[0]!.tiebreak_model_A_percentile!.toFixed(2)}`);
     expect(row1).toHaveTextContent(`±${targets[0]!.tiebreak_refit_pct_std!.toFixed(2)}`);
     expect(within(table).getAllByRole("row")).toHaveLength(targets.length + 1);
+    await userEvent.keyboard("{Escape}");
+    expect(dialog).not.toBeVisible();
+    expect(link).toHaveFocus();
+    await userEvent.click(link);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(dialog).not.toBeVisible();
+    expect(link).toHaveFocus();
   });
 
-  it("show no tie disclosure without an exact tie, and no values when the API gives none", () => {
+  it("rounded-only ties: says the scores differ and lists no tie-break values", async () => {
     const rounded = [{ ...targets[0]!, score: 98.44 }, { ...targets[1]!, rank: 2, score: 98.36 }];
-    const { rerender } = render(<TargetList state={{ status: "ready", targets: rounded, ranking }}
-      onSearch={vi.fn()} onSelect={vi.fn()} />);
-    expect(screen.getByRole("note")).toHaveTextContent("show 98.4 after rounding");
-    expect(screen.queryByText("How are they ordered?")).toBeNull();
-    const pu = targets.map((x) => ({ ...x, tiebreak_model_A_percentile: null, tiebreak_refit_pct_std: null }));
-    rerender(<TargetList state={{ status: "ready", targets: pu, ranking }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    ready(rounded);
+    expect(screen.getByRole("note")).toHaveTextContent("All 2 targets show 98.4 after rounding; their scores differ slightly.");
+    await userEvent.click(screen.getByRole("button", { name: "View ranking method" }));
+    expect(within(screen.getByRole("dialog")).queryByRole("table")).toBeNull();
+  });
+
+  it("no notice without a tie; the method link stays next to the count; no values when the API gives none", async () => {
+    ready([{ ...targets[0]!, score: 99 }, { ...targets[1]!, rank: 2, score: 98 }]);
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(within(screen.getByRole("status")).getByRole("button", { name: "View ranking method" })).toBeVisible();
+    cleanup();
+    ready(targets.map((x) => ({ ...x, tiebreak_model_A_percentile: null, tiebreak_refit_pct_std: null })));
+    await userEvent.click(screen.getByRole("button", { name: "View ranking method" }));
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("loading, empty and error states are distinct", () => {
+    const { rerender } = render(<TargetList state={{ status: "loading" }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading targets…");
+    expect(screen.getByLabelText("Loading targets")).toHaveAttribute("aria-busy", "true");
+    rerender(<TargetList state={{ status: "ready", targets: [] }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.getByText(/No target matches these filters/)).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("0 targets");
+    rerender(<TargetList state={{ status: "error", error: new Error("boom") }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("fall back to the raw driver text, then to the API reason, without inventing one", () => {
