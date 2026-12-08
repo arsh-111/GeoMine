@@ -373,3 +373,6 @@ h3.reliability-head { margin: 0; flex-wrap: wrap; column-gap: var(--s2); row-gap
 }
 @media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: 0.7; } }
 .rank-table { width: auto; min-width: 60%; }
+/* ranking dialog: centred columns, cell id left-aligned; even padding so centring is true */
+.rank-table th, .rank-table td { text-align: center; padding: 4px var(--s3); }
+.rank-table th:nth-child(2), .rank-table td:nth-child(2) { text-align: left; }
