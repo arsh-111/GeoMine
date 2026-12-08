@@ -1,4 +1,4 @@
-"""Exact attributions of the label-free baseline score (CLAUDE.md §8). Vectorised over cells.
+"""Exact attributions of the label-free baseline score. Vectorised over cells.
 
 Two exact identities (both tested):
 

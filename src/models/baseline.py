@@ -1,4 +1,4 @@
-"""Transparent, label-free baseline (CLAUDE.md §7, rule 5).
+"""Transparent, label-free baseline.
 
     feature f in [0,1]  ->  criterion s_k = max(sub-class features)          (S3a,S3b -> S3)
     component c_i = clip(1 - prod_k (1 - s_k), eps, 1)                       (fuzzy algebraic sum)

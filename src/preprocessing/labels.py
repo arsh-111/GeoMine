@@ -1,4 +1,4 @@
-"""Positive labels from Appendix A + configs/deposit_classes.yaml (CLAUDE.md §6 Labels, rules 2, 7, 9).
+"""Positive labels from Appendix A + configs/deposit_classes.yaml.
 
 Deposits only ever become: positive cells, evaluation targets and post-hoc target filters. Nothing here
 produces a feature. Everything that is not a positive cell is *unlabelled*, never a negative.

@@ -7,7 +7,7 @@ The prototype ranks 191,718 cells of 2 km (EPSG:3577) across the Tennant Creek �
 - **It was validated against two PU logistic models, a GBDT and both of GA's maps,** under 50 km spatial block CV with bootstrap confidence intervals. None of the data-driven models beats the baseline significantly, and the 30-layer model fails cross-district transfer (`REPORT.md`).
 - **A FastAPI service and a React/MapLibre map** show the score, components, uncertainty, targets and explanations.
 - **An experimental PU-bagging ensemble** (20 logistic regressions, fold-internal 20:1 background bags) was added and evaluated under a selection rule written before the run. It did not qualify (mean-fold AUC 0.870 vs the baseline's 0.903), so it is served only as a labelled comparison layer (`docs/ml_upgrade.md`).
-- **A grounded analyst answers questions** through the same API. A local LLM (Ollama) or the default deterministic mode drafts the answer, and a numeric grounding check vets it.
+- **A grounded analyst answers questions** through the same API. The default deterministic mode, a local LLM (Ollama) or the opt-in hosted Groq LLM drafts the answer, and a numeric grounding check vets it.
 
 Scores are a **relative ranking, not a probability**.
 
@@ -46,7 +46,7 @@ docker compose up --build                                                     # 
 - **Elsewhere,** `pixi run pipeline | api | test | lint | eval` uses the same `pixi.lock` as the image.
 
 ## Architecture
-![alt text](docs/architecture/01_overall_system.png)
+![GeoMine overall system architecture](docs/architecture/01_overall_system.png)
 ```mermaid
 flowchart LR
   GA[(GA downloads<br/>IOCG gdb + Appendix A)] --> P
@@ -127,15 +127,19 @@ Copy `.env.example` to `.env`; Compose reads it. No variable is needed for the d
 
 Earlier turns are context only: their numbers are never accepted as evidence. Without an LLM, with a missing or invalid key, on 429 or timeout, the analyst answers deterministically and flags `fallback_used`; the map, explanations and targets do not depend on the LLM.
 
-Groq results (2026-12-07, `eval/README.md`, `reports/ai_analyst_final_validation.md`):
+Groq results (`openai/gpt-oss-20b`, all on 2026-12-07; details in `eval/README.md` and `eval/groq_post_refactor/README.md`):
 
-| Run | Q1–Q10 | R1–R8 | Unseen + paraphrases | Multi-turn turns |
-|---|---|---|---|---|
-| Initial (code before this work) | 8/10 | 6/8 | — | — |
-| Final | 10/10 | 6/8 | 10/10 | 4/4 |
+| Run | Q1–Q10 | R1–R8 | Unseen + paraphrases | Multi-turn turns | Numbers supported | LLM answer accepted |
+|---|---|---|---|---|---|---|
+| Initial (code before the analyst fixes) | 8/10 | 6/8 | — | — | — | — |
+| Final (full question set) | 10/10 | 6/8 | 10/10 | 4/4 | 511/511 | 24 of 28 |
+| After the `Analyst.ask` refactor (Q1–Q10 only, 65 s pause) | 10/10 | not run | not run | not run | 163/163 | 6 of 7 |
 
-- **Grounding.** In the final run, 511/511 numbers in final answers were supported, over 27 answers that contain numbers; 5 answers contain none.
-- **Fallback.** The LLM's own answer was accepted on 24 of 28 tool-routed questions; 4 fell back (2 grounding failures, 2 empty model responses).
+- **Grounding.** No final answer in either run contained an unsupported number. The final run had 27 answers with numbers and 5 without; the refactor run had 8 with and 2 without.
+- **Fallback.** In the final run, 4 tool-routed questions fell back to the deterministic answer (2 grounding failures, 2 empty model responses). After the refactor only Q4 fell back, because it failed grounding.
+- **Failures.** R5 and R8 fail in the final run: R5 fails the count check, and R8 misses two required caveats (deposit knowledge, "not used in scoring").
+- **Rate limits.** A second post-refactor run with a 5 s pause (`eval/groq_post_refactor/run1_rate_limited/`) also passed 10/10 (184/184 numbers supported). The LLM answer was accepted on only 1 of 7 tool-routed questions, though: Groq's free-tier per-minute token limit (HTTP 429) pushed the other 6 to the deterministic answer. Use `--pause-s` of about 60 s on the free tier.
+- **Policy guard.** Q6, Q7 and Q10 are always answered deterministically and never reach Groq.
 
 ## Tests and evaluation
 

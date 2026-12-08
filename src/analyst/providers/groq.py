@@ -1,4 +1,4 @@
-"""Groq provider (OPT-IN hosted LLM; CLAUDE.md §1 amendment 2026-12-05). Off unless LLM_PROVIDER=groq and
+"""Groq provider (OPT-IN hosted LLM). Off unless LLM_PROVIDER=groq and
 GROQ_API_KEY is set; when enabled, the question and this request's tool outputs are sent to Groq.
 
 Uses Groq's OpenAI-compatible chat completions API with native tool calling. Tool calls run on the

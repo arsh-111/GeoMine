@@ -1,4 +1,4 @@
-"""Exploratory baseline sensitivity (protocol §5: can never change the served score).
+"""Exploratory baseline sensitivity.
 
 Formulations (notebook Stage 5) and S4/T1a duplicate-evidence variants, all on the SAME 5 outer spatial folds,
 positives and metric code as scripts/train_evaluate.py. Fixed maps need no training, so "out-of-fold" here

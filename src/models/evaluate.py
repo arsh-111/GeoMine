@@ -1,4 +1,4 @@
-"""Ranking metrics for prospectivity (CLAUDE.md §7): capture rate vs area, success-rate curve, ROC-AUC.
+"""Ranking metrics for prospectivity: capture rate vs area, success-rate curve, ROC-AUC.
 
 Positives are known deposits; all other cells are UNLABELLED (not negatives), so AUC is biased low/
 ambiguous; capture vs area share is the primary metric.

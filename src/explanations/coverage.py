@@ -1,4 +1,4 @@
-"""Per-cell coverage / reliability flags and confidence (CLAUDE.md §8; rules in configs/explanations.yaml).
+"""Per-cell coverage / reliability flags and confidence.
 
 Flags (all vectorised):
   missing   - a zero_is_missing layer (D3, P3) has no data in the cell

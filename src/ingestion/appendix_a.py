@@ -1,4 +1,4 @@
-"""Inspection of the Appendix A deposits workbook (CLAUDE.md §6 Labels step 1: inspect real columns first).
+"""Inspection of the Appendix A deposits workbook.
 
 This module only *describes* the workbook. It does not decide columns or classes; those
 decisions are committed by hand in configs/deposit_classes.yaml after review.

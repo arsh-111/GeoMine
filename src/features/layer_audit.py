@@ -1,4 +1,4 @@
-"""Layer audit (CLAUDE.md rule 6): classify every inventoried layer as feature / baseline_only / excluded.
+"""Layer audit: classify every inventoried layer as feature / baseline_only / excluded.
 
 Two parts:
 * ``classify_inventory`` - pure config logic (unit-tested): every inventory row must resolve to exactly

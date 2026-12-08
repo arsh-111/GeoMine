@@ -1,4 +1,4 @@
-"""Per-cell feature table on the locked 2 km grid (CLAUDE.md §6-7).
+"""Per-cell feature table on the locked 2 km grid.
 
 Each feature layer listed in configs/features.yaml is warped from its native ~90 m EPSG:4283 raster onto
 the exact 2 km EPSG:3577 grid with GDAL ``average`` resampling, then divided by the GA scale (1000):

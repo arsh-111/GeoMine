@@ -1,4 +1,4 @@
-"""Scripted download + verification of GA source files (CLAUDE.md §4, §16 Phase 1).
+"""Download & verification of GA source files.
 
 For each entry in ``configs/data_sources.yaml`` we record: HTTP status, bytes, SHA-256,
 whether it matches the pinned checksum (if pinned), and a format-level readability check.
