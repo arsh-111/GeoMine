@@ -220,3 +220,20 @@ Not run: a medium-confidence cell was seen in development but not captured, and 
   - `api/client.ts`: `getMeta`.
   - `styles.css`.
   - Existing tests: selector updates only (see D).
+
+## H. Addendum (after review): identical target scores and the stale UI
+
+- **Identical scores.** 1,570 cells (0.8 % of the region) have a baseline score of exactly 100:
+  - In each of them, all four components equal 1.0, because the fuzzy-OR (`1 − ∏(1 − sₖ)`) is exactly 1 as soon as one criterion is at full membership.
+  - So any top-N list (10, 20, 30, 50) shows only 100s.
+  - The order was already deterministic: Model A percentile, then refit spread, then cell id. Those values just weren't returned.
+- **Fix chosen by the user ("show tie-breaks"):**
+  - The `/targets` API now returns `tiebreak_model_A_percentile` and `tiebreak_refit_pct_std` for the baseline ranking, both optional and both additive.
+  - Tied cards show "Tie broken by Model A p99.97 · refit spread ±0.06".
+  - Scores, the order and all validation metrics are unchanged. The pipeline was not re-run.
+- **This is a backend change** (`src/api/schemas.py`, `src/api/services.py`, `tests/test_api.py`), unlike Phases 0–3:
+  - Backend: 240/240 pytest pass and ruff is clean.
+  - Frontend: 80/80 Vitest pass; tsc and eslint pass.
+  - `openapi.json` and `schema.d.ts` were regenerated.
+- **Not done:** removing the saturation itself, i.e. a baseline model change. It would change every score and need re-validation.
+- **Stale UI after deploys.** `index.html` was served without `Cache-Control`, so browsers kept an old copy that pointed at old bundles. `nginx.conf` now sends `Cache-Control: no-cache` for `/`; hashed assets stay immutable. Browsers that cached the old page need one hard refresh.

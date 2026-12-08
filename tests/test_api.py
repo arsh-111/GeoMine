@@ -157,6 +157,9 @@ def test_targets_rules(client):
     d = np.hypot(np.subtract.outer(x, x), np.subtract.outer(y, y)) + np.eye(5) * 1e9
     assert d.min() >= 20_000 - 1
     assert client.get("/targets", params={"n": 5, "min_km_from_known": 10}).json() == j  # deterministic
+    # tie-break keys are returned and the list is ordered by (score desc, Model A pct desc, refit spread asc)
+    keys = [(-t["score"], -t["tiebreak_model_A_percentile"], t["tiebreak_refit_pct_std"]) for t in ts]
+    assert keys == sorted(keys)
     from src.explanations.coverage import offshore_mask
 
     assert not offshore_mask(

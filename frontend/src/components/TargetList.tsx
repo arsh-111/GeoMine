@@ -30,6 +30,19 @@ function Reason({ t }: { t: Target }) {
   );
 }
 
+/** The API's tie-break keys for a target in a tie (baseline ranking only); two decimals because the tied
+ * Model A percentiles typically differ only in the second decimal (p99.97 vs p99.96). */
+function TieBreak({ t }: { t: Target }) {
+  const pa = t.tiebreak_model_A_percentile;
+  const sd = t.tiebreak_refit_pct_std;
+  if (pa == null || sd == null) return null;
+  return (
+    <span className="small num tie-break">
+      Tie broken by Model A p{pa.toFixed(2)} · refit spread &plusmn;{sd.toFixed(2)}
+    </span>
+  );
+}
+
 export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN = 10, initialMinKm = 10 }:
   TargetListProps) {
   const [n, setN] = useState(initialN);
@@ -37,7 +50,9 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
   const [applied, setApplied] = useState({ n: initialN, minKm: initialMinKm });
   const ready = state.status === "ready" ? state : null;
   const note = ready ? tieNote(ready.targets) : null;
-  const anyExact = ready ? tieGroups(ready.targets).some((g) => g.exact) : false;
+  const groups = ready ? tieGroups(ready.targets) : [];
+  const anyExact = groups.some((g) => g.exact);
+  const inExactTie = (rank: number) => groups.some((g) => g.exact && rank >= g.first && rank <= g.last);
   return (
     <section aria-labelledby="targets-h" className="pane">
       <h2 id="targets-h" className="sr-only">Top targets</h2>
@@ -72,7 +87,8 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
         <p className="tie-note small" role="note">
           {note}
           {anyExact && ready?.ranking && (
-            <> Order within a tie follows the ranking rule, not a difference in score: <em>{ready.ranking}</em>.</>
+            <> Order within a tie follows the ranking rule, not a difference in score: <em>{ready.ranking}</em>. Each
+              tied card shows its tie-break values.</>
           )}
         </p>
       )}
@@ -105,6 +121,7 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
                   </span>
                   <span className="small num target-dist">{fmtKm(t.dist_any_deposit_km)} from known deposits</span>
                   <Reason t={t} />
+                  {inExactTie(t.rank) && <TieBreak t={t} />}
                 </span>
               </button>
             </li>

@@ -2,8 +2,8 @@
   "model": "baseline",
   "n_requested": 5,
   "n_returned": 5,
-  "min_km_from_known": 10.0,
-  "min_separation_km": 20.0,
+  "min_km_from_known": 10,
+  "min_separation_km": 20,
   "bbox": null,
   "include_offshore": false,
   "ranking": "baseline score desc; ties: Model A percentile desc, refit spread asc, cell id",
@@ -13,8 +13,8 @@
       "cell_id": "c_297_77",
       "lat": -19.557698348825085,
       "lon": 134.24778352933905,
-      "score": 100.0,
-      "percentile": 100.0,
+      "score": 100,
+      "percentile": 100,
       "confidence": "high",
       "dist_any_deposit_km": 10.562727043916183,
       "reason": "supported by P2a (pathway), T1a (deposition), D1a (energy)",
@@ -23,15 +23,17 @@
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1a - within 10 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]"
       ],
-      "model_percentile": null
+      "model_percentile": null,
+      "tiebreak_model_A_percentile": 99.96661763632001,
+      "tiebreak_refit_pct_std": 0.055618249668816074
     },
     {
       "rank": 2,
       "cell_id": "c_302_86",
       "lat": -19.644719327785285,
       "lon": 134.4217273612911,
-      "score": 100.0,
-      "percentile": 100.0,
+      "score": 100,
+      "percentile": 100,
       "confidence": "high",
       "dist_any_deposit_km": 10.096924106188927,
       "reason": "supported by T1a (deposition), D1b (energy), D2c (energy)",
@@ -40,15 +42,17 @@
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2c - within 30 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
       ],
-      "model_percentile": null
+      "model_percentile": null,
+      "tiebreak_model_A_percentile": 99.955142448805,
+      "tiebreak_refit_pct_std": 0.037765430290065516
     },
     {
       "rank": 3,
       "cell_id": "c_294_93",
       "lat": -19.498289970401032,
       "lon": 134.55264153832132,
-      "score": 100.0,
-      "percentile": 100.0,
+      "score": 100,
+      "percentile": 100,
       "confidence": "high",
       "dist_any_deposit_km": 24.67704548320996,
       "reason": "supported by T1a (deposition), D1b (energy), D2a (energy)",
@@ -57,15 +61,17 @@
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2a - within 10 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
       ],
-      "model_percentile": null
+      "model_percentile": null,
+      "tiebreak_model_A_percentile": 99.89411531520254,
+      "tiebreak_refit_pct_std": 1.086884455703691
     },
     {
       "rank": 4,
       "cell_id": "c_316_111",
       "lat": -19.887182965225733,
       "lon": 134.90627442669938,
-      "score": 100.0,
-      "percentile": 100.0,
+      "score": 100,
+      "percentile": 100,
       "confidence": "high",
       "dist_any_deposit_km": 65.40481588738601,
       "reason": "supported by S4 (source), T1a (deposition), D1c (energy)",
@@ -74,15 +80,17 @@
         "+24.8 pts (deposition): T1a - pre- or syn-IOCG iron oxide-rich rocks (chemical trap) [Solid Geology]",
         "+12.4 pts (energy): D1c - within 10 km of other I-type intrusive rocks (heat source) [Solid Geology]"
       ],
-      "model_percentile": null
+      "model_percentile": null,
+      "tiebreak_model_A_percentile": 99.82735058784256,
+      "tiebreak_refit_pct_std": 0.08288565246311341
     },
     {
       "rank": 5,
       "cell_id": "c_298_59",
       "lat": -19.58096084300787,
       "lon": 133.90378284848384,
-      "score": 100.0,
-      "percentile": 100.0,
+      "score": 100,
+      "percentile": 100,
       "confidence": "high",
       "dist_any_deposit_km": 11.963855810294946,
       "reason": "supported by T1a (deposition), D1b (energy), D2c (energy)",
@@ -91,7 +99,9 @@
         "+12.4 pts (energy): D1b - within 30 km of A-type / high-temperature I-type felsic intrusive and volcanic rocks (crustal melt heat source) [Solid Geology]",
         "+12.4 pts (energy): D2c - within 30 km of abundant mafic-ultramafic intrusive/extrusive rocks (mafic magmatism heat source) [Solid Geology]"
       ],
-      "model_percentile": null
+      "model_percentile": null,
+      "tiebreak_model_A_percentile": 99.79866261905507,
+      "tiebreak_refit_pct_std": 0.20462235935346246
     }
   ],
   "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only."

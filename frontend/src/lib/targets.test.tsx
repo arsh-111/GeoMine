@@ -82,6 +82,23 @@ describe("TargetList cards", () => {
     expect(note).toHaveTextContent("baseline score desc; ties: Model A percentile desc"); // the API's rule, verbatim
   });
 
+  it("show the API's tie-break values on tied cards only, so equal scores are explained", () => {
+    const untied = [{ ...targets[0]!, score: 99 }, { ...targets[1]!, rank: 2, score: 98 }];
+    const { rerender } = render(<TargetList state={{ status: "ready", targets, ranking: "baseline score desc" }}
+      onSearch={vi.fn()} onSelect={vi.fn()} />);
+    const first = screen.getByRole("button", { name: /^Target 1,/ });
+    expect(first).toHaveTextContent(
+      `Tie broken by Model A p${targets[0]!.tiebreak_model_A_percentile!.toFixed(2)} · refit spread ±` +
+      targets[0]!.tiebreak_refit_pct_std!.toFixed(2));
+    expect(screen.getByRole("note")).toHaveTextContent(/Each tied card shows its tie-break values/);
+    rerender(<TargetList state={{ status: "ready", targets: untied }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByText(/Tie broken by/)).toBeNull();
+    // PU-bagging targets carry no baseline tie-break keys: nothing is shown
+    const pu = targets.map((x) => ({ ...x, tiebreak_model_A_percentile: null, tiebreak_refit_pct_std: null }));
+    rerender(<TargetList state={{ status: "ready", targets: pu }} onSearch={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByText(/Tie broken by/)).toBeNull();
+  });
+
   it("fall back to the raw driver text, then to the API reason, without inventing one", () => {
     const odd = { ...targets[0]!, top_drivers: ["unrecognised driver format"] };
     const none = { ...targets[1]!, top_drivers: [] };

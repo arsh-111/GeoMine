@@ -112,5 +112,5 @@ describe("meta failure is isolated", () => {
     await userEvent.click(screen.getByText("stub-map"));
     expect(await screen.findByLabelText(/Score 44\.4/)).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull(); // no startup error banner
-  });
+  }, 15_000); // imports the whole App: slower than 5 s when the suite runs in parallel
 });
