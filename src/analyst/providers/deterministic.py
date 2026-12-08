@@ -4,7 +4,7 @@ only numbers taken from tool payloads, at the precision the payload holds. Zero 
 from __future__ import annotations
 
 from src.analyst.providers.base import LLMProvider, ProviderAnswer
-from src.analyst.router import GuardHit, Route, guard, locate, route
+from src.analyst.router import GuardHit, Route, _norm, guard, locate, route
 from src.analyst.tools import Toolbox, ToolCall
 from src.models.baseline import COMPONENTS
 
@@ -31,14 +31,25 @@ def _failed(call: ToolCall) -> str:
     return f"No data for that request: {call.error}"
 
 
+def _location_of(question: str) -> dict | None:
+    loc = locate(_norm(question), None)
+    return {"lat": loc.lat, "lon": loc.lon} if loc else None
+
+
 class DeterministicProvider(LLMProvider):
     name = "deterministic"
 
     # ------------------------------------------------------------------ entry points -------------------
-    def answer(self, question: str, context: dict | None, toolbox: Toolbox) -> ProviderAnswer:
+    def answer(
+        self, question: str, context: dict | None, toolbox: Toolbox, history: list[dict] | None = None
+    ) -> ProviderAnswer:
         hit = guard(question)
         if hit:
             return self.answer_guard(hit, question, context, toolbox)
+        if context is None:  # follow-up ("which component contributes most?"): reuse the last asked location
+            context = next(
+                (ctx for t in reversed(history or []) if (ctx := _location_of(t["question"]))), None
+            )
         r = route(question, context)
         calls = [toolbox.call(name, args) for name, args in r.calls]
         bad = next((c for c in calls if not c.ok), None)
@@ -176,8 +187,14 @@ class DeterministicProvider(LLMProvider):
     def _targets(self, r: Route, calls: list[ToolCall]) -> str:
         d = calls[0].result
         ts = d["targets"]
+        pu = d.get("model") == "model_PUBAG"
         head = (
             f"Top {d['n_returned']} targets"
+            + (
+                " ranked by the experimental PU-bagging model (the served map score is the baseline)"
+                if pu
+                else ""
+            )
             + (
                 f" at least {d['min_km_from_known']:g} km from any known deposit"
                 if d["min_km_from_known"]
@@ -189,7 +206,9 @@ class DeterministicProvider(LLMProvider):
         for t in ts:
             lines.append(
                 f"{t['rank']}. {_deg(t['lat'], t['lon'])} (cell {t['cell_id']}) - score {t['score']:.1f}, "
-                f"percentile {t['percentile']:.1f}, {t['confidence']} confidence, "
+                f"percentile {t['percentile']:.1f}, "
+                + (f"PU-bagging percentile {t['model_percentile']:.1f}, " if pu else "")
+                + f"{t['confidence']} confidence, "
                 f"{t['km_from_nearest_known_deposit']:.1f} km from the nearest known deposit; {t['reason']}."
             )
         lines.append(f"Ranking: {d['ranking']}. {RANKING}")
@@ -201,12 +220,15 @@ class DeterministicProvider(LLMProvider):
             "baseline": "Baseline (primary score)",
             "model_A": "Model A (data-driven comparison)",
             "model_B": "Model B (data-driven comparison)",
+            "model_PUBAG": "PU bagging (experimental comparison)",
             "GA_comprehensive": "GA comprehensive map",
             "GA_coverage": "GA consistently-mapped map",
         }
+        served = calls[0].result.get("served_model", "baseline")
         lines = [
             f"Validation: {v['method']}. It tested {v['n_deposits_tested']} known IOCG deposits in "
-            f"{v['n_positive_cells_tested']} positive cells.",
+            f"{v['n_positive_cells_tested']} positive cells. The served map score is the {served} model; "
+            "the other rows are out-of-fold comparisons.",
         ]
         for m in v["metrics"]:
             lines.append(
@@ -217,6 +239,37 @@ class DeterministicProvider(LLMProvider):
         lines.append(
             f"Primary metric: {v['primary_metric']}. The bootstrap confidence intervals are wide and "
             f"overlap at this sample size. {v['ga_caveat']}"
+        )
+        return "\n".join(lines)
+
+    def _models(self, r: Route, calls: list[ToolCall]) -> str:
+        d = calls[0].result
+        lines = [f"Served model: {d['served_model']} (selection rule: {d['selection_rule']})."]
+        for m in d["models"]:
+            v = m["validation_out_of_fold"]
+            line = f"- {m['name']} ({m['role']}): {m['description']}"
+            if "mean_fold_auc" in v and v["mean_fold_auc"] is not None:
+                line += (
+                    f" Out-of-fold mean-fold AUC {v['mean_fold_auc']:.3f}, worst fold "
+                    f"{v['worst_fold_auc']:.3f}, "
+                    f"capture at 10 % of area {v['capture@10']:.2f}."
+                )
+            s = m.get("selection")
+            if s:
+                line += (
+                    f" Versus the served model: {s['delta_mean_fold_auc_vs_served']:+.3f} mean-fold AUC "
+                    f"(bootstrap CI {s['ci_95'][0]:+.3f} to {s['ci_95'][1]:+.3f}); "
+                    + (
+                        "meets the selection rule."
+                        if s["qualifies"]
+                        else "does not meet the selection rule (" + ", ".join(s["failed_checks"]) + ")."
+                    )
+                )
+            lines.append(line)
+        lines.append(
+            "AUC here ranks known deposits against unlabelled cells (not confirmed negatives); all scores "
+            "are "
+            "relative rankings, not probabilities. Ensemble disagreement is not calibrated uncertainty."
         )
         return "\n".join(lines)
 
@@ -280,6 +333,9 @@ class DeterministicProvider(LLMProvider):
 
     def _limitations(self, r: Route, calls: list[ToolCall]) -> str:
         return self._notes("Main limitations:", calls)
+
+    def _interpretation(self, r: Route, calls: list[ToolCall]) -> str:
+        return self._notes("How to read GeoMine's outputs:", calls)
 
     def _ga_caveats(self, r: Route, calls: list[ToolCall]) -> str:
         return self._notes(

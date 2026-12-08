@@ -98,7 +98,10 @@ class Toolbox:
             ),
             Tool(
                 "get_cell",
-                "Short summary (score, percentile, components, confidence) of the 2 km cell at lat/lon.",
+                "Short summary (score, percentile, components, confidence label) of the 2 km cell at "
+                "lat/lon. "
+                "It has no drivers and no missing/thin layer names: for why, reliability or GA comparisons "
+                "use explain_cell.",
                 {"type": "object", "properties": latlon, "required": ["lat", "lon"]},
                 self.get_cell,
             ),
@@ -111,6 +114,12 @@ class Toolbox:
                     "properties": {
                         "n": {"type": "integer", "description": f"number of targets, 1-{self.max_n}"},
                         "min_km_from_known": {"type": "number", "description": "km, default 0"},
+                        "model": {
+                            "type": "string",
+                            "enum": ["baseline", "model_PUBAG"],
+                            "description": "ranking model: baseline (served, default) or model_PUBAG "
+                            "(experimental PU bagging)",
+                        },
                     },
                     "required": ["n"],
                 },
@@ -122,6 +131,14 @@ class Toolbox:
                 "5/10/20 % of area, number of deposits tested) for the baseline, Model A/B and GA's maps.",
                 {"type": "object", "properties": {}},
                 self.get_metadata,
+            ),
+            Tool(
+                "get_model_metrics",
+                "Every available model (baseline = served score, Model A, Model B, PU bagging) with its "
+                "role, version, explanation method, out-of-fold spatial-CV metrics (mean-fold AUC, worst "
+                "fold, capture rates) and the model-selection rule outcome.",
+                {"type": "object", "properties": {}},
+                self.get_model_metrics,
             ),
             Tool(
                 "compare_regions",
@@ -164,8 +181,9 @@ class Toolbox:
             ),
             Tool(
                 "get_policy_notes",
-                "Project rules and caveats: topic 'leakage' (what is and is not used as features), "
-                "'limitations', or 'ga_comparison'.",
+                "Project rules and definitions: topic 'leakage' (what is and is not used as features), "
+                "'limitations', 'ga_comparison', or 'interpretation' (what score, percentile, components, "
+                "contributions, coverage confidence, PU disagreement, AUC and targets mean).",
                 {
                     "type": "object",
                     "properties": {"topic": {"type": "string", "enum": list(self.notes)}},
@@ -259,6 +277,21 @@ class Toolbox:
             },
             "model_A_percentile": _r(e.ml.model_A.percentile, 1),
             "model_B_percentile": _r(e.ml.model_B.percentile, 1),
+            **(
+                {}
+                if e.ml.model_PUBAG is None
+                else {
+                    "model_PUBAG": {
+                        "role": "experimental comparison (not the served score)",
+                        "percentile": _r(e.ml.model_PUBAG.percentile, 1),
+                        "member_percentile_std": _r(
+                            e.ml.model_PUBAG.ensemble_disagreement.member_percentile_std, 1
+                        ),
+                        "top_drivers": e.ml.model_PUBAG.top_drivers,
+                        "disagreement_note": e.ml.model_PUBAG.ensemble_disagreement.note,
+                    }
+                }
+            ),
             "interpretation": e.interpretation,
             "model_version": e.model_version,
         }
@@ -274,15 +307,21 @@ class Toolbox:
         d["components"] = {k: _r(v, 2) for k, v in d["components"].items()}
         return d
 
-    def get_targets(self, n=5, min_km_from_known=0.0) -> dict:
+    def get_targets(self, n=5, min_km_from_known=0.0, model="baseline") -> dict:
         try:
             n, km = int(n), float(min_km_from_known or 0.0)
         except (TypeError, ValueError):
             raise ToolError("n must be an integer and min_km_from_known a number") from None
         if not 1 <= n <= self.max_n or not 0 <= km <= 500:
             raise ToolError(f"n must be 1-{self.max_n} and min_km_from_known 0-500")
-        r = services.targets(self.store, n, km, None, self.sep_km, False)
+        if model not in ("baseline", "model_PUBAG"):
+            raise ToolError("model must be 'baseline' or 'model_PUBAG'")
+        try:
+            r = services.targets(self.store, n, km, None, self.sep_km, False, model)
+        except services.NotInGrid as e:
+            raise ToolError(str(e)) from None
         return {
+            "model": r.model,
             "n_returned": r.n_returned,
             "min_km_from_known": km,
             "min_separation_km": r.min_separation_km,
@@ -298,6 +337,7 @@ class Toolbox:
                     "confidence": t.confidence,
                     "km_from_nearest_known_deposit": _r(t.dist_any_deposit_km, 1),
                     "reason": t.reason,
+                    **({} if t.model_percentile is None else {"model_percentile": _r(t.model_percentile, 1)}),
                 }
                 for t in r.targets
             ],
@@ -311,6 +351,7 @@ class Toolbox:
             "region": m.region["name"],
             "grid": {"cell_size_km": m.grid["cell_size_m"] / 1000, "n_valid_cells": m.grid["n_valid_cells"]},
             "primary_score": m.primary_score,
+            "served_model": v.get("served_model", m.primary_score),
             "model_versions": m.model_versions,
             "validation": {
                 "method": v["method"],
@@ -322,6 +363,47 @@ class Toolbox:
             },
             "confidence_counts": m.confidence_counts,
             "interpretation": m.interpretation,
+        }
+
+    def get_model_metrics(self) -> dict:
+        r = services.models(self.store)
+        keep = (
+            "mean_fold_auc",
+            "worst_fold_auc",
+            "auc",
+            "capture@5",
+            "capture@10",
+            "capture@20",
+            "n_pos_cells",
+        )
+        out = []
+        for m in r.models:
+            v = {
+                k: (_r(m.validation[k]) if isinstance(m.validation.get(k), float) else m.validation.get(k))
+                for k in keep
+                if k in m.validation
+            }
+            d = {
+                "name": m.name,
+                "role": m.role,
+                "version": m.version,
+                "description": m.description,
+                "explanation_method": m.attribution,
+                "validation_out_of_fold": v,
+            }
+            if m.selection:
+                d["selection"] = {
+                    "delta_mean_fold_auc_vs_served": _r(m.selection["delta_mean_fold_auc"]),
+                    "ci_95": [_r(x) for x in m.selection["ci_95"]],
+                    "qualifies": m.selection["qualifies"],
+                    "failed_checks": m.selection["failed_checks"],
+                }
+            out.append(d)
+        return {
+            "served_model": r.served_model,
+            "selection_rule": r.selection_rule,
+            "models": out,
+            "interpretation": r.interpretation,
         }
 
     def compare_regions(self, zones) -> dict:

@@ -94,6 +94,32 @@ def layer_specs(t: pd.DataFrame) -> list[dict]:
             "description": "Logistic regression on the 4 baseline components; comparison only.",
         },
         {
+            "name": "model_PUBAG",
+            "title": "PU bagging (experimental comparison)",
+            "column": "pct_PUBAG",
+            "kind": "continuous",
+            "cmap": "viridis",
+            "vmin": 0,
+            "vmax": 100,
+            "unit": "regional percentile",
+            "description": "Mean of 20 logistic regressions, each trained on all positives and a 20:1 "
+            "sample of "
+            "unlabelled background; relative ranking, not probability. Not selected as the served score "
+            "(reports/validation.md).",
+        },
+        {
+            "name": "pubag_disagreement",
+            "title": "PU bagging ensemble disagreement",
+            "column": "pubag_pct_std",
+            "kind": "continuous",
+            "cmap": "cividis",
+            "vmin": 0,
+            "vmax": 25,
+            "unit": "percentile points (std across 20 members)",
+            "description": "How much the 20 PU-bagging members disagree on the cell's regional percentile. "
+            "Not calibrated predictive uncertainty and not survey coverage.",
+        },
+        {
             "name": "uncertainty",
             "title": "Model A refit spread",
             "column": "pct_std",

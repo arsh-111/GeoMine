@@ -81,6 +81,24 @@ def test_oof_scores_cover_every_cell_once(toy):
         assert sum(d["n_test"] for d in det) == len(y)
 
 
+def test_parallel_cv_matches_per_fold_fits_and_ignores_test_labels(toy):
+    """The parallel fold workers must give each fold's own sequential fit, and a fold's out-of-fold scores
+    must not change when its OWN test labels change (they are never seen while fitting it)."""
+    X, y, ctx, fold, cfg = toy
+    oof, _ = cross_validated_scores("A", X, fold, ctx, cfg)
+    for sp in make_splits(fold, ctx.xy, ctx.buffer_m):
+        model, _ = fit_model("A", X, sp.train, ctx, cfg)
+        # tolerance: worker processes use fewer BLAS threads (float summation order), see pu_logistic.py
+        assert np.allclose(oof[sp.test], pu_logistic.score(model, X[sp.test]), atol=1e-6)
+
+        y2 = y.copy()  # move this fold's test positives to other test cells (same count, other folds intact)
+        y2[sp.test] = np.random.default_rng(sp.fold).permutation(y[sp.test])
+        assert (y2 != y).any()
+        ctx2 = TrainContext(y=y2, xy=ctx.xy, blocks=ctx.blocks, exclusion_m=4000, buffer_m=4000, seed=0)
+        oof2, _ = cross_validated_scores("A", X, fold, ctx2, cfg)
+        assert np.allclose(oof2[sp.test], oof[sp.test], atol=1e-6)
+
+
 def test_ga_columns_never_in_ml_features():
     cols = ml_feature_columns(load_yaml("features"))
     assert not [c for c in cols if c.lower().startswith(("ga_", "iocg_"))]

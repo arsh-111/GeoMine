@@ -73,6 +73,9 @@ def test_guard_lets_normal_questions_through(q):
         ),
         ("What are the main limitations of this model?", None, "limitations", "get_policy_notes"),
         ("How should I interpret differences from GA's maps?", None, "ga_caveats", "get_policy_notes"),
+        ("Which model is served?", None, "models", "get_model_metrics"),
+        ("How good is PU bagging compared with the baseline?", None, "models", "get_model_metrics"),
+        ("Top 3 PU bagging targets", None, "targets", "get_targets"),
     ],
 )
 def test_route_selects_intent_and_tool(q, ctx, intent, tool):
@@ -89,6 +92,8 @@ def test_route_arguments():
     assert all(z in ZONES for z in r.calls[0][1]["zones"])
     r = route("What is the score near Cloncurry (-20.70, 140.50)?")
     assert r.calls[0][1] == {"lat": -20.70, "lon": 140.50}
+    r = route("Give me 3 PU bagging targets at least 10 km from known deposits")
+    assert r.calls[0][1] == {"n": 3, "min_km_from_known": 10.0, "model": "model_PUBAG"}
     r = route("score at Mount Isa")  # named place -> places.yaml coordinates
     assert r.calls[0][1] == {"lat": -20.7261, "lon": 139.4938}
 

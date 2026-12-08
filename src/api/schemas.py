@@ -61,15 +61,31 @@ class Decomposition(BaseModel):
     identity: str = "score = 100 - sum(deductions) = floor_score + sum(layer_points)"
 
 
+class EnsembleDisagreement(BaseModel):
+    member_logodds_std: float = Field(description="std of the members' log-odds for this cell")
+    member_percentile_std: float = Field(description="std of the members' regional percentiles (points)")
+    note: str = (
+        "Disagreement between ensemble members trained on different background samples. Not calibrated "
+        "predictive uncertainty and not geological survey coverage."
+    )
+
+
 class MLExplanation(BaseModel):
     model_version: str
     percentile: float = Field(description="regional percentile of the model's log-odds ranking value")
     log_odds: float
-    intercept: float
-    component_contributions: Components = Field(
-        description="exact linear contributions to log_odds vs the training-mean cell; "
-        "sum + intercept = log_odds"
+    intercept: float = Field(
+        description="intercept (Models A/B) or, for PU bagging, the ensemble log-odds of the reference cell"
     )
+    component_contributions: Components = Field(
+        description="exact contributions to log_odds summed per component; sum + intercept = log_odds"
+    )
+    attribution: str = "linear: coef x standardised feature vs the training-mean cell"
+    feature_contributions: dict[str, float] | None = Field(
+        default=None, description="per-layer contributions (PU bagging only); sum + intercept = log_odds"
+    )
+    top_drivers: list[str] | None = Field(default=None, description="largest |layer contributions| in words")
+    ensemble_disagreement: EnsembleDisagreement | None = None
 
 
 class Uncertainty(BaseModel):
@@ -82,10 +98,13 @@ class Uncertainty(BaseModel):
 class MLBlock(BaseModel):
     model_A: MLExplanation
     model_B: MLExplanation
+    model_PUBAG: MLExplanation | None = Field(
+        default=None, description="PU bagging (experimental comparison; absent in older artefacts)"
+    )
     uncertainty: Uncertainty
     note: str = (
         "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out "
-        "test (reports/validation.md)."
+        "test; PU bagging did not meet the model-selection rule (reports/validation.md)."
     )
 
 
@@ -122,15 +141,22 @@ class Target(BaseModel):
     cell_id: str
     lat: float
     lon: float
-    score: float
-    percentile: float
+    score: float = Field(description="baseline prospectivity score (primary)")
+    percentile: float = Field(description="regional percentile of the baseline score")
     confidence: Literal["high", "medium", "low"]
     dist_any_deposit_km: float
     reason: str
     top_drivers: list[str]
+    model_percentile: float | None = Field(
+        default=None, description="regional percentile under the ranking model (when not the baseline)"
+    )
+
+
+RankingModel = Literal["baseline", "model_PUBAG"]
 
 
 class TargetsResponse(BaseModel):
+    model: RankingModel = Field(default="baseline", description="model whose ranking ordered the targets")
     n_requested: int
     n_returned: int
     min_km_from_known: float
@@ -163,6 +189,23 @@ class Meta(BaseModel):
     interpretation: str = INTERPRETATION
 
 
+class ModelInfo(BaseModel):
+    name: str
+    version: str
+    role: Literal["served", "comparison", "experimental"]
+    description: str
+    attribution: str
+    validation: dict = Field(description="spatial-CV results for this model (out-of-fold only)")
+    selection: dict | None = Field(default=None, description="model-selection rule outcome (candidates only)")
+
+
+class ModelsResponse(BaseModel):
+    served_model: str
+    selection_rule: str
+    models: list[ModelInfo]
+    interpretation: str = INTERPRETATION
+
+
 class LayerInfo(BaseModel):
     name: str
     title: str
@@ -181,9 +224,20 @@ class AskContext(BaseModel):
     lon: float = Field(description="map-selected cell longitude (EPSG:4283)")
 
 
+class AskTurn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(max_length=4000)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     context: AskContext | None = None
+    history: list[AskTurn] = Field(
+        default_factory=list,
+        max_length=6,
+        description="earlier turns of THIS conversation (oldest first), kept by the client; context for the "
+        "LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools",
+    )
 
 
 class ToolCallTrace(BaseModel):
@@ -198,7 +252,15 @@ class Grounding(BaseModel):
     grounded: bool
     numbers_checked: list[str]
     unsupported: list[str] = Field(description="numbers not found in tool outputs, the question or constants")
-    wording_violations: list[str] = Field(description="sentences presenting the score as a probability")
+    wording_violations: list[str] = Field(
+        description="sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed "
+        "or unlabelled cells as confirmed negatives"
+    )
+    mislabeled: list[str] = Field(
+        default_factory=list,
+        description="numbers labelled as a score / percentile / AUC that match only tool values of another "
+        "kind",
+    )
 
 
 class Citation(BaseModel):
@@ -211,6 +273,7 @@ class Citation(BaseModel):
 class AskAttempt(BaseModel):
     provider: str
     model: str
+    stage: Literal["initial", "regenerated", "withheld"] = "initial"
     ok: bool
     answer: str | None
     grounding: Grounding | None
@@ -226,6 +289,12 @@ class AskResponse(BaseModel):
     requested_provider: str = Field(description="LLM_PROVIDER setting")
     fallback_used: bool
     fallback_reason: str | None
+    llm_model: str | None = Field(
+        default=None, description="exact LLM model identifier when an LLM produced the answer"
+    )
+    regenerated: bool = Field(
+        default=False, description="the LLM's first answer failed grounding and was rewritten once"
+    )
     route: Literal["policy_guard", "tools"] = Field(
         description="policy_guard: override / probability / price / unavailable-data questions, always "
         "answered deterministically"

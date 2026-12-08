@@ -23,5 +23,8 @@ class LLMProvider(ABC):
     name: str
 
     @abstractmethod
-    def answer(self, question: str, context: dict | None, toolbox: Toolbox) -> ProviderAnswer:
-        """Answer ``question`` (optional map-selected cell in ``context``) using ``toolbox`` tools."""
+    def answer(
+        self, question: str, context: dict | None, toolbox: Toolbox, history: list[dict] | None = None
+    ) -> ProviderAnswer:
+        """Answer ``question`` (optional map-selected cell in ``context``; earlier turns of this conversation
+        in ``history`` as [{question, answer}]) using ``toolbox`` tools."""

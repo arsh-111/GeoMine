@@ -107,10 +107,21 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
     ):
         return not_in_grid(services.explain, store, lat, lon)
 
-    def _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore):
-        return services.targets(
-            store, n, min_km_from_known, parse_bbox(bbox), min_separation_km, include_offshore
+    def _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore, model="baseline"):
+        return not_in_grid(
+            services.targets,
+            store,
+            n,
+            min_km_from_known,
+            parse_bbox(bbox),
+            min_separation_km,
+            include_offshore,
+            model,
         )
+
+    @app.get("/models", response_model=S.ModelsResponse)
+    def models(store: ArtefactStore = Depends(store_dep)):
+        return services.models(store)
 
     target_params = dict(
         n=Query(_T["default_n"], ge=1, le=_T["max_n"]),
@@ -120,6 +131,7 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         bbox=Query(None, description="min_lon,min_lat,max_lon,max_lat"),
         min_separation_km=Query(float(_T["default_min_separation_km"]), ge=0, le=500),
         include_offshore=Query(False, description="include cells in the approximate offshore polygon"),
+        model=Query("baseline", description="ranking model: baseline (served) or model_PUBAG (experimental)"),
     )
 
     @app.get("/targets", response_model=S.TargetsResponse)
@@ -129,9 +141,10 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         bbox: str | None = target_params["bbox"],
         min_separation_km: float = target_params["min_separation_km"],
         include_offshore: bool = target_params["include_offshore"],
+        model: S.RankingModel = target_params["model"],
         store: ArtefactStore = Depends(store_dep),
     ):
-        return _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore)
+        return _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore, model)
 
     @app.get("/layers", response_model=list[S.LayerInfo])
     def layers(store: ArtefactStore = Depends(store_dep)):
@@ -148,10 +161,11 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         bbox: str | None = target_params["bbox"],
         min_separation_km: float = target_params["min_separation_km"],
         include_offshore: bool = target_params["include_offshore"],
+        model: S.RankingModel = target_params["model"],
         store: ArtefactStore = Depends(store_dep),
     ):
         return services.targets_geojson(
-            _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore)
+            _targets(store, n, min_km_from_known, bbox, min_separation_km, include_offshore, model)
         )
 
     @app.get("/layers/{name}/meta", response_model=S.LayerInfo)
@@ -177,7 +191,9 @@ def create_app(data_dir: Path | None = None, strict: bool | None = None) -> Fast
         ):
             raise HTTPException(422, detail="context lat/lon must be inside the study area")
         try:
-            return request.app.state.analyst.ask(req.question, ctx.model_dump() if ctx else None)
+            return request.app.state.analyst.ask(
+                req.question, ctx.model_dump() if ctx else None, [t.model_dump() for t in req.history]
+            )
         except AnalystUnavailable as e:
             raise HTTPException(503, detail=f"LLM unavailable and fallback disabled: {e}") from None
 

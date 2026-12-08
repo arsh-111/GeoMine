@@ -17,8 +17,3 @@ def load_yaml(name: str) -> dict[str, Any]:
     path = CONFIG_DIR / (name if name.endswith(".yaml") else f"{name}.yaml")
     with path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh)
-
-
-def repo_path(rel: str | Path) -> Path:
-    """Resolve a repo-relative path from a config file."""
-    return REPO_ROOT / rel

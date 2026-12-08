@@ -32,12 +32,12 @@ class DownloadResult:
     bytes: int | None = None
     sha256: str | None = None
     pinned_sha256: str | None = None
-    checksum_status: str = "not_pinned"   # not_pinned | match | MISMATCH
+    checksum_status: str = "not_pinned"  # not_pinned | match | MISMATCH
     readable: bool = False
     readability_detail: str = ""
     downloaded_at_utc: str | None = None
     reused_existing: bool = False
-    status: str = "not_run"               # ok | failed
+    status: str = "not_run"  # ok | failed
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -82,8 +82,13 @@ def check_readable(path: Path) -> tuple[bool, str]:
 def download_one(key: str, spec: dict, root: Path, force: bool = False, timeout: int = 120) -> DownloadResult:
     """Download (or reuse) one source file and verify it."""
     dest = root / spec["dest"]
-    res = DownloadResult(key=key, url=spec["url"], dest=spec["dest"], role=spec.get("role", ""),
-                         pinned_sha256=spec.get("sha256"))
+    res = DownloadResult(
+        key=key,
+        url=spec["url"],
+        dest=spec["dest"],
+        role=spec.get("role", ""),
+        pinned_sha256=spec.get("sha256"),
+    )
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
         if dest.exists() and not force:

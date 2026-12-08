@@ -9,7 +9,7 @@ Ablations (reported only - never used to choose a design; rule 5)
   * Model A without each component's features, same spatial folds and nested C selection.
   * Baseline without each component (geometric mean over the other three) and with epsilon 0.001/0.01/0.05.
   Paired block-bootstrap CIs vs the full model. Output: reports/ablation_uncertainty.md
-Usage: python scripts/stretch_uncertainty_ablation.py  (needs train_evaluate outputs)
+Usage: python scripts/stretch_uncertainty_ablation.py [--uncertainty-only]  (needs train_evaluate outputs)
 """
 
 from __future__ import annotations
@@ -113,6 +113,9 @@ def main() -> int:
         }
     )
     unc.to_parquet(OUT / "uncertainty.parquet", index=False)
+    if "--uncertainty-only" in sys.argv[1:]:  # essential pipeline: explanations need only this file
+        log.info("uncertainty.parquet written (%d refits); ablations and report skipped", len(P))
+        return 0
     # Diagnostic only (never a feature): does uncertainty grow away from the training districts?
     dist_km = cKDTree(xy[y == 1]).query(xy)[0] / 1000
     bands = pd.cut(dist_km, [-1, 25, 100, 250, 2000], labels=["<25 km", "25-100 km", "100-250 km", ">250 km"])

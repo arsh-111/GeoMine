@@ -32,6 +32,17 @@ describe("ExplainPanel", () => {
     expect(screen.getByText("Relative ranking, not probability.")).toBeInTheDocument();
   });
 
+  it("shows PU bagging as a separate, labelled comparison and names the model the map shows", () => {
+    render(
+      <ExplainPanel state={{ status: "ready", requestId: 1, lat: -20.7, lon: 140.5, data }} base="model_PUBAG" />,
+    );
+    const pu = data.ml.model_PUBAG!;
+    expect(document.querySelectorAll(".pu-drivers li")).toHaveLength(3);
+    expect(document.querySelector(".pu-drivers li")?.textContent).toBe(pu.top_drivers![0]);
+    expect(screen.getByText(/Map shows PU bagging/)).toBeInTheDocument();
+    expect(screen.getByText(/not calibrated/i)).toBeInTheDocument();
+  });
+
   it("has loading and error states", () => {
     const { rerender } = render(<ExplainPanel state={{ status: "loading", requestId: 1, lat: 0, lon: 0 }} />);
     expect(screen.getByLabelText("Loading explanation")).toHaveAttribute("aria-busy", "true");
@@ -102,7 +113,7 @@ describe("Legend, controls, ask, footer", () => {
   it("switches base layer and toggles overlays", async () => {
     const onBase = vi.fn();
     const onOverlay = vi.fn();
-    render(<LayerControls layers={layers} base="score" onBase={onBase} overlays={{ confidence: false, uncertainty: false }}
+    render(<LayerControls layers={layers} base="score" onBase={onBase} overlays={{ confidence: false, uncertainty: false, pubag_disagreement: false }}
       onOverlay={onOverlay} opacity={0.7} onOpacity={vi.fn()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Deposition component" }));
     expect(onBase).toHaveBeenCalledWith("component_deposition");

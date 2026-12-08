@@ -38,7 +38,11 @@ from src.explanations.coverage import (  # noqa: E402
     offshore_mask,
     thin_layers,
 )
-from src.explanations.ml_attrib import linear_contributions, to_components  # noqa: E402
+from src.explanations.ml_attrib import (  # noqa: E402
+    ensemble_integrated_gradients,
+    linear_contributions,
+    to_components,
+)
 from src.features.build_features import feature_column, ml_feature_columns  # noqa: E402
 from src.features.layer_audit import feature_entries  # noqa: E402
 from src.models.baseline import COMPONENTS  # noqa: E402
@@ -58,8 +62,31 @@ def sha(path: Path) -> str:
 def validation_block(val_meta: dict) -> dict:
     """Spatial-CV results for /meta (from reports/validation_metrics.csv; the API mounts data/ only)."""
     m = pd.read_csv(REPORTS_DIR / "validation_metrics.csv")
-    head = m[m.method.isin(["baseline", "model_A", "model_B", "GA_comprehensive", "GA_coverage"])]
+    keep = ["baseline", "model_A", "model_B", "model_PUBAG", "GA_comprehensive", "GA_coverage"]
+    head = m[m.method.isin(keep)].copy()
+    mfa = val_meta.get("mean_fold_auc", {})
+    worst = {k: v["worst_fold_auc"] for k, v in val_meta.get("fold_summary", {}).items()}
+    head["mean_fold_auc"] = head.method.map(mfa)
+    head["worst_fold_auc"] = head.method.map(worst)
+    sel = val_meta.get("selection", {})
     return {
+        "served_model": val_meta.get("served_model", "baseline"),
+        "selection": {
+            "rule": "docs/model_selection_protocol.md (mean-fold AUC primary; >= 0.02 gain with paired "
+            "bootstrap CI > 0; capture@10 and worst-fold guards; exact layer-level attribution required)",
+            "selected": sel.get("selected", "baseline"),
+            "changed": sel.get("changed", False),
+            "candidates": {
+                c: {
+                    "delta_mean_fold_auc": round(r["delta_mean_fold_auc"], 4),
+                    "ci_95": [round(x, 4) for x in r["ci"]],
+                    "qualifies": r["qualifies"],
+                    "failed_checks": [k for k, v in r["checks"].items() if not v],
+                }
+                for c, r in sel.get("candidates", {}).items()
+            },
+        },
+        "selection_metric": "mean of per-fold ROC-AUC over the outer spatial folds",
         "method": f"spatial block CV: {val_meta['folds']} folds, {val_meta['block_km']:.0f} km blocks, "
         f"{val_meta['buffer_km']:.0f} km buffer; pooled out-of-fold within-fold percentiles",
         "n_positive_cells_tested": val_meta["n_positive_cells"],
@@ -117,6 +144,30 @@ def main() -> int:
     comp_a = to_components(ca, comp_of)
     comp_b = to_components(cb, {c: c for c in COMPONENTS})
 
+    # ---- PU bagging: integrated gradients from the declared reference, averaged over members -------------
+    model_pu = joblib.load(OUT / "models/model_PUBAG.joblib")
+    if list(model_pu.feature_names_) != cols_a:
+        raise RuntimeError("model_PUBAG feature schema differs from configs/features.yaml ML columns")
+    cpu, ref_pu = ensemble_integrated_gradients(
+        model_pu.members_, feats[cols_a].to_numpy("float64"), model_pu.reference_, cols_a
+    )
+    err_pu = float(np.max(np.abs(cpu.sum(axis=1) + ref_pu - ml.raw_PUBAG)))
+    log.info("PU bagging IG completeness error %.2e", err_pu)
+    if err_pu > TOL:
+        log.error("PU bagging attribution identity violated")
+        return 1
+    comp_pu = to_components(cpu, comp_of)
+    val_meta_early = json.loads((OUT / "validation_meta.json").read_text(encoding="utf-8"))
+    if val_meta_early.get("served_model", "baseline") != "baseline":
+        # The serving layer (API score, drivers, targets) is built around the baseline; switching the served
+        # model is an architectural change that needs explicit approval:
+        # stop loudly instead of mislabelling.
+        log.error(
+            "selection protocol chose %s; serving switch not implemented - see reports/validation.md",
+            val_meta_early["served_model"],
+        )
+        return 1
+
     # ---- coverage / reliability ---------------------------------------------------------------------------
     t = pd.DataFrame(
         {
@@ -160,6 +211,14 @@ def main() -> int:
     t["pct_std"] = unc.pct_std
     t["pct_p10_p90"] = unc.pct_p10_p90_width
     t["top10_share"] = unc.top10_share
+    t = t.copy()  # defragment after the per-layer inserts above (pandas PerformanceWarning)
+    t["pct_PUBAG"], t["logit_PUBAG"] = ml.score_PUBAG, ml.raw_PUBAG
+    t["pubag_std_logodds"], t["pubag_pct_std"] = ml.pubag_std_logodds, ml.pubag_pct_std
+    puc = {f"PUBAG_{c}": comp_pu[c].to_numpy() for c in COMPONENTS}
+    for c in cols_a:  # layer-level PU contributions (missing-indicator columns folded into their layer)
+        v = cpu[c] + (cpu[f"missing_{c}"] if f"missing_{c}" in cpu else 0.0)
+        puc[f"puc_{c}"] = v.to_numpy(dtype="float32")
+    t = pd.concat([t, pd.DataFrame(puc, index=t.index)], axis=1)  # one insert: avoids frame fragmentation
     for c in ga.columns[1:]:
         t[c] = ga[c].astype("float32")
     flags = build_flags(t, ecfg)
@@ -178,16 +237,27 @@ def main() -> int:
             "baseline": f"baseline-{base_hash}",
             "model_A": f"modelA-C{val_meta['model_A_C']}-{sha(OUT / 'models/model_A.joblib')[:8]}",
             "model_B": f"modelB-{sha(OUT / 'models/model_B.joblib')[:8]}",
+            "model_PUBAG": f"modelPUBAG-C{model_pu.C:g}-n{model_pu.n_estimators}-"
+            f"{sha(OUT / 'models/model_PUBAG.joblib')[:8]}",
         },
         "primary_score": "baseline",
         "floor_score": s_floor,
-        "intercepts": {"model_A": ia, "model_B": ib},
+        "intercepts": {"model_A": ia, "model_B": ib, "model_PUBAG": ref_pu},
+        "attribution": {
+            "model_A": "coef x standardised feature vs the training-mean cell; sum + intercept = log-odds",
+            "model_B": "coef x standardised log(component) vs the training-mean cell; sum + intercept = "
+            "log-odds",
+            "model_PUBAG": "integrated gradients from the declared reference cell (median of all valid "
+            "cells), "
+            "averaged over members; sum + reference value (intercepts.model_PUBAG) = mean member log-odds",
+        },
         "identity_max_error": {
             "deductions": err_ded,
             "gains": err_gain,
             "layer_points": err_pts,
             "model_A": err_a,
             "model_B": err_b,
+            "model_PUBAG": err_pu,
         },
         "n_cells": len(t),
         "confidence_counts": {k: int(v) for k, v in conf_counts.items()},
@@ -206,7 +276,8 @@ def main() -> int:
         "",
         f"{len(t):,} cells. Exact identities (max |error|): deductions {err_ded:.1e}, layer points "
         f"{err_pts:.1e} (score = {s_floor:g} floor + layer points = 100 - deductions); Model A {err_a:.1e}, "
-        f"Model B {err_b:.1e} (contributions + intercept = log-odds).",
+        f"Model B {err_b:.1e} (contributions + intercept = log-odds); PU bagging {err_pu:.1e} "
+        "(integrated gradients + reference value = mean member log-odds).",
         "",
         "## Confidence levels",
         "",

@@ -182,7 +182,7 @@ button.target-marker { border: 2px solid #fff; cursor: pointer; padding: 0; }
 .fill.energy { background: #e69f00; }
 .fill.pathway { background: #009e73; }
 .fill.deposition { background: #cc79a7; }
-.drivers, .reasons { padding-left: 18px; margin: var(--s1) 0; }
+.drivers, .pu-drivers, .reasons { padding-left: 18px; margin: var(--s1) 0; }
 .drivers li, .reasons li { margin: 3px 0; }
 .drivers li.neg { color: var(--danger); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s3); margin: 0; }
@@ -202,7 +202,10 @@ summary { cursor: pointer; color: var(--ink-2); }
 .ask form { display: grid; gap: var(--s1); }
 .ask textarea { width: 100%; resize: vertical; }
 .ask form button { justify-self: start; }
-.ask-result { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+.ask-result { margin-top: var(--s1); }
+.thread { list-style: none; padding: 0; margin: var(--s3) 0 0; }
+.turn { padding-top: var(--s2); margin-top: var(--s2); border-top: 1px solid var(--rule); }
+.turn-q { margin: 0; }
 .badges { display: flex; gap: var(--s1); flex-wrap: wrap; margin-bottom: var(--s2); }
 .answer { line-height: 1.5; }
 .answer p { margin: var(--s2) 0; }

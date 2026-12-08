@@ -73,6 +73,17 @@ class ArtefactStore:
                 -t.score.to_numpy(),
             )
         )
+        self.pubag_order = (
+            np.lexsort(
+                (
+                    t.row.to_numpy() * 100_000 + t.col.to_numpy(),
+                    t.pubag_pct_std.to_numpy(),
+                    -t.pct_PUBAG.to_numpy(),
+                )
+            )
+            if "pct_PUBAG" in t.columns
+            else None
+        )
         self.xy = t[["x", "y"]].to_numpy()
         log.info(
             "loaded %d cells, %d layers, versions %s",

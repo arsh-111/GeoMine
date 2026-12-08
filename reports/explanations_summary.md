@@ -1,6 +1,6 @@
 # Explanations & reliability summary
 
-191,718 cells. Exact identities (max |error|): deductions 2.8e-14, layer points 4.3e-14 (score = 1 floor + layer points = 100 - deductions); Model A 1.1e-14, Model B 1.4e-14 (contributions + intercept = log-odds).
+191,718 cells. Exact identities (max |error|): deductions 2.8e-14, layer points 4.3e-14 (score = 1 floor + layer points = 100 - deductions); Model A 1.1e-14, Model B 1.4e-14 (contributions + intercept = log-odds); PU bagging 2.1e-14 (integrated gradients + reference value = mean member log-odds).
 
 ## Confidence levels
 

@@ -60,8 +60,10 @@ def main() -> int:
     for r in results:
         detail = "; ".join(r["errors"]) if r["errors"] else r["readability_detail"]
         sha = (r["sha256"] or "")[:16]
-        lines.append(f"| {r['key']} | {r['role']} | {r['http_status']} | {r['bytes']} | {sha} | "
-                     f"{r['checksum_status']} | {r['readable']} | {r['status']} | {detail} |")
+        lines.append(
+            f"| {r['key']} | {r['role']} | {r['http_status']} | {r['bytes']} | {sha} | "
+            f"{r['checksum_status']} | {r['readable']} | {r['status']} | {detail} |"
+        )
     (REPORTS_DIR / "download_manifest.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     primary_failed = [r["key"] for r in results if r["role"] == "primary" and r["status"] != "ok"]

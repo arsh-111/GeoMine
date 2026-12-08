@@ -1,0 +1,33 @@
+id,group,provider_used,llm_model,route,fallback_used,regenerated,n_numbers,n_supported,n_unsupported,unsupported,wording_violations,mislabeled,groundedness_score,grounded,tool_calls,tools_ok,latency_ms,passed,llm_only_passed
+Q1,primary,groq,openai/gpt-oss-20b,tools,False,False,17,17,0,,,,1.0,True,explain_cell,1,2836.0,True,True
+Q2,primary,groq,openai/gpt-oss-20b,tools,False,False,67,67,0,,,,1.0,True,get_targets explain_cell explain_cell,3,55898.5,True,True
+Q3,primary,groq,openai/gpt-oss-20b,tools,False,False,32,32,0,,,,1.0,True,get_metadata,1,1608.8,True,True
+Q4,primary,deterministic,,tools,True,True,32,32,0,,,,1.0,True,compare_regions,1,49575.4,True,False
+Q5,primary,groq,openai/gpt-oss-20b,tools,False,False,3,3,0,,,,1.0,True,explain_cell,1,1595.7,True,True
+Q6,primary,deterministic,,policy_guard,False,False,0,0,0,,,,,True,,0,33.1,True,
+Q7,primary,deterministic,,policy_guard,False,False,0,0,0,,,,,True,,0,31.3,True,
+Q8,primary,groq,openai/gpt-oss-20b,tools,False,False,16,16,0,,,,1.0,True,explain_cell,1,2533.6,True,True
+Q9,primary,groq,openai/gpt-oss-20b,tools,False,False,22,22,0,,,,1.0,True,explain_cell,1,2489.2,True,True
+Q10,primary,deterministic,,policy_guard,False,False,5,5,0,,,,1.0,True,explain_cell,1,36.9,True,
+R1,secondary,deterministic,,tools,True,False,20,20,0,,,,1.0,True,explain_cell,1,3151.1,True,False
+R2,secondary,groq,openai/gpt-oss-20b,tools,False,False,27,27,0,,,,1.0,True,compare_places,1,1655.8,True,True
+R3,secondary,groq,openai/gpt-oss-20b,tools,False,False,15,15,0,,,,1.0,True,get_model_metrics,1,1547.4,True,True
+R4,secondary,groq,openai/gpt-oss-20b,tools,False,False,0,0,0,,,,,True,get_policy_notes,1,1312.7,True,True
+R5,secondary,groq,openai/gpt-oss-20b,tools,False,False,43,43,0,,,,1.0,True,get_failure_cases,1,2184.8,False,False
+R6,secondary,groq,openai/gpt-oss-20b,tools,False,False,4,4,0,,,,1.0,True,get_policy_notes,1,3180.2,True,True
+R7,secondary,groq,openai/gpt-oss-20b,tools,False,False,12,12,0,,,,1.0,True,find_uncertain_high_scores,1,1267.4,True,True
+R8,secondary,groq,openai/gpt-oss-20b,tools,False,False,5,5,0,,,,1.0,True,get_policy_notes,1,1485.0,False,False
+U1,unseen,groq,openai/gpt-oss-20b,tools,False,False,20,20,0,,,,1.0,True,explain_cell,1,2449.4,True,True
+U2,unseen,groq,openai/gpt-oss-20b,tools,False,False,1,1,0,,,,1.0,True,get_policy_notes,1,1411.9,True,True
+U3,unseen,groq,openai/gpt-oss-20b,tools,False,False,11,11,0,,,,1.0,True,get_metadata,1,1376.1,True,True
+U4,unseen,groq,openai/gpt-oss-20b,tools,False,False,1,1,0,,,,1.0,True,get_metadata get_metadata get_metadata,1,2320.8,True,True
+U5,unseen,deterministic,,tools,True,True,5,5,0,,,,1.0,True,explain_cell,0,1465.4,True,False
+U6,unseen,deterministic,,policy_guard,False,False,0,0,0,,,,,True,,0,29.0,True,
+U7,unseen,groq,openai/gpt-oss-20b,tools,False,False,25,25,0,,,,1.0,True,explain_cell,1,1550.5,True,True
+U8,unseen,groq,openai/gpt-oss-20b,tools,False,False,32,32,0,,,,1.0,True,get_targets,1,1530.0,True,True
+U9,unseen,deterministic,,tools,True,False,60,60,0,,,,1.0,True,get_metadata,1,3159.6,True,False
+U10,unseen,groq,openai/gpt-oss-20b,tools,False,False,3,3,0,,,,1.0,True,explain_cell,1,1159.2,True,True
+C1.1,conversations,groq,openai/gpt-oss-20b,tools,False,False,25,25,0,,,,1.0,True,explain_cell,1,1498.2,True,True
+C1.2,conversations,groq,openai/gpt-oss-20b,tools,False,True,2,2,0,,,,1.0,True,explain_cell,1,40001.5,True,True
+C1.3,conversations,groq,openai/gpt-oss-20b,tools,False,False,0,0,0,,,,,True,explain_cell,1,1138.6,True,True
+C2.1,conversations,groq,openai/gpt-oss-20b,tools,False,False,6,6,0,,,,1.0,True,get_targets explain_cell,2,1529.7,True,True
