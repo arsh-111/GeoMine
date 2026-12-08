@@ -1,7 +1,0 @@
-step,all_deposits,strict_iocg,sensitivity_only
-1. Appendix A rows,1094,43,4
-2. with coordinates,1069,43,4
-"3. inside brief study-area bbox (130.25-142.12E, 13.11-22.55S)",178,29,4
-4. inside GA raster footprint (grid extent),113,28,4
-5. snapped to a valid 2 km cell,113,28,4
-6. unique positive cells (de-duplicated per cell),,25,4
