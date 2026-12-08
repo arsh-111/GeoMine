@@ -6,14 +6,14 @@ This file records which AI tools were used, for what, where a human decided or o
 
 | Tool | Role | Where |
 |---|---|---|
-| **Claude Code** (Anthropic CLI agent; Claude Opus model, `claude-opus-5-5` in the Phase 6–7 sessions; developer to confirm the model used in earlier sessions) | Coding agent. It read data and metadata, proposed a plan for each phase, wrote code, tests and docs after approval, ran Docker commands, and verified in headless Chrome. | all phases |
+| **Claude Code** (Anthropic CLI agent; Claude Opus model, `claude-opus-5-5`) | Coding agent. It read data and metadata, proposed a plan for each phase, wrote code, tests and docs after APPROVAL, ran Docker commands | all phases |
 | **Ollama `qwen2.5:1.5b`** (local, CPU) | The LLM *under test* inside the analyst (`LLM_PROVIDER=ollama`). It is not used to write code or documents. | Phase 6 eval |
 | **Groq `openai/gpt-oss-20b`** (hosted, free tier, opt-in) | The LLM *under test* inside the analyst (`LLM_PROVIDER=groq`, CLAUDE.md §1 amendment). It is not used to write code or documents. | Analyst completion and eval (2026-12-07) |
 | Other AI tools used by the developer (for example, for drafting `CLAUDE.md` or prompts) | *To be filled in by developer* | – |
 
-**Working protocol** (`CLAUDE.md` §15):
+**Working protocol** (`CLAUDE.md`):
 1. A plan was presented for every phase: files, risks, acceptance criteria.
-2. The developer approved it or chose between options before code was written.
+2. I approved it or chose between options before code was written.
 3. The agent implemented, ran tests and checks, and reported in a fixed format: files, decisions, commands, test outcomes, known issues.
 4. Results were committed per phase on a feature branch.
 

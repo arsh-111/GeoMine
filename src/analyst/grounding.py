@@ -1,4 +1,4 @@
-"""Numeric-grounding validator (CLAUDE.md §11).
+"""Numeric-grounding validator.
 
 Every number in an answer must be supported by a number in this conversation's tool outputs, the user's
 question, or a whitelisted constant (configs/analyst.yaml). Matching respects the precision the number is

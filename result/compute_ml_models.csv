@@ -1,0 +1,5 @@
+model,train_time_sec,infer_time_sec,cpu_time_sec,avg_cpu_percent,peak_ram_mb,extra_ram_mb,peak_vram_mb,n_fits
+Logistic regression (L2),4.36,0.13,27.15,604.95,1492.88,0.76,,10
+Random forest,45.27,3.37,125.28,257.56,1551.5,23.18,,10
+Hist gradient boosting,16.9,0.89,66.44,373.42,1551.36,0.14,,10
+"MLP (64-32, oversampled)",66.47,0.21,270.6,405.87,1569.45,4.44,,10

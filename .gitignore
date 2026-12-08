@@ -52,5 +52,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Phase 7 page-check renders (scripts/render_report_html.py)
-reports/REPORT_print.*
+# Generated reports (rebuilt by scripts/run_all.py; not pushed)
+reports/*
+!reports/figures/
+
+# Docs (kept local, not pushed)
+docs/*
+!docs/model_selection_protocol.md

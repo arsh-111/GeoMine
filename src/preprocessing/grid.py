@@ -1,4 +1,4 @@
-"""Locked 2 km analysis grid in EPSG:3577 (CLAUDE.md §1, §6).
+"""Locked 2 km analysis grid in EPSG:3577.
 
 Conventions
 * Cell ID ``c_{row}_{col}``; row 0 is the northern-most row, col 0 the western-most column.
@@ -6,7 +6,6 @@ Conventions
   grid is reproducible from config alone.
 * A cell is **valid** iff its centre, back-projected to EPSG:4283, lies inside the GA raster footprint
   (an axis-aligned lon/lat rectangle, which is curved in Albers).
-All functions are vectorised over NumPy arrays; there are no Python loops over cells.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Layer inventory of the GA File Geodatabase (CLAUDE.md §4 'Inventory').
+"""Layer inventory of the GA File Geodatabase.
 
 Per layer: name, kind (raster/vector), geometry type, feature count, fields, CRS, extent,
 raster dims / resolution / dtype / bands, NoData, processing status, errors.

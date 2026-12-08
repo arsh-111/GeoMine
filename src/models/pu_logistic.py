@@ -1,4 +1,4 @@
-"""PU-style data-driven models (CLAUDE.md §7, rules 4 and 7).
+"""PU-style data-driven models.
 
 Training data per fold = positives in training blocks vs ALL unlabelled training cells farther than
 ``exclusion_m`` from any training positive (background, never "negatives"), class_weight='balanced'.

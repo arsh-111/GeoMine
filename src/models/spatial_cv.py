@@ -1,4 +1,4 @@
-"""Spatial block cross-validation (CLAUDE.md rule 3): >= 50 km blocks, buffered train/test separation.
+"""Spatial block cross-validation: >= 50 km blocks, buffered train/test separation.
 
 All functions work on cell-level arrays (row, col, x, y in EPSG:3577 metres, y = positive flag) and return
 boolean masks / integer fold ids. Distances are centre-to-centre in metres (cKDTree, vectorised).

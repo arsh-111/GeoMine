@@ -1,0 +1,6 @@
+fold,test_blocks,test_deposits,test_background,train_positive_pixels,train_background,dropped_by_buffer
+0,66,9,11391,720,40686,7963
+1,58,5,10074,679,42134,8033
+2,81,5,14779,760,35346,10035
+3,71,5,12410,800,39218,8492
+4,65,4,11346,800,40226,8588

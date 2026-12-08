@@ -1,4 +1,4 @@
-"""FastAPI service (CLAUDE.md §9). Run: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+"""FastAPI service . Run: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
 
 GEOMINE_STRICT_STARTUP=true (Docker default) -> refuse to start when artefacts are missing (fail fast with
 a clear message). Otherwise start "degraded" and answer 503 on data endpoints.

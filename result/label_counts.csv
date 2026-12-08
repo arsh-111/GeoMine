@@ -1,0 +1,10 @@
+step,count
+All rows in 'Australia',1094
+Valid coordinates,1069
+Inside the brief's study box,178
+Strict IOCG (principal group),29
+Inside the raster extent,28
+Inside GA's raster footprint (Blank_raster has data),28
+  of which inside TISA_Investigation_Area (information),16
+Used as labels (STUDY_MASK = 'footprint'),28
+Unique ~92 m pixels (after snapping),28

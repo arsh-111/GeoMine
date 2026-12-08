@@ -1,4 +1,4 @@
-"""GA potential maps on the 2 km grid - COMPARISON / VISUALISATION ONLY (CLAUDE.md rule 1).
+"""GA potential maps on the 2 km grid - COMPARISON / VISUALISATION ONLY.
 
 These columns live in a separate table (data/processed/ga_reference.parquet) with a ``ga_`` prefix; they are
 never joined into the feature table or passed to any model (enforced by tests/test_pu_training.py and
