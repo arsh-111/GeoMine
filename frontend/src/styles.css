@@ -127,8 +127,16 @@ button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
   font-variant-numeric: tabular-nums; }
 button.target-marker { border: 2px solid #fff; cursor: pointer; padding: 0; }
 .target-marker.static { width: 16px; height: 16px; font-size: 9px; }
-.selected-marker { width: 18px; height: 18px; border: 3px solid var(--accent); border-radius: 50%;
-  box-shadow: 0 0 0 2px #fff; }
+/* selected location: a crosshair (magenta, square ends) so it is never read as a deposit ring or a target disc */
+.selected-marker { position: relative; width: 28px; height: 28px; pointer-events: none; }
+.selected-marker::before, .selected-marker::after { content: ""; position: absolute; background: #d81b60;
+  box-shadow: 0 0 0 1.5px #fff; }
+.selected-marker::before { left: 13px; top: 0; width: 2px; height: 28px; }
+.selected-marker::after { top: 13px; left: 0; height: 2px; width: 28px; }
+.sym-selected { position: relative; display: inline-block; width: 14px; height: 14px; flex: none; }
+.sym-selected::before, .sym-selected::after { content: ""; position: absolute; background: #d81b60; }
+.sym-selected::before { left: 6px; top: 0; width: 2px; height: 14px; }
+.sym-selected::after { top: 6px; left: 0; height: 2px; width: 14px; }
 
 /* ---------- badges ---------- */
 .badge { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 12px; font-weight: 600;
@@ -139,10 +147,10 @@ button.target-marker { border: 2px solid #fff; cursor: pointer; padding: 0; }
 .badge.neutral { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); line-height: 16px; }
 
 /* ---------- legend: floating sheet on the map (top-left; scale bar and attribution stay clear) ---------- */
-.map-legend { position: absolute; top: var(--s3); left: var(--s3); z-index: 2; width: 236px;
+.map-legend { position: absolute; top: var(--s3); left: var(--s3); z-index: 2; width: 224px;
   max-height: calc(100% - 72px); overflow-y: auto; padding: var(--s2) var(--s3); background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 1px 3px rgba(30, 42, 54, 0.12); }
-.map-legend.collapsed { width: auto; max-width: 236px; }
+.map-legend.collapsed { width: auto; max-width: 224px; }
 .map-legend h3 { margin-top: var(--s2); font-size: 12px; }
 .map-legend .small { font-size: 12px; }
 .ranking-note { font-size: 12px; margin: var(--s1) 0; }
@@ -226,7 +234,7 @@ summary { cursor: pointer; color: var(--ink-2); }
 
 @media (max-width: 1000px) {
   .app, .app.rail-closed { grid-template-columns: 1fr; grid-template-rows: auto auto 60vh auto auto auto;
-    grid-template-areas: "header" "banner" "main" "inspector" "rail" "footer"; height: auto; }
+    grid-template-areas: "header" "banner" "main" "rail" "inspector" "footer"; height: auto; }
   .rail-toggle { display: none; }
   .rail-body[hidden] { display: flex !important; }
   .tabpanel { overflow: visible; }
@@ -245,7 +253,8 @@ summary { cursor: pointer; color: var(--ink-2); }
 .target-dist { color: var(--ink-2); }
 .target-line { width: 100%; }
 .target-reason { font-size: 13px; line-height: 1.4; color: var(--ink); }
-.row.opacity { display: grid; grid-template-columns: auto 1fr 40px; gap: var(--s2); cursor: default; }
+.row.opacity { display: grid; grid-template-columns: 1fr 40px; gap: 2px var(--s2); cursor: default; margin: var(--s2) 0; }
+.row.opacity > span:first-child { grid-column: 1 / -1; }
 .row.opacity .num { text-align: right; }
 .presets { margin: var(--s2) 0 var(--s3); }
 .preset-group { margin: var(--s2) 0; }
@@ -275,3 +284,18 @@ h4 { font-size: 13px; margin: var(--s3) 0 var(--s1); color: var(--ink-2); }
 .evidence-table td { text-align: right; }
 .evidence-table thead th { font-weight: 600; color: var(--ink-2); }
 .drivers-raw { padding-left: 18px; margin: var(--s1) 0; }
+.onboarding .steps { padding-left: 18px; margin: var(--s2) 0; }
+.onboarding .steps li { margin: var(--s1) 0; }
+.conf-bar { display: flex; height: 10px; border-radius: 2px; overflow: hidden; margin: var(--s2) 0; }
+.conf-bar .seg.high { background: var(--c-high); }
+.conf-bar .seg.medium { background: var(--c-medium); }
+.conf-bar .seg.low { background: var(--c-low); }
+.conf-legend { list-style: none; padding: 0; margin: 0 0 var(--s2); display: grid; gap: 2px; }
+.map-legend .about { margin: var(--s1) 0 0; }
+.map-legend .about > summary { font-size: 12px; }
+.map-legend .ranking-note { margin: var(--s1) 0 0; }
+.map-legend .keys { margin-top: var(--s2); border-top: 1px solid var(--rule); padding-top: var(--s2); }
+.layer-group { margin: var(--s2) 0; }
+.layer-group > summary { font-weight: 600; color: var(--ink); padding: var(--s1) 0; }
+.layer-group fieldset { margin: 0; }
+.group-note { margin: var(--s2) 0 0; }

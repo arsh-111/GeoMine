@@ -15,6 +15,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 setWorkerUrl(workerUrl);
+import type { FeatureCollection } from "geojson";
 import { useEffect, useRef, useState } from "react";
 import { type DepositCollection, type LayerInfo, type Target, layerImageUrl } from "../api/client";
 import { BASE_LAYERS, type BaseLayer, OVERLAY_LAYERS, type OverlayLayer } from "../lib/legend";
@@ -49,15 +50,19 @@ export interface MapViewProps {
   deposits: DepositCollection | null;
   targets: Target[];
   selected: { lat: number; lon: number } | null;
+  /** True outline of the selected 2 km cell as a closed [lon, lat] ring, or null when it cannot be computed. */
+  selectedRing: [number, number][] | null;
   flyTo: { lat: number; lon: number; key: number } | null;
   onPick: (lat: number, lon: number) => void;
   onBasemapError: () => void;
 }
 
 const srcId = (name: string) => `img-${name}`;
+const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export function MapView(props: MapViewProps) {
-  const { layers, baseLayer, overlays, overlayOpacity, baseOpacity, deposits, targets, selected, flyTo } = props;
+  const { layers, baseLayer, overlays, overlayOpacity, baseOpacity, deposits, targets, selected, selectedRing, flyTo } =
+    props;
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -129,6 +134,12 @@ export function MapView(props: MapViewProps) {
           "circle-stroke-width": 3,
         },
       });
+      m.addSource("selected-cell", { type: "geojson", data: EMPTY });
+      // white halo under an accent line: readable on both ends of the viridis ramp
+      m.addLayer({ id: "selected-cell-halo", type: "line", source: "selected-cell",
+        paint: { "line-color": "#ffffff", "line-width": 4 } });
+      m.addLayer({ id: "selected-cell", type: "line", source: "selected-cell",
+        paint: { "line-color": "#d81b60", "line-width": 2 } });
       setReady(true);
     });
     m.on("click", (ev: MapMouseEvent) => onPick.current(ev.lngLat.lat, ev.lngLat.lng));
@@ -194,13 +205,21 @@ export function MapView(props: MapViewProps) {
     const m = map.current;
     if (!ready || !m || !selected) return;
     const el = document.createElement("div");
-    el.className = "selected-marker";
+    el.className = "selected-marker"; // crosshair: readable at every zoom, unlike the cell outline
     el.setAttribute("aria-hidden", "true");
     const mk = new Marker({ element: el }).setLngLat([selected.lon, selected.lat]).addTo(m);
     return () => {
       mk.remove();
     };
   }, [ready, selected]);
+
+  useEffect(() => {
+    const src = map.current?.getSource("selected-cell") as GeoJSONSource | undefined;
+    if (!ready || !src) return;
+    src.setData(selectedRing
+      ? { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [selectedRing] } }
+      : EMPTY);
+  }, [ready, selectedRing]);
 
   useEffect(() => {
     const m = map.current;

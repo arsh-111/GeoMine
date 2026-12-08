@@ -39,7 +39,7 @@ const { MapView } = await import("./MapView");
 const layers = layersJson as unknown as LayerInfo[];
 const props = {
   layers, baseLayer: "score" as const, overlays: { confidence: true, uncertainty: false, pubag_disagreement: false },
-  overlayOpacity: 0.7, baseOpacity: 0.8, deposits: null, targets: [], selected: null, flyTo: null,
+  overlayOpacity: 0.7, baseOpacity: 0.8, deposits: null, targets: [], selected: null, selectedRing: null, flyTo: null,
   onPick: () => {}, onBasemapError: () => {},
 };
 

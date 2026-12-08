@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   type DepositCollection,
   type Health,
   type LayerInfo,
+  type Meta,
   type Target,
   getDeposits,
   getExplanation,
   getHealth,
   getLayers,
+  getMeta,
   getTargets,
 } from "./api/client";
 import { AskPanel } from "./components/AskPanel";
@@ -18,12 +20,15 @@ import { Legend } from "./components/Legend";
 import { MapView } from "./components/MapView";
 import { Tabs } from "./components/Tabs";
 import { TargetList, type TargetsState } from "./components/TargetList";
+import { Onboarding } from "./components/location/Onboarding";
 import { RANKING_NOTE, errorMessage } from "./lib/format";
+import { cellRing, parseCellId, parseGrid } from "./lib/grid";
 import { type BaseLayer, type ContinuousLegend, type OverlayLayer, parseLegend } from "./lib/legend";
 import { initialSelection, selectionReducer } from "./state/selection";
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
+  const [meta, setMeta] = useState<Meta | null | undefined>(undefined); // undefined: loading; null: failed
   const [layers, setLayers] = useState<LayerInfo[]>([]);
   const [deposits, setDeposits] = useState<DepositCollection | null>(null);
   const [startupError, setStartupError] = useState<unknown>(null);
@@ -53,6 +58,8 @@ export default function App() {
         setDeposits(d);
       })
       .catch(setStartupError);
+    // optional: onboarding, the cell outline and the model tab use it; a failure must not block the map
+    getMeta().then(setMeta).catch(() => setMeta(null));
   }, []);
 
   const loadTargets = useCallback((n: number, minKm: number) => {
@@ -99,7 +106,15 @@ export default function App() {
     [focus],
   );
 
-  const selected = selection.status === "idle" ? null : { lat: selection.lat, lon: selection.lon };
+  // crosshair at the clicked point while loading, then at the explained cell's centre
+  const selected = selection.status === "ready" ? { lat: selection.data.lat, lon: selection.data.lon }
+    : selection.status === "idle" ? null : { lat: selection.lat, lon: selection.lon };
+  const selectedCellId = selection.status === "ready" ? selection.data.cell_id : undefined;
+  const selectedRing = useMemo(() => {
+    const grid = parseGrid(meta?.grid);
+    const rc = selectedCellId ? parseCellId(selectedCellId) : null;
+    return grid && rc ? cellRing(grid, rc.row, rc.col) : null;
+  }, [meta, selectedCellId]);
   const byName = new Map(layers.map((l) => [l.name, l]));
   const activeOverlays = (Object.keys(overlays) as OverlayLayer[])
     .filter((o) => overlays[o])
@@ -192,6 +207,7 @@ export default function App() {
           deposits={deposits}
           targets={targets.status === "ready" ? targets.targets : []}
           selected={selected}
+          selectedRing={selectedRing}
           flyTo={flyTo}
           onPick={explain}
           onBasemapError={() => setBasemapError(true)}
@@ -214,6 +230,7 @@ export default function App() {
                   ramp={scoreRamp}
                   base={base}
                   onBackToAnswer={fromCitation ? () => setInspectorTab("ask") : undefined}
+                  idle={<Onboarding meta={meta} />}
                 />
               ),
             },
