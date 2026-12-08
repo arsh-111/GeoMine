@@ -3,7 +3,7 @@
 Branch `upgrade/mlpipeline`. The research notebook `Colab/GeoMine_Complete.ipynb` was a reference only. Nothing
 from it is imported; the PU-bagging idea was re-implemented inside this repo's leakage-safe pipeline.
 Results: `reports/validation.md` (sections "Model selection", "PU bagging", "Exploratory") and
-`reports/baseline_sensitivity.md`. Before/after benchmarks: `reports/upgrade_benchmarks.md`.
+`reports/baseline_sensitivity.md`.
 
 ## 1. What was added
 

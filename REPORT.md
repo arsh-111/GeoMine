@@ -93,12 +93,12 @@ The decomposition is exact: score = 100 − Σ component deductions = floor + Σ
    - The baseline transfers best: capture@10 of 0.89 on Tennant Creek and 0.50 on Cloncurry.
 3. **The buffer is decisive.** At 25 km, capture@10 drops to 0.36 for Model A and 0.40 for Model B: two folds keep only 3–4 training positives.
 4. **Random CV is optimistic** (shown as a contrast only): Model A's capture@10 is 0.92 under random CV versus 0.80 under spatial CV.
-5. **PU bagging does not replace the baseline** (upgrade; rule written before the run, `docs/model_selection_protocol.md`). Mean-fold AUC 0.870 vs 0.903, delta −0.034 [−0.19, +0.12], worst fold 0.638 vs 0.798. Model B passes every metric check (+0.029 [+0.015, +0.071]) but has no exact layer-level attribution, a validity condition fixed beforehand, so the served score is unchanged. Details: `docs/ml_upgrade.md`, `reports/upgrade_benchmarks.md`.
+5. **PU bagging does not replace the baseline** (upgrade; rule written before the run, `docs/model_selection_protocol.md`). Mean-fold AUC 0.870 vs 0.903, delta −0.034 [−0.19, +0.12], worst fold 0.638 vs 0.798. Model B passes every metric check (+0.029 [+0.015, +0.071]) but has no exact layer-level attribution, a validity condition fixed beforehand, so the served score is unchanged. Details: `docs/ml_upgrade.md`.
 6. **Small-N variance.** Per-fold capture@10 ranges from 0.24 to 1.00 for the baseline. With 25 cells, one cell is 0.04 of capture.
 
 **Decision:** the API serves the **label-free baseline**. Models A and B are shown alongside as comparisons, with exact linear attributions.
 
-**Stretch work** (`reports/ablation_uncertainty.md`):
+**Stretch work** (`scripts/stretch_uncertainty_ablation.py`; run with `python scripts/run_all.py --with-optional`):
 - **Uncertainty.** Model A was refitted 55 times. 81 % of cells with a mean percentile ≥ 90 stay in the top 10 % in at least 80 % of refits. The spread is largest *near* known districts (std 12.1 percentile points within 25 km, 7.9 beyond 250 km). So it measures refit instability, not extrapolation risk, and the coverage flags cover extrapolation separately.
 - **Ablations** (reported, never used to choose the design):
   - Removing deposition costs the baseline 0.16 capture@10 [−0.48, +0.06] and leaves Model A unchanged.

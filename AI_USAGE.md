@@ -39,7 +39,7 @@ Dates are commit dates; the **Hours** column is for the developer.
 
 | Phase | Mistake | Caught by | Fix |
 |---|---|---|---|
-| 1 | Guessed GA code `D` = deposition, `T` = thermal | Decoding GA's assessment-criteria workbook during the layer audit | Corrected to D = energy, T = deposition; recorded in `reports/phase1_summary.md` |
+| 1 | Guessed GA code `D` = deposition, `T` = thermal | Decoding GA's assessment-criteria workbook during the layer audit | Corrected to D = energy, T = deposition |
 | 4 | First reliability rule was degenerate (96 % of cells thin, 91 % low) | Reviewing flag distributions before use | Revised once, using label-free distributions only (`configs/explanations.yaml`) |
 | 5 | Production build could not load the MapLibre worker; nginx served `.mjs` with the wrong MIME type; a 422 showed raw JSON | Headless-Chrome check of the built Docker UI (unit tests passed) | `setWorkerUrl`, an nginx MIME rule, a friendly error message |
 | 6 | Shell heredoc edits turned regex `\b` into backspace characters | Failing unit tests | Re-edited with the file editor and verified |
@@ -59,8 +59,8 @@ Dates are commit dates; the **Hours** column is for the developer.
 - **Tests:** pytest covers leakage guards, folds, labels, grid/CRS, exact explanation sums, metrics on toy cases, every API endpoint and the analyst. The Ollama provider tests are mocked and labelled as such.
   - Frontend: Vitest, `tsc` and ESLint, also enforced in the frontend Docker build.
   - Test results are only reported after being run.
-- **End-to-end:** the clean `git clone` reproducibility run, with artefacts compared against the development build (`reports/phase7_reproducibility.md`).
+- **End-to-end:** the clean `git clone` reproducibility run, with artefacts compared against the development build.
   - Docker Compose health checks.
-  - Headless-Chrome walkthroughs with screenshots (`reports/figures/phase5`, `phase6`).
+  - Headless-Chrome walkthroughs with screenshots.
 - **Analyst:** real `POST /ask` responses for both providers; the grounding result and failure reason are stored per question (`eval/`).
 - **Report length:** `REPORT.md` was rendered to A4 PDF (`scripts/render_report_html.py` + headless Chrome) and is 4 pages.
