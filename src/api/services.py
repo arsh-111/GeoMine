@@ -216,6 +216,11 @@ def targets(
         else:
             drv = drivers_for(store, r)
             texts, reason, mpct = [d.text for d in drv], one_line_reason(drv), None
+        # the keys store.order sorts ties by, so clients can show why tied scores are in this order
+        tie = {} if model == "model_PUBAG" else {
+            "tiebreak_model_A_percentile": float(r["pct_A"]),
+            "tiebreak_refit_pct_std": float(r["pct_std"]),
+        }
         out.append(
             S.Target(
                 rank=rank,
@@ -229,6 +234,7 @@ def targets(
                 reason=reason,
                 top_drivers=texts,
                 model_percentile=mpct,
+                **tie,
             )
         )
     return S.TargetsResponse(

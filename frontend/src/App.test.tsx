@@ -61,11 +61,11 @@ describe("App", () => {
     const seen = stubApi();
     render(<App />);
     await userEvent.click(await screen.findByRole("tab", { name: "Ask analyst" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Q2/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Five best targets/ }));
     await userEvent.click(await screen.findByRole("button", { name: /Show target 1 on the map/ }));
     // the inspector switches to the explanation of the cited cell
     await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeVisible());
-    expect(screen.getByRole("tab", { name: "Explain" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Location" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Back to answer" })).toHaveFocus(); // focus not lost to <body>
     expect(seen).toContain("/api/ask");
     // and the answer survived the tab switch: "Back to answer" shows it again

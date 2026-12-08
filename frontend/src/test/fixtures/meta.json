@@ -1,0 +1,219 @@
+{
+  "region": {
+    "name": "Tennant Creek - Mount Isa (northern Australia)",
+    "study_area": {
+      "crs_source": "EPSG:4283",
+      "crs_metric": "EPSG:3577",
+      "lon_min": 130.25,
+      "lon_max": 142.12,
+      "lat_min": -22.55,
+      "lat_max": -13.11
+    },
+    "grid_footprint_lonlat": [
+      132.794677734,
+      -21.69048584,
+      141.514677734,
+      -14.18548584
+    ]
+  },
+  "grid": {
+    "cell_size_m": 2000,
+    "nrows": 434,
+    "ncols": 479,
+    "x_min": 80000,
+    "y_max": -1502000,
+    "n_valid_cells": 191718,
+    "cell_id_format": "c_{row}_{col}"
+  },
+  "crs": {
+    "grid": "EPSG:3577",
+    "input": "EPSG:4283",
+    "overlays": "EPSG:3857 PNG, lon/lat bounds"
+  },
+  "sources": [
+    {
+      "key": "iocg_potential",
+      "url": "https://d28rz98at9flks.cloudfront.net/130587/130587_00_1.zip",
+      "role": "primary"
+    },
+    {
+      "key": "deposits_appendix_a",
+      "url": "https://d28rz98at9flks.cloudfront.net/149917/149917_01_1.xlsx",
+      "role": "primary"
+    },
+    {
+      "key": "ref_report",
+      "url": "https://d28rz98at9flks.cloudfront.net/149917/149917_00_0.pdf",
+      "role": "reference"
+    },
+    {
+      "key": "ref_appendix_b",
+      "url": "https://d28rz98at9flks.cloudfront.net/149917/149917_02_0.xlsx",
+      "role": "reference"
+    },
+    {
+      "key": "ref_appendix_c",
+      "url": "https://d28rz98at9flks.cloudfront.net/149917/149917_03_0.xlsx",
+      "role": "reference"
+    },
+    {
+      "key": "ref_appendix_d",
+      "url": "https://d28rz98at9flks.cloudfront.net/149917/149917_04_0.xlsx",
+      "role": "reference"
+    }
+  ],
+  "model_versions": {
+    "baseline": "baseline-363212d8",
+    "model_A": "modelA-C0.003-07bff567",
+    "model_B": "modelB-babcd3c3",
+    "model_PUBAG": "modelPUBAG-C1-n20-cb5269cb"
+  },
+  "primary_score": "baseline",
+  "validation": {
+    "served_model": "baseline",
+    "selection": {
+      "rule": "docs/model_selection_protocol.md (mean-fold AUC primary; >= 0.02 gain with paired bootstrap CI > 0; capture@10 and worst-fold guards; exact layer-level attribution required)",
+      "selected": "baseline",
+      "changed": false,
+      "candidates": {
+        "model_B": {
+          "delta_mean_fold_auc": 0.029,
+          "ci_95": [
+            0.0152,
+            0.0707
+          ],
+          "qualifies": false,
+          "failed_checks": [
+            "layer_level_attribution"
+          ]
+        },
+        "model_A": {
+          "delta_mean_fold_auc": -0.0773,
+          "ci_95": [
+            -0.2794,
+            0.1221
+          ],
+          "qualifies": false,
+          "failed_checks": [
+            "min_improvement",
+            "ci_lower_above_zero",
+            "worst_fold_guard"
+          ]
+        },
+        "model_PUBAG": {
+          "delta_mean_fold_auc": -0.0337,
+          "ci_95": [
+            -0.1853,
+            0.1204
+          ],
+          "qualifies": false,
+          "failed_checks": [
+            "min_improvement",
+            "ci_lower_above_zero",
+            "worst_fold_guard"
+          ]
+        }
+      }
+    },
+    "selection_metric": "mean of per-fold ROC-AUC over the outer spatial folds",
+    "method": "spatial block CV: 5 folds, 50 km blocks, 10 km buffer; pooled out-of-fold within-fold percentiles",
+    "n_positive_cells_tested": 25,
+    "n_deposits_tested": 28,
+    "primary_metric": "capture rate at 10 % of area (AUC is biased: unlabelled cells are not negatives)",
+    "metrics": [
+      {
+        "method": "baseline",
+        "n_pos_cells": 25,
+        "auc": 0.904,
+        "auc_ci": "[0.80, 0.96]",
+        "capture@5": 0.6,
+        "capture@5_ci": "[0.23, 0.83]",
+        "capture@10": 0.72,
+        "capture@10_ci": "[0.41, 0.91]",
+        "capture@20": 0.76,
+        "capture@20_ci": "[0.50, 0.91]",
+        "mean_fold_auc": 0.9033,
+        "worst_fold_auc": 0.798
+      },
+      {
+        "method": "model_A",
+        "n_pos_cells": 25,
+        "auc": 0.826,
+        "auc_ci": "[0.58, 0.98]",
+        "capture@5": 0.72,
+        "capture@5_ci": "[0.41, 0.92]",
+        "capture@10": 0.8,
+        "capture@10_ci": "[0.52, 1.00]",
+        "capture@20": 0.8,
+        "capture@20_ci": "[0.52, 1.00]",
+        "mean_fold_auc": 0.826,
+        "worst_fold_auc": 0.601
+      },
+      {
+        "method": "model_B",
+        "n_pos_cells": 25,
+        "auc": 0.933,
+        "auc_ci": "[0.86, 0.97]",
+        "capture@5": 0.64,
+        "capture@5_ci": "[0.29, 0.86]",
+        "capture@10": 0.76,
+        "capture@10_ci": "[0.50, 0.91]",
+        "capture@20": 0.84,
+        "capture@20_ci": "[0.61, 0.97]",
+        "mean_fold_auc": 0.9323,
+        "worst_fold_auc": 0.862
+      },
+      {
+        "method": "model_PUBAG",
+        "n_pos_cells": 25,
+        "auc": 0.87,
+        "auc_ci": "[0.69, 0.98]",
+        "capture@5": 0.68,
+        "capture@5_ci": "[0.33, 0.89]",
+        "capture@10": 0.8,
+        "capture@10_ci": "[0.52, 1.00]",
+        "capture@20": 0.8,
+        "capture@20_ci": "[0.52, 1.00]",
+        "mean_fold_auc": 0.8696,
+        "worst_fold_auc": 0.638
+      },
+      {
+        "method": "GA_comprehensive",
+        "n_pos_cells": 25,
+        "auc": 0.881,
+        "auc_ci": "[0.77, 0.94]",
+        "capture@5": 0.48,
+        "capture@5_ci": "[0.00, 0.77]",
+        "capture@10": 0.6,
+        "capture@10_ci": "[0.20, 0.87]",
+        "capture@20": 0.774,
+        "capture@20_ci": "[0.50, 0.92]",
+        "mean_fold_auc": 0.881,
+        "worst_fold_auc": 0.695
+      },
+      {
+        "method": "GA_coverage",
+        "n_pos_cells": 25,
+        "auc": 0.788,
+        "auc_ci": "[0.68, 0.90]",
+        "capture@5": 0.36,
+        "capture@5_ci": "[0.10, 0.74]",
+        "capture@10": 0.36,
+        "capture@10_ci": "[0.10, 0.74]",
+        "capture@20": 0.48,
+        "capture@20_ci": "[0.25, 0.80]",
+        "mean_fold_auc": 0.7878,
+        "worst_fold_auc": 0.702
+      }
+    ],
+    "ga_caveat": "GA maps were built knowing deposit locations: optimistic reference, not like-for-like.",
+    "report": "reports/validation.md"
+  },
+  "confidence_counts": {
+    "high": 30105,
+    "medium": 92630,
+    "low": 68983
+  },
+  "attribution": "Contains data from Geoscience Australia, licensed under CC BY 4.0. Murr et al. (2019) IOCG mineral potential assessment; Huston et al. (2021; 2024 update) major Australian mineral deposits.",
+  "interpretation": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only."
+}

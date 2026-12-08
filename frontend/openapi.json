@@ -1260,6 +1260,30 @@
             "title": "Score",
             "type": "number"
           },
+          "tiebreak_model_A_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "baseline ranking only: Model A regional percentile, first tie-break key (higher first)",
+            "title": "Tiebreak Model A Percentile"
+          },
+          "tiebreak_refit_pct_std": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "baseline ranking only: Model A refit spread (percentile points), second tie-break key (lower first)",
+            "title": "Tiebreak Refit Pct Std"
+          },
           "top_drivers": {
             "items": {
               "type": "string"

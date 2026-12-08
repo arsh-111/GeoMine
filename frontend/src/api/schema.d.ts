@@ -817,6 +817,16 @@ export interface components {
              * @description baseline prospectivity score (primary)
              */
             score: number;
+            /**
+             * Tiebreak Model A Percentile
+             * @description baseline ranking only: Model A regional percentile, first tie-break key (higher first)
+             */
+            tiebreak_model_A_percentile?: number | null;
+            /**
+             * Tiebreak Refit Pct Std
+             * @description baseline ranking only: Model A refit spread (percentile points), second tie-break key (lower first)
+             */
+            tiebreak_refit_pct_std?: number | null;
             /** Top Drivers */
             top_drivers: string[];
         };
