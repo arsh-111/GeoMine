@@ -79,9 +79,15 @@ export const getTargets = (n: number, minKmFromKnown: number) =>
 export const getDeposits = () =>
   unwrap<unknown>(client.GET("/layers/deposits.geojson")).then((d) => d as DepositCollection);
 
-/** Grounded analyst. `context` is the map-selected cell ("this cell" / "here"). */
-export const askAnalyst = (question: string, context?: { lat: number; lon: number } | null) =>
-  unwrap<AskResponse>(client.POST("/ask", { body: { question, context: context ?? null } }));
+export type AskTurn = components["schemas"]["AskTurn"];
+
+/** Grounded analyst. `context` is the map-selected cell ("this cell" / "here"); `history` holds earlier
+ * turns of THIS conversation (the server re-fetches every fact with tools; history is context only). */
+export const askAnalyst = (
+  question: string,
+  context?: { lat: number; lon: number } | null,
+  history: AskTurn[] = [],
+) => unwrap<AskResponse>(client.POST("/ask", { body: { question, context: context ?? null, history } }));
 
 /** URL of a pre-rendered overlay PNG (loaded by MapLibre as an image source). */
 export const layerImageUrl = (name: string) => `${API_BASE}/layers/${encodeURIComponent(name)}.png`;

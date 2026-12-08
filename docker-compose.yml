@@ -33,6 +33,30 @@ services:
       - "host.docker.internal:host-gateway"   # host Ollama on Linux (Docker Desktop resolves it already)
     restart: "no"
 
+  # Optional MCP server (FastMCP, streamable HTTP at http://localhost:8001/mcp): same image and same service
+  # code as the API.  docker compose --profile mcp up
+  # For stdio clients instead: docker run --rm -i -v "${PWD}/data:/app/data:ro" geomine-api python -m src.mcp_server
+  mcp:
+    image: geomine-api
+    profiles: ["mcp"]
+    command: ["python", "-m", "src.mcp_server"]
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    volumes:
+      - ./data:/app/data:ro
+    environment:
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+      LLM_PROVIDER: "${LLM_PROVIDER:-deterministic}"
+      LLM_FALLBACK_TO_DETERMINISTIC: "${LLM_FALLBACK_TO_DETERMINISTIC:-true}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+    healthcheck:
+      disable: true   # the API image's healthcheck polls :8000/health, which this service does not serve
+    restart: "no"
+
   frontend:
     build:
       context: ./frontend

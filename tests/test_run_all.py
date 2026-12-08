@@ -23,7 +23,9 @@ def test_step_order_is_pipeline_order():
         "ga_reference",
         "train_evaluate",
         "failure_analysis",
-        "stretch",
+        "uncertainty",
+        "ablations",
+        "baseline_sensitivity",
         "explanations",
         "layers",
     ]
@@ -35,6 +37,13 @@ def test_only_and_skip():
     assert [n for n, _ in run_all.select_steps(["features", "baseline"], None)] == ["features", "baseline"]
     sel = [n for n, _ in run_all.select_steps(None, ["inventory", "layer_audit"])]
     assert "inventory" not in sel and sel[0] == "download" and sel[-1] == "layers"
+
+
+def test_optional_ablations_only_on_request():
+    default = [n for n, _ in run_all.select_steps(None, None)]
+    assert "ablations" not in default and "uncertainty" in default
+    assert "ablations" in [n for n, _ in run_all.select_steps(None, None, with_optional=True)]
+    assert [n for n, _ in run_all.select_steps(["ablations"], None)] == ["ablations"]
 
 
 def test_unknown_step_rejected():

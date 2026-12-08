@@ -46,6 +46,7 @@ def test_missing_artefacts_give_503_and_degraded_health(tmp_path):
             "/layers",
             "/layers/score.png",
             "/layers/deposits.geojson",
+            "/models",
         ):
             r = c.get(url)
             assert r.status_code == 503, url
@@ -63,7 +64,7 @@ def test_strict_startup_fails_fast(tmp_path):
 def test_health_and_meta(client):
     h = client.get("/health").json()
     assert h["status"] == "ok" and h["llm_provider"] in ("deterministic", "ollama")
-    assert set(h["model_versions"]) == {"baseline", "model_A", "model_B"}
+    assert set(h["model_versions"]) == {"baseline", "model_A", "model_B", "model_PUBAG"}
     m = client.get("/meta").json()
     assert m["primary_score"] == "baseline"
     assert m["validation"]["n_positive_cells_tested"] == 25 and m["validation"]["n_deposits_tested"] == 28
@@ -173,6 +174,26 @@ def test_targets_bbox_and_validation(client):
     for n in (0, 51):
         assert client.get("/targets", params={"n": n}).status_code == 422
     assert client.get("/targets", params={"min_km_from_known": -1}).status_code == 422
+
+
+@needs_data
+def test_models_and_pubag_targets(client):
+    m = client.get("/models").json()
+    roles = {x["name"]: x["role"] for x in m["models"]}
+    assert m["served_model"] == "baseline" and roles["baseline"] == "served"
+    assert roles["model_PUBAG"] == "experimental" and roles["model_A"] == "comparison"
+    pu = next(x for x in m["models"] if x["name"] == "model_PUBAG")
+    assert 0.5 < pu["validation"]["mean_fold_auc"] <= 1 and "integrated gradients" in pu["attribution"]
+    j = client.get("/targets", params={"n": 5, "min_km_from_known": 10, "model": "model_PUBAG"}).json()
+    ts = j["targets"]
+    assert j["model"] == "model_PUBAG" and len(ts) == 5
+    pcts = [t["model_percentile"] for t in ts]
+    assert pcts == sorted(pcts, reverse=True) and all(t["dist_any_deposit_km"] >= 10 for t in ts)
+    assert client.get("/targets", params={"model": "model_X"}).status_code == 422
+    e = client.get("/explain", params={"lat": -20.70, "lon": 140.50}).json()["ml"]["model_PUBAG"]
+    assert len(e["top_drivers"]) == 3 and e["ensemble_disagreement"]["member_percentile_std"] >= 0
+    # integrated gradients reconstruct this cell's ensemble log-odds from the reference
+    assert sum(e["feature_contributions"].values()) + e["intercept"] == pytest.approx(e["log_odds"], abs=1e-3)
 
 
 @needs_data

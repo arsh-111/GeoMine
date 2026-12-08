@@ -6,6 +6,7 @@ The prototype ranks 191,718 cells of 2 km (EPSG:3577) across the Tennant Creek �
 - **The served score is a label-free mineral-system baseline.** It combines the source, energy, pathway and deposition components in a weighted geometric mean, with an exact per-layer explanation.
 - **It was validated against two PU logistic models, a GBDT and both of GA's maps,** under 50 km spatial block CV with bootstrap confidence intervals. None of the data-driven models beats the baseline significantly, and the 30-layer model fails cross-district transfer (`REPORT.md`).
 - **A FastAPI service and a React/MapLibre map** show the score, components, uncertainty, targets and explanations.
+- **An experimental PU-bagging ensemble** (20 logistic regressions, fold-internal 20:1 background bags) was added and evaluated under a selection rule written before the run. It did not qualify (mean-fold AUC 0.870 vs the baseline's 0.903), so it is served only as a labelled comparison layer (`docs/ml_upgrade.md`).
 - **A grounded analyst answers questions** through the same API. A local LLM (Ollama) or the default deterministic mode drafts the answer, and a numeric grounding check vets it.
 
 Scores are a **relative ranking, not a probability**.
@@ -16,6 +17,9 @@ Scores are a **relative ranking, not a probability**.
 | Analyst evaluation | [`eval/README.md`](eval/README.md) |
 | How AI tools were used | [`AI_USAGE.md`](AI_USAGE.md) |
 | Demo script | [`docs/demo_script.md`](docs/demo_script.md) |
+| Codebase walkthrough (flows, key files, how to extend) | [`docs/codebase_walkthrough.md`](docs/codebase_walkthrough.md) |
+| Runtime benchmarks and equivalence checks | [`reports/final_optimization_and_cleanup.md`](reports/final_optimization_and_cleanup.md) |
+| ML upgrade (PU bagging, selection rule, MCP, rollback) | [`docs/ml_upgrade.md`](docs/ml_upgrade.md), [`docs/model_selection_protocol.md`](docs/model_selection_protocol.md), [`reports/upgrade_benchmarks.md`](reports/upgrade_benchmarks.md) |
 | Clean-checkout verification | [`reports/phase7_reproducibility.md`](reports/phase7_reproducibility.md) |
 
 ## Quickstart (Docker, PowerShell or bash)
@@ -30,7 +34,8 @@ docker compose up --build                                                     # 
 
 - **Step 1** downloads about 100 MB from GA and verifies the size and SHA-256 of each file. It then runs every step: inventory, layer audit, grid, labels, features, baseline, GA reference, training/CV, failure analysis, uncertainty/ablations, explanations and overlays. Outputs go to `data/` (gitignored) and `reports/`.
   - Disk: about 6 GB once data are extracted.
-  - Time: about 45 min on a 16 GB laptop without a GPU (measured from a clean clone; `reports/phase7_reproducibility.md`). Most of it is the inventory (17 min), training/CV (8 min) and uncertainty refits (10 min).
+  - Time (mandatory steps, uncached, downloads included, 16 GB laptop without a GPU): **21.0 and 24.9 min measured** in two valid clean runs on 2026-12-07, plus about 9 s for `docker compose up` (`reports/final_optimization_and_cleanup.md`). The five spatial-CV folds are fitted in parallel processes, which took training and validation from 11–19 min down to 7–8 min. Step times vary up to 2–3× with host load. Exact raster statistics in the inventory (19 min) are used by no later step and are optional (`python scripts/inventory.py`).
+  - Optional: `python scripts/run_all.py --with-optional` adds the exploratory component ablations (`reports/ablation_uncertainty.md`, about 8 min).
 - **Step 2** runs no pipeline work. The API container refuses to start (exit 3) if step 1 has not produced its artefacts.
 - **Port already in use?** Set a different host port:
   - PowerShell: `$env:UI_PORT="8081"; docker compose up --build`
@@ -48,13 +53,16 @@ flowchart LR
   subgraph P [Step 1: scripts/run_all.py in geomine-pipeline image]
     D[download + checksums] --> I[inventory + layer audit] --> G[2 km EPSG:3577 grid] --> L[labels<br/>deposit_classes.yaml]
     G --> F[features<br/>features.yaml] --> B[label-free baseline]
-    F --> M[PU models A/B + GBDT<br/>spatial block CV] --> V[validation, failure analysis,<br/>uncertainty, ablations]
+    F --> M[PU models A/B, GBDT, PU bagging<br/>spatial block CV + selection rule] --> V[validation, failure analysis,<br/>uncertainty, ablations]
     B --> E[explanations + reliability flags] --> O[PNG overlays + GeoJSON]
   end
   P --> A[(data/outputs + reports/)]
   A -->|read-only mount| API[FastAPI api<br/>/health /meta /cell /explain<br/>/targets /layers POST /ask]
   API --> AN[analyst: guard -> provider -> grounding -> fallback]
   AN -.optional.-> OL[Ollama local LLM]
+  AN -.opt-in.-> GQ[Groq openai/gpt-oss-20b]
+  A -->|read-only mount| MCP[FastMCP server<br/>stdio or HTTP :8001/mcp]
+  MCP --> AN
   UI[React + MapLibre<br/>nginx frontend] -->|/api proxy| API
 ```
 
@@ -77,8 +85,9 @@ All endpoints are typed (Pydantic). OpenAPI is served at `/docs`; through the UI
 | `GET /meta` | region, grid, CRS, sources, model versions, validation metrics (incl. deposits tested), attribution |
 | `GET /cell?lat=&lon=` | score, percentile, components, confidence for one cell |
 | `GET /explain?lat=&lon=` | adds the exact decomposition, top 3 layer-level drivers, coverage flags, Model A/B attributions and read-only GA values |
-| `GET /targets?n=&min_km_from_known=&bbox=` | spatially separated top cells with one-line reasons; distance to known deposits is a post-hoc filter |
-| `GET /layers`, `/layers/{name}.png`, `/layers/{name}/meta` | pre-rendered overlays (score, 4 components, Models A/B, confidence, uncertainty) with bounds and legend |
+| `GET /targets?n=&min_km_from_known=&bbox=&model=` | spatially separated top cells with one-line reasons; distance to known deposits is a post-hoc filter; `model=model_PUBAG` ranks by the experimental PU-bagging model |
+| `GET /models` | every model with role (served / comparison / experimental), version, attribution method, out-of-fold metrics and the selection-rule outcome |
+| `GET /layers`, `/layers/{name}.png`, `/layers/{name}/meta` | pre-rendered overlays (score, 4 components, Models A/B, PU bagging, confidence, uncertainty, PU member disagreement) with bounds and legend |
 | `GET /layers/deposits.geojson`, `/layers/targets.geojson` | deposits and targets |
 | `POST /ask` | analyst answer, tool calls, citations, `provider`, `fallback_used`, `grounded` |
 
@@ -104,9 +113,29 @@ Copy `.env.example` to `.env`; Compose reads it. No variable is needed for the d
 | `GROQ_MAX_WAIT_S`, `GROQ_RATE_LIMIT_RETRIES` | `20`, `2` | On a 429, wait for `retry-after` / reset headers up to this long, this many times, then fall back |
 | `GEOMINE_STRICT_STARTUP` | `true` | API exits if step-1 artefacts are missing (else data endpoints return 503) |
 | `GEOMINE_DATA_DIR` | `data` | artefact directory (local runs) |
-| `API_PORT` / `UI_PORT` | `8000` / `8080` | host ports in Compose |
+| `API_PORT` / `UI_PORT` / `MCP_PORT` | `8000` / `8080` / `8001` | host ports in Compose (`MCP_PORT` only with `--profile mcp`) |
+| `MCP_TRANSPORT`, `MCP_HOST` | `stdio`, `127.0.0.1` | MCP server transport (`stdio` or `streamable-http`) and bind address; the compose `mcp` service sets `streamable-http` on `0.0.0.0` inside the container |
 
-**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used by default. **Opt-in:** `LLM_PROVIDER=groq` with a `GROQ_API_KEY` sends the question and that request's tool outputs to Groq; its answers pass the same grounding validator and fall back to deterministic on a missing key, rate limit or ungrounded answer. Groq eval with `openai/gpt-oss-20b` (free tier, 20 s between questions, `GROQ_MAX_WAIT_S=60`): its own answer was accepted (grounded) on 14 of 15 tool-routed questions; final pass 8/10 primary and 7/8 secondary, because three grounded answers missed a question's criteria (Q5, Q8, R5; `eval/README.md`). With the default 20 s wait cap and 5 s spacing, 10 of 15 fell back on the free-tier token limit (`eval/archive/results_groq_run1_wait20.json`).
+**LLM providers:** the default is `deterministic`, which needs no setup and no network. The optional local provider is **Ollama**, measured with `qwen2.5:1.5b` on a 16 GB CPU laptop. Its own answer passed grounding on 4 of 15 tool-routed questions; the rest fell back (`eval/README.md`). No hosted or paid LLM service is used by default. **Opt-in Groq (hosted, free tier):** `LLM_PROVIDER=groq` with `GROQ_API_KEY` uses `openai/gpt-oss-20b` through Groq's OpenAI-compatible chat completions with native tool calling. The question, up to 6 earlier turns of the same conversation, and that request's tool outputs are sent to Groq. To get a key, sign in at https://console.groq.com/keys and paste the key into your untracked `.env` (`GROQ_API_KEY=...`, with no comment on the same line). The key is never logged or returned. Run the evaluation with `docker run --rm --env-file .env -e GROQ_MAX_WAIT_S=60 -v "${PWD}:/app" geomine-pipeline python eval/run_eval.py --provider groq --pause-s 20`.
+
+**Analyst agent loop:**
+1. **Policy guard.** Questions about drilling, tenure, prices, probability or rule overrides never reach the LLM.
+2. **LLM tool loop.** The LLM chooses tools; each call is validated and executed in-process by the same services as the REST routes; the loop is bounded.
+3. **Grounding validator.** Every number in the answer is checked against the tool outputs, as are labels: a percentile may not be called a score, and AUC is not accuracy. Wording rules apply too: no probability, guarantee or "confirmed negatives".
+4. **One rewrite.** On a grounding failure the LLM gets one rewrite, with the unsupported claims listed.
+5. **Deterministic fallback.** If the rewrite still fails, the deterministic answer is used. If even that is ungrounded, the answer is withheld.
+
+Earlier turns are context only: their numbers are never accepted as evidence. Without an LLM, with a missing or invalid key, on 429 or timeout, the analyst answers deterministically and flags `fallback_used`; the map, explanations and targets do not depend on the LLM.
+
+Groq results (2026-12-07, `eval/README.md`, `reports/ai_analyst_final_validation.md`):
+
+| Run | Q1–Q10 | R1–R8 | Unseen + paraphrases | Multi-turn turns |
+|---|---|---|---|---|
+| Initial (code before this work) | 8/10 | 6/8 | — | — |
+| Final | 10/10 | 6/8 | 10/10 | 4/4 |
+
+- **Grounding.** In the final run, 511/511 numbers in final answers were supported, over 27 answers that contain numbers; 5 answers contain none.
+- **Fallback.** The LLM's own answer was accepted on 24 of 28 tool-routed questions; 4 fell back (2 grounding failures, 2 empty model responses).
 
 ## Tests and evaluation
 
@@ -125,6 +154,10 @@ The tests cover:
 - **API:** every endpoint, with 422/404/503 errors.
 - **Analyst:** provider selection, timeout, retry and fallback with a mocked Ollama (labelled as such), plus the grounding validator.
 - **Frontend:** Vitest for the UI.
+- **PU bagging and selection:** bags drawn only from the training fold's PU background, reproducibility, ensemble maths, serialization, exact integrated-gradients reconstruction, selection-rule behaviour (`tests/test_pu_bagging.py`).
+- **MCP:** a real stdio session against `python -m src.mcp_server`: tool discovery, calls, and equality with the REST service (`tests/test_mcp_server.py`).
+
+**MCP server** (optional): `docker compose --profile mcp up mcp` serves streamable HTTP at `http://localhost:8001/mcp`; for stdio clients use `docker run --rm -i -v "${PWD}/data:/app/data:ro" geomine-api python -m src.mcp_server`. Tools: `get_health, get_metadata, get_cell, explain_cell, get_targets, compare_regions, get_layer, get_model_metrics, get_feature_importance, ask_analyst`.
 
 ## Decisions and trade-offs
 - **Grid = GA's raster footprint** (191,718 valid cells), not the brief's larger bbox (~330,000). Outside the footprint there is no input data.

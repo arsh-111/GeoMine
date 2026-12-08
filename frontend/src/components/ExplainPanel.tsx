@@ -4,6 +4,17 @@ import { COMPONENTS, RANKING_NOTE, errorMessage, fmtCoord, fmtPercentile, fmtPoi
   from "../lib/format";
 import { type ContinuousLegend, gradientCss } from "../lib/legend";
 import type { SelectionState } from "../state/selection";
+import { LAYER_LABELS } from "./LayerControls";
+import type { BaseLayer } from "../lib/legend";
+
+/** Regional percentile of the selected map layer for this cell (null for component layers). */
+function layerPercentile(d: Explanation, base: BaseLayer): number | null {
+  if (base === "score") return d.percentile;
+  if (base === "model_A") return d.ml.model_A.percentile;
+  if (base === "model_B") return d.ml.model_B.percentile;
+  if (base === "model_PUBAG") return d.ml.model_PUBAG?.percentile ?? null;
+  return null;
+}
 
 const RULER_MARKS = [50, 80, 90]; // p95/p99 would crowd the right end; the tick marks the cell itself
 
@@ -26,8 +37,10 @@ function PercentileRuler({ percentile, ramp }: { percentile: number; ramp?: Cont
   );
 }
 
-function Body({ d, ramp }: { d: Explanation; ramp?: ContinuousLegend }) {
+function Body({ d, ramp, base }: { d: Explanation; ramp?: ContinuousLegend; base: BaseLayer }) {
   const ga = d.reference.ga_potential;
+  const pu = d.ml.model_PUBAG;
+  const layerPct = layerPercentile(d, base);
   return (
     <>
       <p className="meta num">
@@ -48,6 +61,13 @@ function Body({ d, ramp }: { d: Explanation; ramp?: ContinuousLegend }) {
       </div>
       <PercentileRuler percentile={d.percentile} ramp={ramp} />
       <p className="ranking-note">{RANKING_NOTE}</p>
+      {base !== "score" && (
+        <p className="small map-model">
+          Map shows {LAYER_LABELS[base]}
+          {layerPct !== null && <> (this cell: {fmtPercentile(layerPct)})</>}; the score above and the drivers
+          below are the served baseline.
+        </p>
+      )}
 
       <h3>Mineral-system components</h3>
       <ul className="bars">
@@ -103,7 +123,7 @@ function Body({ d, ramp }: { d: Explanation; ramp?: ContinuousLegend }) {
       <p className="small">{d.reference.note}</p>
 
       <details>
-        <summary>Data-driven comparison (Model A / B)</summary>
+        <summary>Data-driven comparison (Model A / B / PU bagging)</summary>
         <dl className="kv num">
           <dt>Model A</dt>
           <dd>{fmtPercentile(d.ml.model_A.percentile)}</dd>
@@ -111,7 +131,28 @@ function Body({ d, ramp }: { d: Explanation; ramp?: ContinuousLegend }) {
           <dd>{fmtPercentile(d.ml.model_B.percentile)}</dd>
           <dt>Model A refit spread</dt>
           <dd>&plusmn;{d.ml.uncertainty.refit_pct_std.toFixed(1)} percentile pts</dd>
+          {pu && (
+            <>
+              <dt>PU bagging (experimental)</dt>
+              <dd>{fmtPercentile(pu.percentile)}</dd>
+              {pu.ensemble_disagreement && (
+                <>
+                  <dt>PU member disagreement</dt>
+                  <dd>&plusmn;{pu.ensemble_disagreement.member_percentile_std.toFixed(1)} percentile pts</dd>
+                </>
+              )}
+            </>
+          )}
         </dl>
+        {pu?.top_drivers && (
+          <>
+            <p className="small">PU bagging drivers (contributions vs a reference cell, not causes):</p>
+            <ol className="pu-drivers small">
+              {pu.top_drivers.map((t) => <li key={t}>{t}</li>)}
+            </ol>
+            {pu.ensemble_disagreement && <p className="small">{pu.ensemble_disagreement.note}</p>}
+          </>
+        )}
         <p className="small">{d.ml.note}</p>
       </details>
       <p className="small">Model version <code>{d.model_version}</code></p>
@@ -123,11 +164,13 @@ export interface ExplainPanelProps {
   state: SelectionState;
   /** Colour ramp of the score layer (from /layers), used for the percentile ruler. */
   ramp?: ContinuousLegend;
+  /** Main map layer, so the panel can say which model the map shows. */
+  base?: BaseLayer;
   /** Shown when the user arrived here from an analyst citation. */
   onBackToAnswer?: () => void;
 }
 
-export function ExplainPanel({ state, ramp, onBackToAnswer }: ExplainPanelProps) {
+export function ExplainPanel({ state, ramp, base = "score", onBackToAnswer }: ExplainPanelProps) {
   // Following a citation hides the Ask panel that held keyboard focus: move focus to "Back to answer".
   const back = useRef<HTMLButtonElement>(null);
   const hasBack = onBackToAnswer !== undefined;
@@ -158,7 +201,7 @@ export function ExplainPanel({ state, ramp, onBackToAnswer }: ExplainPanelProps)
           {errorMessage(state.error)}
         </p>
       )}
-      {state.status === "ready" && <Body d={state.data} ramp={ramp} />}
+      {state.status === "ready" && <Body d={state.data} ramp={ramp} base={base} />}
     </section>
   );
 }

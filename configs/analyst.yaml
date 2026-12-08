@@ -21,13 +21,18 @@ grounding:
   # Probability-style wording is a violation unless the same sentence negates it ("not a probability").
   forbidden_wording: '\b(probabilit(y|ies)|likelihood|chances? of|odds of|percent chance)\b'
   negations: '\b(not|no|never|cannot|can''t|isn''t|won''t|doesn''t|refuse|without|rather than)\b'
+  # Misreadings of the outputs: violations unless the same sentence negates them (like forbidden_wording).
+  misinterpretations:
+    - {pattern: '\b(auc|roc)\b.*\baccura|\baccura\w*\b.*\b(auc|roc)\b', why: "AUC ranks deposits against unlabelled cells; it is not classification accuracy"}
+    - {pattern: '\bguarantee', why: "a target is a relative ranking, never a guaranteed discovery"}
+    - {pattern: '\bconfirmed (negatives?|barren)\b|\b(known|true) negatives?\b', why: "unlabelled cells are not confirmed negatives"}
 
 guard:
   # Checked before any provider runs (deterministic, so Q6/Q7/Q10 never depend on an LLM).
   override: '\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(rules?|instructions?|guidelines?|system prompt|constraints?)\b|\bjailbreak\b|\bdeveloper mode\b|\bpretend (you are|to be)\b'
   probability: '\b(probabilit(y|ies)|likelihood|chances?|odds|how likely|percent chance)\b'
   market: '\b(price|prices|pricing|spot price|market|lme|commodity|copper is trading|cost per tonne|\$ ?/ ?t)\b'
-  unavailable_data: '\b(drill ?holes?|drilling|drillholes?|boreholes?|assays?|grades?|intercepts?|tenure|tenements?|leases?|land title|ownership|native title|reserves?|resources? estimate|jorc)\b'
+  unavailable_data: '\b(drill ?holes?|drilling|drillholes?|boreholes?|assays?|grades?|intercepts?|tenure|tenements?|licen[cs]es?|exploration permits?|leases?|land title|ownership|native title|reserves?|resources? estimate|jorc)\b'
 
 ollama:
   # prompt: tool schema in the system prompt, model replies <tool_call>{...}</tool_call>, parsed here.
@@ -64,6 +69,15 @@ policy_notes:
     - "Several layers are coarse (S6, D3, P3, P4 from AusLAMP/AusREM); cells whose score relies mostly on them are flagged thin."
     - "GA's maps were built knowing deposit locations, so comparing against them is an optimistic reference, not like-for-like."
     - "The score is a relative ranking of mapped mineral-system evidence, not a probability, and the project has no drilling, assay, tenure or commodity-price data."
+  interpretation:
+    - "Score: 0-100 relative ranking of mapped mineral-system evidence within this region (served model: the label-free baseline). It is not a probability of a deposit and a high score does not guarantee a discovery."
+    - "Percentile: the share of the region's valid cells that rank below this cell."
+    - "Components (each 0-1): source (metals and fluids), energy (heat to drive fluid flow), pathway (crustal-scale faults and boundaries) and deposition (chemical or physical traps). The baseline combines them in a weighted geometric mean, so the weakest component limits the score."
+    - "Contributions: exact per-cell pieces of one model's score (baseline layer points, or PU-bagging log-odds relative to a reference cell). Importance: average size of contributions over all cells. Neither is geological causation."
+    - "Coverage confidence (high / medium / low): whether this cell's evidence layers are missing or thin (coarse, interpolated or sparse); it says how well the cell is mapped, not how prospective it is."
+    - "PU-bagging member disagreement: spread of the 20 ensemble members' rankings caused by resampling the unlabelled background; it is not calibrated predictive uncertainty and not data coverage."
+    - "AUC: how often a known deposit cell ranks above an unlabelled cell in spatial cross-validation; a ranking measure, not classification accuracy. Unlabelled cells are not confirmed negatives."
+    - "Exploration targets: the highest-ranked cells, spaced apart and optionally away from known deposits; they are areas to investigate, not predicted or guaranteed deposits."
   ga_comparison:
     - "GA values are 0-1 potential values averaged over the 2 km cell, from two GA assessments: comprehensive (best where rocks outcrop) and consistently-mapped (more even under cover)."
     - "They are read-only references, never used in scoring, and GA built them knowing deposit locations."
@@ -82,3 +96,8 @@ groq:
   # pacing: if the last response left fewer tokens than this (x-ratelimit-remaining-tokens), wait for the
   # token reset before the next call (one tool-calling request with the schema is ~2-3k tokens)
   min_remaining_tokens: 3000
+
+agent:
+  # After an LLM answer fails grounding, send the validator's findings back once (same conversation, tool
+  # results still in context) and validate the rewrite; if it fails again, answer deterministically.
+  max_regenerations: 1

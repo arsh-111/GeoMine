@@ -86,7 +86,11 @@
         "energy": 0.0029608987945119805,
         "pathway": 1.3167943043089474,
         "deposition": 0.06646027730026743
-      }
+      },
+      "attribution": "linear: coef x standardised feature vs the training-mean cell",
+      "feature_contributions": null,
+      "top_drivers": null,
+      "ensemble_disagreement": null
     },
     "model_B": {
       "model_version": "modelB-babcd3c3",
@@ -98,6 +102,65 @@
         "energy": -0.06083843635535717,
         "pathway": 0.22676178703143135,
         "deposition": 1.023538360689359
+      },
+      "attribution": "linear: coef x standardised feature vs the training-mean cell",
+      "feature_contributions": null,
+      "top_drivers": null,
+      "ensemble_disagreement": null
+    },
+    "model_PUBAG": {
+      "model_version": "modelPUBAG-C1-n20-cb5269cb",
+      "percentile": 93.50869506253977,
+      "log_odds": -0.08940162882513354,
+      "intercept": -6.608016099270111,
+      "component_contributions": {
+        "source": 5.499690695449122,
+        "energy": -0.10439125867367413,
+        "pathway": 1.3995596667709043,
+        "deposition": -0.27624463310137437
+      },
+      "attribution": "integrated gradients from the declared reference cell (median of all valid cells), averaged over members; sum + reference value (intercepts.model_PUBAG) = mean member log-odds",
+      "feature_contributions": {
+        "S1b": 0.0,
+        "S2": 0.0,
+        "S3a": 0.0,
+        "S3b": 0.0,
+        "S4": 0.0,
+        "S5": 0.0,
+        "S6": 5.499691,
+        "D1a": 0.0,
+        "D1b": 0.0,
+        "D1c": 0.0,
+        "D2a": 0.0,
+        "D2b": 0.0,
+        "D2c": 0.0,
+        "D2d": 0.0,
+        "D3": -0.104391,
+        "P1": 0.0,
+        "P2a": 3.128315,
+        "P2b": 0.0,
+        "P3": 0.309469,
+        "P4": -2.038224,
+        "T1b1": 0.0,
+        "T1b2": 0.0,
+        "T1b3": 0.07135,
+        "T1b4": -0.347594,
+        "T1c1": 0.0,
+        "T1c2": 0.0,
+        "T1c3": 0.0,
+        "T1c4": 0.0,
+        "T2": 0.0,
+        "T3": 0.0
+      },
+      "top_drivers": [
+        "S6 (source): mantle conductors 100 km to Moho, projected vertically - raises the PU-bagging log-odds by 5.50 relative to the reference cell",
+        "P2a (pathway): within 75 km of a crustal domain boundary, hanging-wall side (crustal-scale fluid pathway) - raises the PU-bagging log-odds by 3.13 relative to the reference cell",
+        "P4 (pathway): crustal conductors above Moho to 15 km - lowers the PU-bagging log-odds by 2.04 relative to the reference cell"
+      ],
+      "ensemble_disagreement": {
+        "member_logodds_std": 0.391461697467112,
+        "member_percentile_std": 1.1155286950429164,
+        "note": "Disagreement between ensemble members trained on different background samples. Not calibrated predictive uncertainty and not geological survey coverage."
       }
     },
     "uncertainty": {
@@ -106,7 +169,7 @@
       "top10_share": 1.0,
       "note": "Refit instability of the data-driven ranking; not an extrapolation measure."
     },
-    "note": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test (reports/validation.md)."
+    "note": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test; PU bagging did not meet the model-selection rule (reports/validation.md)."
   },
   "reference": {
     "ga_potential": {

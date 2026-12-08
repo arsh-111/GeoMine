@@ -183,6 +183,27 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\blow.scor\w* (known )?deposits?",
     ):
         return Route("failure_cases", [("get_failure_cases", {})])
+    if loc is None and _has(
+        q,
+        r"\bwhat (does|do|is meant by) .{0,40}\bmean\b",
+        r"\bguarantee",
+        r"\bdisagreement\b",
+        r"\bdefin(e|ition)\b",
+        r"\bdifference between\b.{0,40}\b(score|percentile|contribution|importance|confidence|coverage)",
+    ):
+        return Route("interpretation", [("get_policy_notes", {"topic": "interpretation"})])
+    pu = _has(q, r"\bpu\b", r"\bbagg", r"\bensemble\b", r"positive.unlabel")
+    if (
+        pu
+        or _has(
+            q,
+            r"\bwhich models?\b",
+            r"\bmodels? (available|selection|selected)\b",
+            r"\bserved model\b",
+            r"\bdefault model\b",
+        )
+    ) and not _has(q, r"\btargets?\b"):
+        return Route("models", [("get_model_metrics", {})])
     if _has(
         q,
         r"\bhow well\b",
@@ -194,6 +215,7 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\bbetter than\b",
         r"\bbaseline\b.*\bmodel\b|\bmodel\b.*\bbaseline\b",
         r"\bfind known\b",
+        r"\b(test|tested|testing|evaluat\w*)\b.{0,40}\b(model|deposits?)\b",
     ):
         return Route("validation", [("get_metadata", {})])
     if zones or (_has(q, r"\bcompar", r"\bversus\b", r"\bvs\.?\b", r"\bdiffer") and len(places) >= 2):
@@ -217,7 +239,12 @@ def route(question: str, context: dict | None = None) -> Route:
         r"\bprospects?\b",
     ):
         km = find_km(q)
-        return Route("targets", [("get_targets", {"n": find_count(q, 5), "min_km_from_known": km or 0.0})])
+        args = {"n": find_count(q, 5), "min_km_from_known": km or 0.0}
+        if pu:
+            args["model"] = "model_PUBAG"
+        return Route("targets", [("get_targets", args)])
+    if _has(q, r"\b(limits?|limiting|weakest)\b"):  # the score answer lists component deductions
+        return at("score")
     if _has(q, r"\breliab", r"\btrust", r"\bconfiden", r"\buncertain", r"\bthin\b", r"\bcoverage\b"):
         # with a location (coordinates, place or the map-selected cell): judge that cell;
         # without one: list the highest-scoring cells whose confidence is reduced

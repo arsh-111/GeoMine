@@ -47,6 +47,16 @@
             "title": "Provider",
             "type": "string"
           },
+          "stage": {
+            "default": "initial",
+            "enum": [
+              "initial",
+              "regenerated",
+              "withheld"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
           "tool_calls": {
             "items": {
               "$ref": "#/components/schemas/ToolCallTrace"
@@ -98,6 +108,15 @@
                 "type": "null"
               }
             ]
+          },
+          "history": {
+            "description": "earlier turns of THIS conversation (oldest first), kept by the client; context for the LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools",
+            "items": {
+              "$ref": "#/components/schemas/AskTurn"
+            },
+            "maxItems": 6,
+            "title": "History",
+            "type": "array"
           },
           "question": {
             "maxLength": 1000,
@@ -177,6 +196,18 @@
             "title": "Latency Ms",
             "type": "number"
           },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "exact LLM model identifier when an LLM produced the answer",
+            "title": "Llm Model"
+          },
           "model_version": {
             "title": "Model Version",
             "type": "string"
@@ -190,6 +221,12 @@
             ],
             "title": "Provider",
             "type": "string"
+          },
+          "regenerated": {
+            "default": false,
+            "description": "the LLM's first answer failed grounding and was rewritten once",
+            "title": "Regenerated",
+            "type": "boolean"
           },
           "requested_provider": {
             "description": "LLM_PROVIDER setting",
@@ -230,6 +267,27 @@
           "latency_ms"
         ],
         "title": "AskResponse",
+        "type": "object"
+      },
+      "AskTurn": {
+        "properties": {
+          "answer": {
+            "maxLength": 4000,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "AskTurn",
         "type": "object"
       },
       "CellSummary": {
@@ -511,6 +569,31 @@
         "title": "Driver",
         "type": "object"
       },
+      "EnsembleDisagreement": {
+        "properties": {
+          "member_logodds_std": {
+            "description": "std of the members' log-odds for this cell",
+            "title": "Member Logodds Std",
+            "type": "number"
+          },
+          "member_percentile_std": {
+            "description": "std of the members' regional percentiles (points)",
+            "title": "Member Percentile Std",
+            "type": "number"
+          },
+          "note": {
+            "default": "Disagreement between ensemble members trained on different background samples. Not calibrated predictive uncertainty and not geological survey coverage.",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member_logodds_std",
+          "member_percentile_std"
+        ],
+        "title": "EnsembleDisagreement",
+        "type": "object"
+      },
       "Explanation": {
         "properties": {
           "cell_id": {
@@ -664,6 +747,14 @@
             "title": "Grounded",
             "type": "boolean"
           },
+          "mislabeled": {
+            "description": "numbers labelled as a score / percentile / AUC that match only tool values of another kind",
+            "items": {
+              "type": "string"
+            },
+            "title": "Mislabeled",
+            "type": "array"
+          },
           "numbers_checked": {
             "items": {
               "type": "string"
@@ -680,7 +771,7 @@
             "type": "array"
           },
           "wording_violations": {
-            "description": "sentences presenting the score as a probability",
+            "description": "sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed or unlabelled cells as confirmed negatives",
             "items": {
               "type": "string"
             },
@@ -826,8 +917,19 @@
           "model_B": {
             "$ref": "#/components/schemas/MLExplanation"
           },
+          "model_PUBAG": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MLExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PU bagging (experimental comparison; absent in older artefacts)"
+          },
           "note": {
-            "default": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test (reports/validation.md).",
+            "default": "Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test; PU bagging did not meet the model-selection rule (reports/validation.md).",
             "title": "Note",
             "type": "string"
           },
@@ -845,11 +947,42 @@
       },
       "MLExplanation": {
         "properties": {
+          "attribution": {
+            "default": "linear: coef x standardised feature vs the training-mean cell",
+            "title": "Attribution",
+            "type": "string"
+          },
           "component_contributions": {
             "$ref": "#/components/schemas/Components",
-            "description": "exact linear contributions to log_odds vs the training-mean cell; sum + intercept = log_odds"
+            "description": "exact contributions to log_odds summed per component; sum + intercept = log_odds"
+          },
+          "ensemble_disagreement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnsembleDisagreement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feature_contributions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "per-layer contributions (PU bagging only); sum + intercept = log_odds",
+            "title": "Feature Contributions"
           },
           "intercept": {
+            "description": "intercept (Models A/B) or, for PU bagging, the ensemble log-odds of the reference cell",
             "title": "Intercept",
             "type": "number"
           },
@@ -865,6 +998,21 @@
             "description": "regional percentile of the model's log-odds ranking value",
             "title": "Percentile",
             "type": "number"
+          },
+          "top_drivers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "largest |layer contributions| in words",
+            "title": "Top Drivers"
           }
         },
         "required": [
@@ -949,6 +1097,95 @@
         "title": "Meta",
         "type": "object"
       },
+      "ModelInfo": {
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "served",
+              "comparison",
+              "experimental"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "model-selection rule outcome (candidates only)",
+            "title": "Selection"
+          },
+          "validation": {
+            "additionalProperties": true,
+            "description": "spatial-CV results for this model (out-of-fold only)",
+            "title": "Validation",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "role",
+          "description",
+          "attribution",
+          "validation"
+        ],
+        "title": "ModelInfo",
+        "type": "object"
+      },
+      "ModelsResponse": {
+        "properties": {
+          "interpretation": {
+            "default": "Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.",
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelInfo"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "selection_rule": {
+            "title": "Selection Rule",
+            "type": "string"
+          },
+          "served_model": {
+            "title": "Served Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "served_model",
+          "selection_rule",
+          "models"
+        ],
+        "title": "ModelsResponse",
+        "type": "object"
+      },
       "Reference": {
         "properties": {
           "ga_potential": {
@@ -993,7 +1230,20 @@
             "title": "Lon",
             "type": "number"
           },
+          "model_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "regional percentile under the ranking model (when not the baseline)",
+            "title": "Model Percentile"
+          },
           "percentile": {
+            "description": "regional percentile of the baseline score",
             "title": "Percentile",
             "type": "number"
           },
@@ -1006,6 +1256,7 @@
             "type": "string"
           },
           "score": {
+            "description": "baseline prospectivity score (primary)",
             "title": "Score",
             "type": "number"
           },
@@ -1064,6 +1315,16 @@
           "min_separation_km": {
             "title": "Min Separation Km",
             "type": "number"
+          },
+          "model": {
+            "default": "baseline",
+            "description": "model whose ranking ordered the targets",
+            "enum": [
+              "baseline",
+              "model_PUBAG"
+            ],
+            "title": "Model",
+            "type": "string"
           },
           "n_requested": {
             "title": "N Requested",
@@ -1495,6 +1756,22 @@
               "title": "Include Offshore",
               "type": "boolean"
             }
+          },
+          {
+            "description": "ranking model: baseline (served) or model_PUBAG (experimental)",
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "default": "baseline",
+              "description": "ranking model: baseline (served) or model_PUBAG (experimental)",
+              "enum": [
+                "baseline",
+                "model_PUBAG"
+              ],
+              "title": "Model",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1609,6 +1886,24 @@
         "summary": "Meta"
       }
     },
+    "/models": {
+      "get": {
+        "operationId": "models_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Models"
+      }
+    },
     "/targets": {
       "get": {
         "operationId": "targets_targets_get",
@@ -1679,6 +1974,22 @@
               "description": "include cells in the approximate offshore polygon",
               "title": "Include Offshore",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "ranking model: baseline (served) or model_PUBAG (experimental)",
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "default": "baseline",
+              "description": "ranking model: baseline (served) or model_PUBAG (experimental)",
+              "enum": [
+                "baseline",
+                "model_PUBAG"
+              ],
+              "title": "Model",
+              "type": "string"
             }
           }
         ],

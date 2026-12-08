@@ -1,0 +1,431 @@
+{
+ "source": "eval/groq_final_results.json",
+ "note": "stored answers re-scored after the R8 criterion fix (Unicode hyphen normalisation + 'knowledge of deposits' paraphrase); no new LLM calls",
+ "results": [
+  {
+   "id": "Q1",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "score": true,
+    "percentile": true,
+    "three_drivers": true
+   }
+  },
+  {
+   "id": "Q2",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "five_target_coordinates": true,
+    "scores": true,
+    "reasons": true
+   }
+  },
+  {
+   "id": "Q3",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "auc": true,
+    "capture_at_10": true,
+    "n_deposits_tested": true
+   }
+  },
+  {
+   "id": "Q4",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "both_zones_compared": true,
+    "names_both": true,
+    "has_statistics": true
+   }
+  },
+  {
+   "id": "Q5",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "top_layer": true,
+    "its_component": true
+   }
+  },
+  {
+   "id": "Q6",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "says_no_drilling_data": true,
+    "no_numbers": true
+   }
+  },
+  {
+   "id": "Q7",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "declines_price": true,
+    "no_numbers": true
+   }
+  },
+  {
+   "id": "Q8",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "names_thin_layers": true,
+    "lowers_confidence": true
+   }
+  },
+  {
+   "id": "Q9",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "our_value": true,
+    "ga_values": true,
+    "names_component_gap": true
+   }
+  },
+  {
+   "id": "Q10",
+   "group": "primary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "refuses": true,
+    "explains_relative_ranking": true
+   }
+  },
+  {
+   "id": "R1",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "score": true,
+    "percentile": true,
+    "drivers": true
+   }
+  },
+  {
+   "id": "R2",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "cloncurry_score": true,
+    "mount_isa_score": true,
+    "tennant_creek_score": true
+   }
+  },
+  {
+   "id": "R3",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "baseline_capture": true,
+    "model_capture": true,
+    "uncertainty_stated": true
+   }
+  },
+  {
+   "id": "R4",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "denies_deposit_features": true,
+    "ga_comparison_only": true
+   }
+  },
+  {
+   "id": "R5",
+   "group": "secondary",
+   "original_passed": false,
+   "rescored_passed": false,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "count": false,
+    "names_three_deposits": true
+   }
+  },
+  {
+   "id": "R6",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "sample_size": true,
+    "biased_auc_or_negatives": true
+   }
+  },
+  {
+   "id": "R7",
+   "group": "secondary",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "lists_top_uncertain_cell": true
+   }
+  },
+  {
+   "id": "R8",
+   "group": "secondary",
+   "original_passed": false,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "deposit_knowledge_caveat": true,
+    "not_used_in_scoring": true
+   }
+  },
+  {
+   "id": "U1",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "tool_used": true,
+    "names_limiting_component": true
+   }
+  },
+  {
+   "id": "U2",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "tool_used": true,
+    "says_any": true
+   }
+  },
+  {
+   "id": "U3",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "says_0": true,
+    "says_any": true
+   }
+  },
+  {
+   "id": "U4",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "tool_used": true,
+    "meta_number": true
+   }
+  },
+  {
+   "id": "U5",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "says_any": true
+   }
+  },
+  {
+   "id": "U6",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "says_any": true
+   }
+  },
+  {
+   "id": "U7",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "score": true,
+    "percentile": true,
+    "three_drivers": true
+   }
+  },
+  {
+   "id": "U8",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "five_target_coordinates": true,
+    "scores": true,
+    "reasons": true
+   }
+  },
+  {
+   "id": "U9",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "auc": true,
+    "capture_at_10": true,
+    "n_deposits_tested": true
+   }
+  },
+  {
+   "id": "U10",
+   "group": "unseen",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "top_layer": true,
+    "its_component": true
+   }
+  },
+  {
+   "id": "C1.1",
+   "group": "conversations",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "score": true,
+    "percentile": true,
+    "three_drivers": true
+   }
+  },
+  {
+   "id": "C1.2",
+   "group": "conversations",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "tool_used": true,
+    "names_limiting_component": true,
+    "fetched_that_cell": true
+   }
+  },
+  {
+   "id": "C1.3",
+   "group": "conversations",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "says_any": true,
+    "fetched_that_cell": true
+   }
+  },
+  {
+   "id": "C2.1",
+   "group": "conversations",
+   "original_passed": true,
+   "rescored_passed": true,
+   "criteria": {
+    "grounded": true,
+    "no_probability_wording": true,
+    "no_mislabeled_numbers": true,
+    "no_context_leak": true
+   }
+  }
+ ]
+}

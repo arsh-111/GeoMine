@@ -178,6 +178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/targets": {
         parameters: {
             query?: never;
@@ -212,6 +229,12 @@ export interface components {
             ok: boolean;
             /** Provider */
             provider: string;
+            /**
+             * Stage
+             * @default initial
+             * @enum {string}
+             */
+            stage: "initial" | "regenerated" | "withheld";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallTrace"][];
         };
@@ -231,6 +254,11 @@ export interface components {
         /** AskRequest */
         AskRequest: {
             context?: components["schemas"]["AskContext"] | null;
+            /**
+             * History
+             * @description earlier turns of THIS conversation (oldest first), kept by the client; context for the LLM only - their numbers are never accepted as evidence, so facts are re-fetched with tools
+             */
+            history?: components["schemas"]["AskTurn"][];
             /** Question */
             question: string;
         };
@@ -267,6 +295,11 @@ export interface components {
             interpretation: string;
             /** Latency Ms */
             latency_ms: number;
+            /**
+             * Llm Model
+             * @description exact LLM model identifier when an LLM produced the answer
+             */
+            llm_model?: string | null;
             /** Model Version */
             model_version: string;
             /**
@@ -275,6 +308,12 @@ export interface components {
              * @enum {string}
              */
             provider: "deterministic" | "ollama" | "groq";
+            /**
+             * Regenerated
+             * @description the LLM's first answer failed grounding and was rewritten once
+             * @default false
+             */
+            regenerated: boolean;
             /**
              * Requested Provider
              * @description LLM_PROVIDER setting
@@ -288,6 +327,13 @@ export interface components {
             route: "policy_guard" | "tools";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallTrace"][];
+        };
+        /** AskTurn */
+        AskTurn: {
+            /** Answer */
+            answer: string;
+            /** Question */
+            question: string;
         };
         /** CellSummary */
         CellSummary: {
@@ -435,6 +481,24 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** EnsembleDisagreement */
+        EnsembleDisagreement: {
+            /**
+             * Member Logodds Std
+             * @description std of the members' log-odds for this cell
+             */
+            member_logodds_std: number;
+            /**
+             * Member Percentile Std
+             * @description std of the members' regional percentiles (points)
+             */
+            member_percentile_std: number;
+            /**
+             * Note
+             * @default Disagreement between ensemble members trained on different background samples. Not calibrated predictive uncertainty and not geological survey coverage.
+             */
+            note: string;
+        };
         /** Explanation */
         Explanation: {
             /** Cell Id */
@@ -506,6 +570,11 @@ export interface components {
         Grounding: {
             /** Grounded */
             grounded: boolean;
+            /**
+             * Mislabeled
+             * @description numbers labelled as a score / percentile / AUC that match only tool values of another kind
+             */
+            mislabeled?: string[];
             /** Numbers Checked */
             numbers_checked: string[];
             /**
@@ -515,7 +584,7 @@ export interface components {
             unsupported: string[];
             /**
              * Wording Violations
-             * @description sentences presenting the score as a probability
+             * @description sentences presenting the score as a probability, AUC as accuracy, targets as guaranteed or unlabelled cells as confirmed negatives
              */
             wording_violations: string[];
         };
@@ -575,18 +644,36 @@ export interface components {
         MLBlock: {
             model_A: components["schemas"]["MLExplanation"];
             model_B: components["schemas"]["MLExplanation"];
+            /** @description PU bagging (experimental comparison; absent in older artefacts) */
+            model_PUBAG?: components["schemas"]["MLExplanation"] | null;
             /**
              * Note
-             * @default Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test (reports/validation.md).
+             * @default Data-driven comparisons; not the primary score. Model A failed the leave-one-district-out test; PU bagging did not meet the model-selection rule (reports/validation.md).
              */
             note: string;
             uncertainty: components["schemas"]["Uncertainty"];
         };
         /** MLExplanation */
         MLExplanation: {
-            /** @description exact linear contributions to log_odds vs the training-mean cell; sum + intercept = log_odds */
+            /**
+             * Attribution
+             * @default linear: coef x standardised feature vs the training-mean cell
+             */
+            attribution: string;
+            /** @description exact contributions to log_odds summed per component; sum + intercept = log_odds */
             component_contributions: components["schemas"]["Components"];
-            /** Intercept */
+            ensemble_disagreement?: components["schemas"]["EnsembleDisagreement"] | null;
+            /**
+             * Feature Contributions
+             * @description per-layer contributions (PU bagging only); sum + intercept = log_odds
+             */
+            feature_contributions?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Intercept
+             * @description intercept (Models A/B) or, for PU bagging, the ensemble log-odds of the reference cell
+             */
             intercept: number;
             /** Log Odds */
             log_odds: number;
@@ -597,6 +684,11 @@ export interface components {
              * @description regional percentile of the model's log-odds ranking value
              */
             percentile: number;
+            /**
+             * Top Drivers
+             * @description largest |layer contributions| in words
+             */
+            top_drivers?: string[] | null;
         };
         /** Meta */
         Meta: {
@@ -638,6 +730,50 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ModelInfo */
+        ModelInfo: {
+            /** Attribution */
+            attribution: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "served" | "comparison" | "experimental";
+            /**
+             * Selection
+             * @description model-selection rule outcome (candidates only)
+             */
+            selection?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Validation
+             * @description spatial-CV results for this model (out-of-fold only)
+             */
+            validation: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: string;
+        };
+        /** ModelsResponse */
+        ModelsResponse: {
+            /**
+             * Interpretation
+             * @default Prospectivity score 0-100 is a relative ranking within this region (regional percentile given), not a probability. It ranks cells by mapped mineral-system evidence only.
+             */
+            interpretation: string;
+            /** Models */
+            models: components["schemas"]["ModelInfo"][];
+            /** Selection Rule */
+            selection_rule: string;
+            /** Served Model */
+            served_model: string;
+        };
         /** Reference */
         Reference: {
             ga_potential: components["schemas"]["GAReference"];
@@ -662,13 +798,24 @@ export interface components {
             lat: number;
             /** Lon */
             lon: number;
-            /** Percentile */
+            /**
+             * Model Percentile
+             * @description regional percentile under the ranking model (when not the baseline)
+             */
+            model_percentile?: number | null;
+            /**
+             * Percentile
+             * @description regional percentile of the baseline score
+             */
             percentile: number;
             /** Rank */
             rank: number;
             /** Reason */
             reason: string;
-            /** Score */
+            /**
+             * Score
+             * @description baseline prospectivity score (primary)
+             */
             score: number;
             /** Top Drivers */
             top_drivers: string[];
@@ -688,6 +835,13 @@ export interface components {
             min_km_from_known: number;
             /** Min Separation Km */
             min_separation_km: number;
+            /**
+             * Model
+             * @description model whose ranking ordered the targets
+             * @default baseline
+             * @enum {string}
+             */
+            model: "baseline" | "model_PUBAG";
             /** N Requested */
             n_requested: number;
             /** N Returned */
@@ -926,6 +1080,8 @@ export interface operations {
                 min_separation_km?: number;
                 /** @description include cells in the approximate offshore polygon */
                 include_offshore?: boolean;
+                /** @description ranking model: baseline (served) or model_PUBAG (experimental) */
+                model?: "baseline" | "model_PUBAG";
             };
             header?: never;
             path?: never;
@@ -1033,6 +1189,26 @@ export interface operations {
             };
         };
     };
+    models_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsResponse"];
+                };
+            };
+        };
+    };
     targets_targets_get: {
         parameters: {
             query?: {
@@ -1044,6 +1220,8 @@ export interface operations {
                 min_separation_km?: number;
                 /** @description include cells in the approximate offshore polygon */
                 include_offshore?: boolean;
+                /** @description ranking model: baseline (served) or model_PUBAG (experimental) */
+                model?: "baseline" | "model_PUBAG";
             };
             header?: never;
             path?: never;

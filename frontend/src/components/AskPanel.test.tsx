@@ -36,7 +36,7 @@ describe("AskPanel", () => {
     render(<AskPanel provider="deterministic" selected={{ lat: -20.7, lon: 140.5 }} onCite={onCite} />);
     await userEvent.click(screen.getByRole("button", { name: /Q2/ }));
     expect(await screen.findByText("grounded")).toBeInTheDocument();
-    expect(bodies[0]).toEqual({ question: PRESETS[1]!.question, context: { lat: -20.7, lon: 140.5 } });
+    expect(bodies[0]).toEqual({ question: PRESETS[1]!.question, context: { lat: -20.7, lon: 140.5 }, history: [] });
     expect(screen.getByText(/Top 5 targets/)).toBeInTheDocument();
     expect(screen.getByText(/Deterministic mode/)).toBeInTheDocument();
     expect(screen.getByText(/Tool trace \(1\)/)).toBeInTheDocument();
@@ -70,6 +70,28 @@ describe("AskPanel", () => {
     expect(await screen.findByText(/Deterministic fallback used \(requested ollama\): ollama error: timeout/)).toBeInTheDocument();
     expect(screen.getByText("UNGROUNDED")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("97.5");
+  });
+
+  it("keeps a multi-turn thread, sends earlier turns as history and resets on New conversation", async () => {
+    const llm = { ...targetsResp, provider: "groq", llm_model: "openai/gpt-oss-20b", regenerated: true };
+    const bodies = stubAsk(llm);
+    render(<AskPanel provider="groq" selected={null} onCite={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: /Q2/ }));
+    expect(await screen.findByText(/provider: groq \(openai\/gpt-oss-20b\)/)).toBeInTheDocument();
+    expect(screen.getByText(/rewritten once/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Question"), "Which of these is most reliable?");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await screen.findAllByText(/provider: groq/).then((b) => expect(b).toHaveLength(2));
+    expect(bodies[1]).toMatchObject({
+      question: "Which of these is most reliable?",
+      history: [{ question: PRESETS[1]!.question, answer: targetsResp.answer }],
+    });
+    expect(within(screen.getByRole("list", { name: "Conversation" })).getAllByText(/^You:/)).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    expect(screen.queryByText(/^You:/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Q3/ }));
+    await screen.findByText(/provider: groq/);
+    expect(bodies[2]).toMatchObject({ history: [] }); // a new conversation shares nothing
   });
 
   it("shows API errors", async () => {

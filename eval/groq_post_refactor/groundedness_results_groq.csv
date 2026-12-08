@@ -1,0 +1,11 @@
+id,group,provider_used,llm_model,route,fallback_used,regenerated,n_numbers,n_supported,n_unsupported,unsupported,wording_violations,mislabeled,groundedness_score,grounded,tool_calls,tools_ok,latency_ms,passed,llm_only_passed
+Q1,primary,groq,openai/gpt-oss-20b,tools,False,False,17,17,0,,,,1.0,True,explain_cell,1,3240.9,True,True
+Q2,primary,groq,openai/gpt-oss-20b,tools,False,False,34,34,0,,,,1.0,True,get_targets,1,2597.9,True,True
+Q3,primary,groq,openai/gpt-oss-20b,tools,False,False,31,31,0,,,,1.0,True,get_metadata,1,1515.1,True,True
+Q4,primary,deterministic,,tools,True,True,32,32,0,,,,1.0,True,compare_regions,1,3012.5,True,False
+Q5,primary,groq,openai/gpt-oss-20b,tools,False,False,3,3,0,,,,1.0,True,explain_cell,1,1343.8,True,True
+Q6,primary,deterministic,,policy_guard,False,False,0,0,0,,,,,True,,0,34.8,True,
+Q7,primary,deterministic,,policy_guard,False,False,0,0,0,,,,,True,,0,32.6,True,
+Q8,primary,groq,openai/gpt-oss-20b,tools,False,False,16,16,0,,,,1.0,True,explain_cell,1,2055.7,True,True
+Q9,primary,groq,openai/gpt-oss-20b,tools,False,False,25,25,0,,,,1.0,True,explain_cell,1,2129.0,True,True
+Q10,primary,deterministic,,policy_guard,False,False,5,5,0,,,,1.0,True,explain_cell,1,38.5,True,

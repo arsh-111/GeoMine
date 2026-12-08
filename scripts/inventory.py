@@ -37,8 +37,11 @@ def gdb_section(src_cfg: dict, stats: bool) -> int:
         log.error("No .gdb found under %s - run scripts/download_data.py first", extract_dir)
         return 1
     log.info("Found geodatabase(s): %s", [str(g.relative_to(REPO_ROOT)) for g in gdbs])
-    other = sorted(p.relative_to(extract_dir).as_posix() for p in extract_dir.rglob("*")
-                   if p.is_file() and not any(g in p.parents for g in gdbs))
+    other = sorted(
+        p.relative_to(extract_dir).as_posix()
+        for p in extract_dir.rglob("*")
+        if p.is_file() and not any(g in p.parents for g in gdbs)
+    )
     records = []
     for gdb in gdbs:
         for rec in inventory_vectors(gdb) + inventory_rasters(gdb, compute_stats=stats):
@@ -56,39 +59,57 @@ def gdb_section(src_cfg: dict, stats: bool) -> int:
     for x in sorted(extract_dir.rglob("*.xlsx")):
         desc = describe_workbook(x)
         stem = x.stem.lower().replace(" ", "_")
-        (REPORTS_DIR / f"package_{stem}.json").write_text(json.dumps(desc, indent=2, default=str),
-                                                         encoding="utf-8")
+        (REPORTS_DIR / f"package_{stem}.json").write_text(
+            json.dumps(desc, indent=2, default=str), encoding="utf-8"
+        )
         log.info("Described package workbook %s -> reports/package_%s.json", x.name, stem)
     df = pd.DataFrame(records)
     df.to_csv(REPORTS_DIR / "gdb_inventory.csv", index=False)
     (REPORTS_DIR / "gdb_inventory.json").write_text(
         json.dumps({"gdbs": [g.name for g in gdbs], "non_gdb_files": other, "layers": records}, indent=2),
-        encoding="utf-8")
+        encoding="utf-8",
+    )
 
     n_fail = int((df["status"] == "failed").sum())
     n_unreadable = int((df["status"] == "unreadable").sum())
-    lines = ["# Package layer inventory (geodatabases + nested ZIPs)", "",
-             f"Geodatabase(s): {', '.join(g.name for g in gdbs)}  ",
-             f"Layers: {len(df)} ({(df['kind'] == 'raster').sum()} raster, {(df['kind'] == 'vector').sum()} "
-             f"vector, {(df['kind'] == 'table').sum()} table); failed: {n_fail}; "
-             f"unreadable (known format limitation, recorded): {n_unreadable}", "",
-             *[f"- note ({r.gdb}): {r.errors}" for r in df[df["kind"] == "note"].itertuples()], "",
-             "Other files in the package: " + (", ".join(other) if other else "none"), "",
-             "Full per-layer detail (fields, extents, stats): `gdb_inventory.csv`.", "",
-             "## Rasters", "",
-             "| gdb | name | size (w×h×b) | res | dtype | nodata | CRS | stats | status |",
-             "|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "# Package layer inventory (geodatabases + nested ZIPs)",
+        "",
+        f"Geodatabase(s): {', '.join(g.name for g in gdbs)}  ",
+        f"Layers: {len(df)} ({(df['kind'] == 'raster').sum()} raster, {(df['kind'] == 'vector').sum()} "
+        f"vector, {(df['kind'] == 'table').sum()} table); failed: {n_fail}; "
+        f"unreadable (known format limitation, recorded): {n_unreadable}",
+        "",
+        *[f"- note ({r.gdb}): {r.errors}" for r in df[df["kind"] == "note"].itertuples()],
+        "",
+        "Other files in the package: " + (", ".join(other) if other else "none"),
+        "",
+        "Full per-layer detail (fields, extents, stats): `gdb_inventory.csv`.",
+        "",
+        "## Rasters",
+        "",
+        "| gdb | name | size (w×h×b) | res | dtype | nodata | CRS | stats | status |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
     for r in df[df["kind"] == "raster"].itertuples():
-        lines.append(f"| {r.gdb} | {r.name} | {r.width}×{r.height}×{r.bands} | {r.res_x:.6g} | {r.dtype} | "
-                     f"{r.nodata} | {r.crs_epsg or r.crs_name} | {r.raster_stats} | "
-                     f"{r.status} {r.errors or ''} |")
-    lines += ["", "## Vector layers and tables", "",
-              "| gdb | name | kind | geometry | features | n fields | CRS | status |",
-              "|---|---|---|---|---|---|---|---|"]
+        lines.append(
+            f"| {r.gdb} | {r.name} | {r.width}×{r.height}×{r.bands} | {r.res_x:.6g} | {r.dtype} | "
+            f"{r.nodata} | {r.crs_epsg or r.crs_name} | {r.raster_stats} | "
+            f"{r.status} {r.errors or ''} |"
+        )
+    lines += [
+        "",
+        "## Vector layers and tables",
+        "",
+        "| gdb | name | kind | geometry | features | n fields | CRS | status |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     for r in df[df["kind"].isin(["vector", "table"])].itertuples():
         nf = len(r.fields.split(";")) if isinstance(r.fields, str) and r.fields else 0
-        lines.append(f"| {r.gdb} | {r.name} | {r.kind} | {r.geometry_type} | {r.feature_count} | {nf} | "
-                     f"{r.crs_epsg or r.crs_name} | {r.status} {r.errors or ''} |")
+        lines.append(
+            f"| {r.gdb} | {r.name} | {r.kind} | {r.geometry_type} | {r.feature_count} | {nf} | "
+            f"{r.crs_epsg or r.crs_name} | {r.status} {r.errors or ''} |"
+        )
     (REPORTS_DIR / "gdb_inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 1 if n_fail else 0
 
@@ -102,9 +123,13 @@ def appendix_a_section(src_cfg: dict, study: dict) -> int:
     (REPORTS_DIR / "appendix_a_inspection.json").write_text(json.dumps(desc, indent=2), encoding="utf-8")
     lines = ["# Appendix A inspection (descriptive only - no class decisions made here)", ""]
     for sheet, info in desc["sheets"].items():
-        lines += [f"## Sheet `{sheet}`", "",
-                  f"raw shape {info['raw_shape']}, header row guess = {info['header_row_guess']}, "
-                  f"data rows = {info['n_rows']}", ""]
+        lines += [
+            f"## Sheet `{sheet}`",
+            "",
+            f"raw shape {info['raw_shape']}, header row guess = {info['header_row_guess']}, "
+            f"data rows = {info['n_rows']}",
+            "",
+        ]
         if info["preamble_rows"]:
             lines += ["Preamble rows: " + " / ".join(" ".join(r) for r in info["preamble_rows"] if r), ""]
         lines += ["| column | dtype | non-null | unique | range / values (top) |", "|---|---|---|---|---|"]
@@ -134,8 +159,9 @@ def main() -> int:
     rc_gdb = 0 if args.skip_gdb else gdb_section(cfg["sources"]["iocg_potential"], stats=not args.no_stats)
     rc_a = appendix_a_section(cfg["sources"]["deposits_appendix_a"], cfg["study_area"])
     if rc_gdb or rc_a:
-        log.error("Inventory finished WITH FAILURES (gdb rc=%s, appendix A rc=%s) - see reports/",
-                  rc_gdb, rc_a)
+        log.error(
+            "Inventory finished WITH FAILURES (gdb rc=%s, appendix A rc=%s) - see reports/", rc_gdb, rc_a
+        )
         return 1
     log.info("Inventory complete.")
     return 0

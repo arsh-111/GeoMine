@@ -455,6 +455,136 @@
     }
   },
   {
+    "name": "model_PUBAG",
+    "title": "PU bagging (experimental comparison)",
+    "description": "Mean of 20 logistic regressions, each trained on all positives and a 20:1 sample of unlabelled background; relative ranking, not probability. Not selected as the served score (reports/validation.md).",
+    "url": "/layers/model_PUBAG.png",
+    "bounds": [
+      132.73506638150047,
+      -22.02893848381754,
+      142.1134779477083,
+      -13.823718901294939
+    ],
+    "coordinates": [
+      [
+        132.73506638150047,
+        -13.823718901294939
+      ],
+      [
+        142.1134779477083,
+        -13.823718901294939
+      ],
+      [
+        142.1134779477083,
+        -22.02893848381754
+      ],
+      [
+        132.73506638150047,
+        -22.02893848381754
+      ]
+    ],
+    "width": 1044,
+    "height": 961,
+    "legend": {
+      "type": "continuous",
+      "palette": "viridis",
+      "min": 0,
+      "max": 100,
+      "unit": "regional percentile",
+      "stops": [
+        {
+          "value": 0.0,
+          "color": "#440154"
+        },
+        {
+          "value": 20.0,
+          "color": "#414487"
+        },
+        {
+          "value": 40.0,
+          "color": "#2a788e"
+        },
+        {
+          "value": 60.0,
+          "color": "#22a884"
+        },
+        {
+          "value": 80.0,
+          "color": "#7ad151"
+        },
+        {
+          "value": 100.0,
+          "color": "#fde725"
+        }
+      ]
+    }
+  },
+  {
+    "name": "pubag_disagreement",
+    "title": "PU bagging ensemble disagreement",
+    "description": "How much the 20 PU-bagging members disagree on the cell's regional percentile. Not calibrated predictive uncertainty and not survey coverage.",
+    "url": "/layers/pubag_disagreement.png",
+    "bounds": [
+      132.73506638150047,
+      -22.02893848381754,
+      142.1134779477083,
+      -13.823718901294939
+    ],
+    "coordinates": [
+      [
+        132.73506638150047,
+        -13.823718901294939
+      ],
+      [
+        142.1134779477083,
+        -13.823718901294939
+      ],
+      [
+        142.1134779477083,
+        -22.02893848381754
+      ],
+      [
+        132.73506638150047,
+        -22.02893848381754
+      ]
+    ],
+    "width": 1044,
+    "height": 961,
+    "legend": {
+      "type": "continuous",
+      "palette": "cividis",
+      "min": 0,
+      "max": 25,
+      "unit": "percentile points (std across 20 members)",
+      "stops": [
+        {
+          "value": 0.0,
+          "color": "#00224e"
+        },
+        {
+          "value": 5.0,
+          "color": "#35456c"
+        },
+        {
+          "value": 10.0,
+          "color": "#666970"
+        },
+        {
+          "value": 15.0,
+          "color": "#948e77"
+        },
+        {
+          "value": 20.0,
+          "color": "#c8b866"
+        },
+        {
+          "value": 25.0,
+          "color": "#fee838"
+        }
+      ]
+    }
+  },
+  {
     "name": "uncertainty",
     "title": "Model A refit spread",
     "description": "Instability of the data-driven ranking under refitting; not extrapolation risk.",

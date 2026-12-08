@@ -22,7 +22,7 @@ from collections.abc import Callable
 import httpx
 
 from src.analyst.providers.base import LLMProvider, ProviderAnswer, ProviderError
-from src.analyst.providers.ollama import system_prompt
+from src.analyst.providers.ollama import history_messages, system_prompt
 from src.analyst.tools import Toolbox
 from src.utils.config import load_yaml
 
@@ -180,18 +180,35 @@ class GroqProvider(LLMProvider):
                     raise ValueError("arguments are not an object")
             except (ValueError, TypeError):
                 raise ProviderError(f"malformed tool arguments from model: {str(raw)[:120]!r}") from None
+            args = {k: v for k, v in args.items() if k}  # gpt-oss sometimes sends {"": ""} for no arguments
             out.append((str(tc.get("id") or ""), str(f.get("name")), args))
         return out
 
-    def answer(self, question: str, context: dict | None, toolbox: Toolbox) -> ProviderAnswer:
+    def answer(
+        self, question: str, context: dict | None, toolbox: Toolbox, history: list[dict] | None = None
+    ) -> ProviderAnswer:
         if not self._key:
             raise ProviderError("GROQ_API_KEY is not set")
         if not self.model:
             raise ProviderError("GROQ_MODEL is not set")
-        messages: list[dict] = [
+        self._messages = [
             {"role": "system", "content": system_prompt(toolbox, context, "native")},
+            *history_messages(history),
             {"role": "user", "content": question},
         ]
+        return self._loop(toolbox)
+
+    def revise(self, answer: str, feedback: str, toolbox: Toolbox) -> ProviderAnswer:
+        """One correction round in the same conversation (tool results stay in context): the rejected
+        answer plus the validator's findings go back to the model, which may call tools again."""
+        self._messages += [
+            {"role": "assistant", "content": answer},
+            {"role": "user", "content": feedback},
+        ]
+        return self._loop(toolbox)
+
+    def _loop(self, toolbox: Toolbox) -> ProviderAnswer:
+        messages = self._messages
         tools = toolbox.schemas()
         for _ in range(self.max_rounds + 1):
             msg = self._chat(messages, tools)
