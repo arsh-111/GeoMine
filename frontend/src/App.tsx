@@ -72,7 +72,7 @@ export default function App() {
   useEffect(() => loadTargets(10, 10), [loadTargets]); // initial state is already "loading"
 
   // A map click / Enter only updates the selection: it does not switch tabs, so a user on "Ask analyst" can
-  // pick "this cell" for Q6/Q8-Q10 without losing the panel. Targets and citations switch to "Explain".
+  // pick "this cell" for Q6/Q8-Q10 without losing the panel. Targets and citations switch to "Location".
   const explain = useCallback((lat: number, lon: number) => {
     setFromCitation(false);
     const requestId = ++requestSeq.current;
@@ -207,7 +207,7 @@ export default function App() {
           tabs={[
             {
               key: "explain",
-              label: "Explain",
+              label: "Location",
               panel: (
                 <ExplainPanel
                   state={selection}

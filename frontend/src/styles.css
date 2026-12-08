@@ -253,3 +253,25 @@ summary { cursor: pointer; color: var(--ink-2); }
 .presets .chips { margin: 0; }
 summary { cursor: pointer; color: var(--ink-2); }
 summary:hover { color: var(--ink); }
+
+/* ---------- upgrade: location inspector ---------- */
+.readout-pct { padding-left: var(--s3); border-left: 1px solid var(--rule); }
+.readout-pct .pct { color: var(--ink-2); font-weight: 500; }
+.reliability { margin: var(--s3) 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--c-high); background: var(--paper); }
+.reliability.medium { border-left-color: var(--c-medium); }
+.reliability.low { border-left-color: var(--c-low); }
+.reliability-head { display: flex; align-items: center; gap: var(--s2); }
+.reliability-head h3 { margin: 0; }
+.reliability .reasons { margin: var(--s2) 0 var(--s1); }
+.reliability-note { margin: var(--s1) 0 0; }
+.driver-meta { color: var(--ink-2); font-size: 13px; }
+.drivers li.neg .driver-meta { color: var(--ink-2); }
+.disclosure { border-top: 1px solid var(--rule); padding-top: var(--s2); }
+.disclosure > summary { font-weight: 600; color: var(--ink); padding: var(--s1) 0; }
+h4 { font-size: 13px; margin: var(--s3) 0 var(--s1); color: var(--ink-2); }
+.evidence-table { width: 100%; border-collapse: collapse; margin: var(--s2) 0; font-size: 13px; }
+.evidence-table caption { text-align: left; margin-bottom: var(--s1); }
+.evidence-table th, .evidence-table td { padding: 2px var(--s2) 2px 0; text-align: left; border-bottom: 1px solid var(--rule); }
+.evidence-table td { text-align: right; }
+.evidence-table thead th { font-weight: 600; color: var(--ink-2); }
+.drivers-raw { padding-left: 18px; margin: var(--s1) 0; }

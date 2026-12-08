@@ -23,7 +23,9 @@ describe("ExplainPanel", () => {
     expect(screen.getAllByRole("meter")).toHaveLength(4);
     const drivers = document.querySelectorAll(".drivers li");
     expect(drivers).toHaveLength(3);
-    expect(drivers[0]?.textContent).toBe(data.top_drivers[0]);
+    // overview: plain words + direction + component; the original attribution string is kept under "Inspect evidence"
+    expect(drivers[0]?.textContent).toBe("Limited deposition evidence (component 0.12 of 1) lowers the score · deposition");
+    expect(document.querySelector(".drivers-raw li")?.textContent).toBe(data.top_drivers[0]);
     expect(screen.getByLabelText(`Confidence ${data.coverage.confidence}`)).toBeInTheDocument();
     expect(screen.getByText("GA comprehensive").nextSibling?.textContent).toBe(
       data.reference.ga_potential.comprehensive.final.toFixed(3),
@@ -61,7 +63,65 @@ describe("ExplainPanel", () => {
     render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0, data: thin }} />);
     expect(screen.getByText("Missing layers").nextSibling?.textContent).toBe("D3");
     expect(screen.getByText("Thin layers").nextSibling?.textContent).toBe("S6, P4");
-    expect(screen.getByText(/no AusREM data/)).toBeInTheDocument();
+    expect(screen.getByText(/no AusREM data/)).toBeVisible(); // reasons are never behind a disclosure
+  });
+
+  const withCoverage = (c: Partial<Explanation["coverage"]>): Explanation => ({ ...data, coverage: { ...data.coverage, ...c } });
+
+  it("reliability: reasons show without expanding; 'no flags' only when the API has none; not a probability", () => {
+    const { rerender } = render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0,
+      data: withCoverage({ confidence: "medium", reasons: ["Model A refit spread 16 percentile points"], flags: ["refit_spread"] }) }} />);
+    expect(screen.getByText("Model A refit spread 16 percentile points")).toBeVisible();
+    expect(screen.queryByText(/No reliability flags/)).toBeNull();
+    expect(screen.getByText(/not a probability/)).toBeVisible();
+    // a high-confidence cell can still carry reasons: they are shown, not assumed away
+    rerender(<ExplainPanel state={{ status: "ready", requestId: 2, lat: 0, lon: 0,
+      data: withCoverage({ confidence: "high", reasons: ["thin layer(s) S6"], flags: ["thin"] }) }} />);
+    expect(screen.getByText("thin layer(s) S6")).toBeVisible();
+    expect(screen.queryByText(/No reliability flags/)).toBeNull();
+    // flags without reasons: show the flags, never "no flags"
+    rerender(<ExplainPanel state={{ status: "ready", requestId: 3, lat: 0, lon: 0,
+      data: withCoverage({ confidence: "high", reasons: [], flags: ["offshore"] }) }} />);
+    expect(screen.getByText("Flags: offshore")).toBeVisible();
+    rerender(<ExplainPanel state={{ status: "ready", requestId: 4, lat: 0, lon: 0,
+      data: withCoverage({ confidence: "high", reasons: [], flags: [] }) }} />);
+    expect(screen.getByText("No reliability flags for this cell.")).toBeVisible();
+  });
+
+  it("keeps the 0–1 evidence and the points lost in separately labelled columns", async () => {
+    render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0, data }} />);
+    // overview bars carry the raw 0-1 value, not points
+    const dep = screen.getByRole("meter", { name: /deposition component evidence/ });
+    expect(dep).toHaveAttribute("aria-valuenow", String(data.components.deposition));
+    expect(dep.parentElement).toHaveTextContent(data.components.deposition.toFixed(2));
+    expect(dep.parentElement).not.toHaveTextContent(/pts/);
+    // the evidence table is collapsed until asked for
+    const table = screen.getByRole("table", { name: /Evidence is the component value/ });
+    expect(table).not.toBeVisible();
+    await userEvent.click(screen.getByText("Inspect evidence"));
+    expect(table).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Evidence (0–1)" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Points lost" })).toBeVisible();
+    const row = within(table).getByRole("row", { name: /Deposition/ });
+    expect(row).toHaveTextContent(data.components.deposition.toFixed(2));
+    expect(row).toHaveTextContent(data.decomposition.deductions.deposition.toFixed(1));
+    expect(screen.getByText(data.cell_id)).toBeVisible();
+  });
+
+  it("technical details are collapsed by default and hold the decomposition, GA reference and models", async () => {
+    render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0, data }} />);
+    const ga = screen.getByText("GA comprehensive");
+    expect(ga).not.toBeVisible();
+    await userEvent.click(screen.getByText("Technical details"));
+    expect(ga).toBeVisible();
+    expect(screen.getByText(data.decomposition.identity!)).toBeVisible();
+    expect(screen.getByText("Model A (comparison)")).toBeVisible();
+    expect(screen.getByText("PU bagging (experimental)")).toBeVisible();
+  });
+
+  it("says the inspector shows the served baseline when the map shows another layer", () => {
+    render(<ExplainPanel state={{ status: "ready", requestId: 1, lat: 0, lon: 0, data }} base="component_energy" />);
+    expect(screen.getByRole("note")).toHaveTextContent(/Map shows Energy component\. .*served geological baseline/);
   });
 });
 
