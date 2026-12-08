@@ -18,6 +18,7 @@ import { Footer } from "./components/Footer";
 import { LayerControls } from "./components/LayerControls";
 import { Legend } from "./components/Legend";
 import { MapView } from "./components/MapView";
+import { ModelPanel } from "./components/ModelPanel";
 import { Tabs } from "./components/Tabs";
 import { TargetList, type TargetsState } from "./components/TargetList";
 import { Onboarding } from "./components/location/Onboarding";
@@ -47,7 +48,7 @@ export default function App() {
   const requestSeq = useRef(0);
   const [railOpen, setRailOpen] = useState(true);
   const [railTab, setRailTab] = useState<"layers" | "targets">("targets");
-  const [inspectorTab, setInspectorTab] = useState<"explain" | "ask">("explain");
+  const [inspectorTab, setInspectorTab] = useState<"explain" | "ask" | "model">("explain");
   const [fromCitation, setFromCitation] = useState(false);
 
   useEffect(() => {
@@ -245,6 +246,7 @@ export default function App() {
                 />
               ),
             },
+            { key: "model", label: "Model & validation", panel: <ModelPanel meta={meta} health={health} /> },
           ]}
         />
       </aside>

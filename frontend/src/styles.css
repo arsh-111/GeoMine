@@ -299,3 +299,6 @@ h4 { font-size: 13px; margin: var(--s3) 0 var(--s1); color: var(--ink-2); }
 .layer-group > summary { font-weight: 600; color: var(--ink); padding: var(--s1) 0; }
 .layer-group fieldset { margin: 0; }
 .group-note { margin: var(--s2) 0 0; }
+.model .metrics td { white-space: nowrap; }
+.model .metrics tr.ga th { font-weight: 400; color: var(--ink-2); }
+.model td.outcome { text-align: left; white-space: normal; }
