@@ -61,7 +61,7 @@ describe("App", () => {
     const seen = stubApi();
     render(<App />);
     await userEvent.click(await screen.findByRole("tab", { name: "Ask analyst" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Q2/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Five best targets/ }));
     await userEvent.click(await screen.findByRole("button", { name: /Show target 1 on the map/ }));
     // the inspector switches to the explanation of the cited cell
     await waitFor(() => expect(screen.getByLabelText(/Score 44\.4/)).toBeVisible());

@@ -18,6 +18,37 @@ export const fmtCoord = (lat: number, lon: number) =>
   `${Math.abs(lat).toFixed(3)}°${lat < 0 ? "S" : "N"}, ${lon.toFixed(3)}°E`;
 
 export const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const fmtKm = (v: number) => `${v < 10 ? v.toFixed(1) : v.toFixed(0)} km`;
+/** Points a component removes from 100; 0 prints as "0" (no sign), never "+0.0". */
+export const fmtPointsLost = (v: number) => (Math.abs(v) < 0.05 ? "0" : v.toFixed(1));
+
+/** A driver string from the API, split for display. The API format is
+ * "<±points> pts (<component>): [<code> - ]<description>[ [<source layer>]]". */
+export interface DriverParts {
+  points: number;
+  component: string;
+  code?: string;
+  text: string;
+  source?: string;
+}
+
+const DRIVER = /^([+\-−]?\d+(?:\.\d+)?) pts \(([a-z]+)\): (.+)$/;
+const CODE = /^([A-Z]\d+[A-Za-z0-9]*) - (.+)$/;
+const SOURCE = /^(.*\S)\s+\[([^\]]+)\]$/;
+
+/** Parse an API driver string; returns null if the format is not recognised (callers then show the raw text). */
+export function splitDriver(raw: string): DriverParts | null {
+  const m = DRIVER.exec(raw.trim());
+  if (!m) return null;
+  let text = m[3]!;
+  let code: string | undefined;
+  let source: string | undefined;
+  const c = CODE.exec(text);
+  if (c) [, code, text] = c as unknown as [string, string, string];
+  const s = SOURCE.exec(text);
+  if (s) [, text, source] = s as unknown as [string, string, string];
+  return { points: Number(m[1]!.replace("−", "-")), component: m[2]!, code, text, source };
+}
 
 /** Human message for an API failure (shown in error states). */
 export function errorMessage(err: unknown): string {

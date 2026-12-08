@@ -44,6 +44,8 @@ export interface MapViewProps {
   baseLayer: BaseLayer;
   overlays: Record<OverlayLayer, boolean>;
   overlayOpacity: number;
+  /** Paint opacity of the main (base) raster; rendering only, the image values are unchanged. */
+  baseOpacity: number;
   deposits: DepositCollection | null;
   targets: Target[];
   selected: { lat: number; lon: number } | null;
@@ -55,7 +57,7 @@ export interface MapViewProps {
 const srcId = (name: string) => `img-${name}`;
 
 export function MapView(props: MapViewProps) {
-  const { layers, baseLayer, overlays, overlayOpacity, deposits, targets, selected, flyTo } = props;
+  const { layers, baseLayer, overlays, overlayOpacity, baseOpacity, deposits, targets, selected, flyTo } = props;
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -152,7 +154,9 @@ export function MapView(props: MapViewProps) {
     const m = map.current;
     if (!ready || !m) return;
     for (const name of BASE_LAYERS) {
-      if (m.getLayer(name)) m.setLayoutProperty(name, "visibility", name === baseLayer ? "visible" : "none");
+      if (!m.getLayer(name)) continue;
+      m.setLayoutProperty(name, "visibility", name === baseLayer ? "visible" : "none");
+      m.setPaintProperty(name, "raster-opacity", baseOpacity);
     }
     for (const name of OVERLAY_LAYERS) {
       if (!m.getLayer(name)) continue;
@@ -160,7 +164,7 @@ export function MapView(props: MapViewProps) {
       m.setPaintProperty(name, "raster-opacity", overlayOpacity);
       m.moveLayer(name, "deposits-other");
     }
-  }, [ready, baseLayer, overlays, overlayOpacity]);
+  }, [ready, baseLayer, overlays, overlayOpacity, baseOpacity]);
 
   useEffect(() => {
     const m = map.current;

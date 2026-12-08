@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Explanation, type LayerInfo, type Target } from "../api/client";
@@ -78,15 +78,20 @@ describe("TargetList", () => {
     expect(onSelect).toHaveBeenLastCalledWith(targets[1]);
   });
 
-  it("submits filters and shows loading / error states", async () => {
+  it("submits filters from a collapsed section whose summary shows the applied settings", async () => {
     const onSearch = vi.fn();
     const { rerender } = render(<TargetList state={{ status: "loading" }} onSearch={onSearch} onSelect={vi.fn()} />);
     expect(screen.getByLabelText("Loading targets")).toBeInTheDocument();
-    const count = screen.getByLabelText("Count");
+    const summary = screen.getByText("Filters: 10 targets · at least 10 km from known deposits");
+    expect(screen.getByLabelText("Number of targets")).not.toBeVisible(); // collapsed by default
+    await userEvent.click(summary);
+    const count = screen.getByLabelText("Number of targets");
+    expect(count).toBeVisible();
     await userEvent.clear(count);
     await userEvent.type(count, "5");
     await userEvent.click(screen.getByRole("button", { name: "Update" }));
     expect(onSearch).toHaveBeenCalledWith(5, 10);
+    expect(screen.getByText("Filters: 5 targets · at least 10 km from known deposits")).toBeVisible();
     rerender(<TargetList state={{ status: "error", error: new ApiError(503, "x") }} onSearch={onSearch}
       onSelect={vi.fn()} />);
     expect(screen.getByRole("alert")).toHaveTextContent(/run_all/);
@@ -114,11 +119,27 @@ describe("Legend, controls, ask, footer", () => {
     const onBase = vi.fn();
     const onOverlay = vi.fn();
     render(<LayerControls layers={layers} base="score" onBase={onBase} overlays={{ confidence: false, uncertainty: false, pubag_disagreement: false }}
-      onOverlay={onOverlay} opacity={0.7} onOpacity={vi.fn()} />);
+      onOverlay={onOverlay} opacity={0.7} onOpacity={vi.fn()} baseOpacity={0.8} onBaseOpacity={vi.fn()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Deposition component" }));
     expect(onBase).toHaveBeenCalledWith("component_deposition");
     await userEvent.click(screen.getByRole("checkbox", { name: "Coverage / confidence" }));
     expect(onOverlay).toHaveBeenCalledWith("confidence", true);
+  });
+
+  it("has separate main-layer and overlay opacity controls", () => {
+    const onOpacity = vi.fn();
+    const onBaseOpacity = vi.fn();
+    render(<LayerControls layers={layers} base="score" onBase={vi.fn()} overlays={{ confidence: false, uncertainty: false, pubag_disagreement: false }}
+      onOverlay={vi.fn()} opacity={0.7} onOpacity={onOpacity} baseOpacity={0.8} onBaseOpacity={onBaseOpacity} />);
+    const main = screen.getByRole("slider", { name: "Main layer opacity" });
+    const over = screen.getByRole("slider", { name: "Overlay opacity" });
+    expect(main).toHaveValue("0.8");
+    expect(screen.getByText("80%")).toBeVisible();
+    fireEvent.change(main, { target: { value: "0.5" } });
+    expect(onBaseOpacity).toHaveBeenCalledWith(0.5);
+    expect(onOpacity).not.toHaveBeenCalled();
+    fireEvent.change(over, { target: { value: "0.4" } });
+    expect(onOpacity).toHaveBeenCalledWith(0.4);
   });
 
 

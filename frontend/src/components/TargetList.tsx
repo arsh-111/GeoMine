@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Target } from "../api/client";
-import { errorMessage, fmtCoord, fmtPercentile, fmtScore } from "../lib/format";
+import { errorMessage, fmtKm, fmtScore, splitDriver, titleCase } from "../lib/format";
+import { tieGroups, tieNote } from "../lib/targets";
 
 export type TargetsState =
   | { status: "loading" }
-  | { status: "ready"; targets: Target[] }
+  | { status: "ready"; targets: Target[]; ranking?: string; minSeparationKm?: number }
   | { status: "error"; error: unknown };
 
 export interface TargetListProps {
@@ -16,41 +17,74 @@ export interface TargetListProps {
   initialMinKm?: number;
 }
 
+/** One concise reason: the API's first driver without its points prefix, criterion code and source layer
+ * (all three stay in the inspector). Falls back to the raw driver text, then to the API `reason`. */
+function Reason({ t }: { t: Target }) {
+  const raw = t.top_drivers[0];
+  const d = raw ? splitDriver(raw) : null;
+  if (!d) return <span className="target-reason">{raw ?? t.reason}</span>;
+  return (
+    <span className="target-reason" title={raw}>
+      {titleCase(d.text)} <span className="muted">· {d.component}</span>
+    </span>
+  );
+}
+
 export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN = 10, initialMinKm = 10 }:
   TargetListProps) {
   const [n, setN] = useState(initialN);
   const [minKm, setMinKm] = useState(initialMinKm);
+  const [applied, setApplied] = useState({ n: initialN, minKm: initialMinKm });
+  const ready = state.status === "ready" ? state : null;
+  const note = ready ? tieNote(ready.targets) : null;
+  const anyExact = ready ? tieGroups(ready.targets).some((g) => g.exact) : false;
   return (
     <section aria-labelledby="targets-h" className="pane">
       <h2 id="targets-h" className="sr-only">Top targets</h2>
-      <form
-        className="target-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSearch(n, minKm);
-        }}
-      >
-        <label>
-          Count
-          <input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} />
-        </label>
-        <label>
-          Min. km from known
-          <input type="number" min={0} max={500} value={minKm} onChange={(e) => setMinKm(Number(e.target.value))} />
-        </label>
-        <button type="submit">Update</button>
-      </form>
-      <p className="small">
-        Ranked by baseline score, at least 20 km apart, offshore cells excluded. The distance filter is applied
-        after scoring.
-      </p>
+      <details className="filters">
+        <summary>
+          Filters: {applied.n} targets · at least {applied.minKm} km from known deposits
+        </summary>
+        <form
+          className="target-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setApplied({ n, minKm });
+            onSearch(n, minKm);
+          }}
+        >
+          <label>
+            Number of targets
+            <input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} />
+          </label>
+          <label>
+            Minimum distance from known deposits (km)
+            <input type="number" min={0} max={500} value={minKm} onChange={(e) => setMinKm(Number(e.target.value))} />
+          </label>
+          <button type="submit">Update</button>
+        </form>
+        <p className="small">
+          Ranked by baseline score, at least {ready?.minSeparationKm ?? 20} km apart, offshore cells excluded. The
+          distance filter is applied after scoring.
+        </p>
+      </details>
+      {note && (
+        <p className="tie-note small" role="note">
+          {note}
+          {anyExact && ready?.ranking && (
+            <> Order within a tie follows the ranking rule, not a difference in score: <em>{ready.ranking}</em>.</>
+          )}
+        </p>
+      )}
       {state.status === "loading" && (
         <ul aria-busy="true" aria-label="Loading targets">
           {[0, 1, 2].map((i) => <li key={i} className="skeleton line" />)}
         </ul>
       )}
       {state.status === "error" && <p role="alert" className="error">{errorMessage(state.error)}</p>}
-      {state.status === "ready" && state.targets.length === 0 && <p>No target matches these filters.</p>}
+      {state.status === "ready" && state.targets.length === 0 && (
+        <p>No target matches these filters. Try a smaller distance from known deposits.</p>
+      )}
       {state.status === "ready" && state.targets.length > 0 && (
         <ol className="targets">
           {state.targets.map((t) => (
@@ -59,20 +93,18 @@ export function TargetList({ state, onSearch, onSelect, selectedCellId, initialN
                 type="button"
                 className={t.cell_id === selectedCellId ? "target selected" : "target"}
                 aria-current={t.cell_id === selectedCellId ? "true" : undefined}
-                aria-label={`Target ${t.rank}, score ${fmtScore(t.score)}, ${t.confidence} confidence. Zoom to and explain.`}
+                aria-label={`Target ${t.rank}, score ${fmtScore(t.score)}, ${t.confidence} confidence, ` +
+                  `${fmtKm(t.dist_any_deposit_km)} from known deposits. Zoom to and explain.`}
                 onClick={() => onSelect(t)}
               >
                 <span className="rank">{t.rank}</span>
                 <span className="target-body">
                   <span className="target-line">
-                    <strong className="num">{fmtScore(t.score)}</strong>
-                    <span className="num muted">{fmtPercentile(t.percentile)}</span>
+                    <strong className="num target-score">{fmtScore(t.score)}</strong>
                     <span className={`badge ${t.confidence}`}>{t.confidence}</span>
                   </span>
-                  <span className="target-line small num">
-                    {fmtCoord(t.lat, t.lon)}, {t.dist_any_deposit_km.toFixed(0)} km from known
-                  </span>
-                  <span className="target-reason small">{t.reason}</span>
+                  <span className="small num target-dist">{fmtKm(t.dist_any_deposit_km)} from known deposits</span>
+                  <Reason t={t} />
                 </span>
               </button>
             </li>

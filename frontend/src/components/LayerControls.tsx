@@ -23,6 +23,19 @@ export interface LayerControlsProps {
   onOverlay: (o: OverlayLayer, on: boolean) => void;
   opacity: number;
   onOpacity: (v: number) => void;
+  baseOpacity: number;
+  onBaseOpacity: (v: number) => void;
+}
+
+function OpacitySlider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="row opacity">
+      <span>{label}</span>
+      <input type="range" min={0.2} max={1} step={0.05} value={value} aria-label={label}
+             onChange={(e) => onChange(Number(e.target.value))} />
+      <span className="num small">{Math.round(value * 100)}%</span>
+    </label>
+  );
 }
 
 export function LayerControls(p: LayerControlsProps) {
@@ -38,6 +51,7 @@ export function LayerControls(p: LayerControlsProps) {
             {LABELS[b]}
           </label>
         ))}
+        <OpacitySlider label="Main layer opacity" value={p.baseOpacity} onChange={p.onBaseOpacity} />
       </fieldset>
       <fieldset>
         <legend>Overlays</legend>
@@ -47,18 +61,7 @@ export function LayerControls(p: LayerControlsProps) {
             {LABELS[o]}
           </label>
         ))}
-        <label className="row opacity">
-          Opacity
-          <input
-            type="range"
-            min={0.2}
-            max={1}
-            step={0.05}
-            value={p.opacity}
-            aria-label="Overlay opacity"
-            onChange={(e) => p.onOpacity(Number(e.target.value))}
-          />
-        </label>
+        <OpacitySlider label="Overlay opacity" value={p.opacity} onChange={p.onOpacity} />
       </fieldset>
     </section>
   );

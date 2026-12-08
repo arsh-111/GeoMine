@@ -34,7 +34,8 @@ export default function App() {
     uncertainty: false,
     pubag_disagreement: false,
   });
-  const [opacity, setOpacity] = useState(0.7);
+  const [opacity, setOpacity] = useState(0.7); // overlays
+  const [baseOpacity, setBaseOpacity] = useState(0.8); // main layer: lets basemap labels show through
   const [targets, setTargets] = useState<TargetsState>({ status: "loading" });
   const [selection, dispatch] = useReducer(selectionReducer, initialSelection);
   const [flyTo, setFlyTo] = useState<{ lat: number; lon: number; key: number } | null>(null);
@@ -56,7 +57,9 @@ export default function App() {
 
   const loadTargets = useCallback((n: number, minKm: number) => {
     getTargets(n, minKm)
-      .then((r) => setTargets({ status: "ready", targets: r.targets }))
+      .then((r) =>
+        setTargets({ status: "ready", targets: r.targets, ranking: r.ranking, minSeparationKm: r.min_separation_km }),
+      )
       .catch((error) => setTargets({ status: "error", error }));
   }, []);
   const searchTargets = useCallback(
@@ -167,6 +170,8 @@ export default function App() {
                     onOverlay={(o, on) => setOverlays((st) => ({ ...st, [o]: on }))}
                     opacity={opacity}
                     onOpacity={setOpacity}
+                    baseOpacity={baseOpacity}
+                    onBaseOpacity={setBaseOpacity}
                   />
                 ),
               },
@@ -183,6 +188,7 @@ export default function App() {
           baseLayer={base}
           overlays={overlays}
           overlayOpacity={opacity}
+          baseOpacity={baseOpacity}
           deposits={deposits}
           targets={targets.status === "ready" ? targets.targets : []}
           selected={selected}
