@@ -41,7 +41,7 @@ docker compose up --build                                                     # 
 - **Elsewhere,** `pixi run pipeline | api | test | lint | eval` uses the same `pixi.lock` as the image.
 
 ## Architecture
-
+![alt text](docs/architecture/01_overall_system.png)
 ```mermaid
 flowchart LR
   GA[(GA downloads<br/>IOCG gdb + Appendix A)] --> P
@@ -155,4 +155,5 @@ The tests cover:
 Contains data from Geoscience Australia, licensed under CC BY 4.0.
 - Murr et al. (2019), IOCG mineral potential assessment, Tennant Creek – Mount Isa. Geoscience Australia, catalogue record 130587.
 - Huston et al. (2021; 2024 update), Major Australian mineral deposits. Geoscience Australia, catalogue record 149917.
+- Towards Geospatial Foundational Models for Mineral Prospectivity Mapping (https://arxiv.org/pdf/2406.12756)
 - Basemap © OpenStreetMap contributors.
