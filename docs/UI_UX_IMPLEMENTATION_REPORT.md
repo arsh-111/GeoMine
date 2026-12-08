@@ -288,3 +288,72 @@ Scroll height of the inspector panel (visible height 544 px in the after-measure
 - Target reasons are reachable by tooltip, screen-reader description and selection, but not shown as text on the row. Touch users see them only after selecting the target.
 - At 651 px height the Location overview still scrolls by about 180 px. Score, percentile, reliability, warnings and drivers are above the fold; the evidence bars and "Ask analyst" are just below.
 - jsdom lacks `HTMLDialogElement.showModal`; the dialog falls back to the `open` attribute there, so the modal behaviour (focus trap, Escape) is verified only in the browser.
+
+## J. Final refinement: GIS-style target sidebar and analyst processing indicator
+
+Frontend only: there are no changes to the backend, API contract (`npm run gen:api` gives no diff), models, ranking or tie-break rules, or analyst. No dependencies were added.
+
+### J.1 Target sidebar (approved Option A)
+
+- **Hierarchy:** Targets / Layers tabs (unchanged, rail collapse kept) → **Exploration targets** heading → collapsed **Filters** (summary: "10 targets · min. 10 km from deposits") → target count (`role="status"`: "Loading targets…" / "N targets") → shared-score notice → scrolling list.
+- **Filters:** aligned two-column form with short visible labels "Targets" and "Min. distance (km)". Accessible names "Number of Targets" and "Min. distance from known deposits (km)" keep the visible words, via sr-only spans. Native range validation is kept (1–50, the API `max_n`; 0–500 km). The **Apply filters** button and a "How targets are selected" link open the ranking dialog. The offshore exclusion, minimum separation and post-scoring filter explanation moved into that dialog.
+- **Notice:** "All N targets share a score of S." uses the count and score from the response, so neither is hardcoded. Rounded-only ties still read "… show 98.4 after rounding; their scores differ slightly." Below it, a **View ranking method** link. Without a tie there is no notice, and the link sits next to the count.
+- **Ranking method dialog** (native `<dialog>` via a shared `useDialog` hook that the Model tab's validation table now uses too): why scores tie, the selection rules, the API ranking rule verbatim, and a table of target, cell id, score, Model A percentile and refit spread (exact ties only), plus the caveat that tie-break values are not part of the score, not probabilities, and not differences in prospectivity. It is modal, 960 px wide and scrolls inside. Escape closes it, focus moves into it on open and returns to the opener on close.
+- **List:** four aligned columns (Target · Score · Reliability · Distance). Rows are 44 px, numbers use tabular figures, separators are subtle, the header is sticky, there's a hover state and a visible focus ring, and the selected row has a blue wash with a 3 px accent bar. Reliability is an 8 px dot plus text ("High"/"Medium"/"Low") in the existing Okabe-Ito colours. The identifier is the same numbered disc and the same text as the map marker. I kept "1" rather than the example's "01" so list and map match exactly. No drivers or tie-break values appear in rows; the reason stays as the row's accessible description and tooltip, and in full in the Location inspector.
+- **Layout:** the rail is 304 px (was 264). Only the list scrolls: tabs, heading, filters and notice stay fixed, and the panel no longer scrolls as a whole. Measured at 1528 × 651: panel 544/544, list 478/378 (10 targets), with filters open list 478/274, and with 50 targets 2270/274. No horizontal overflow. Below 1000 px the rail stacks under the map and the list is capped at 60 vh (checked at 783 px wide). The map canvas follows the rail (856 → 1124 → 856 px on collapse and expand).
+- **Fixes found while verifying:**
+  - Absolutely positioned sr-only reason spans made the panel itself scroll, giving nested scrollbars. Fixed with `.target-scroll { position: relative }`.
+  - A slower, older `/targets` response could overwrite a newer one. `App.loadTargets` now drops stale responses.
+
+### J.2 Analyst processing indicator
+
+- On submit, the question appears at once, followed by a "GeoMine Analyst" turn with three staggered pulsing dots and "Preparing your answer…".
+  - The animation is CSS only: a 1.2 s `dot-pulse` with 0.15 s stagger in the accent colour.
+  - Under `prefers-reduced-motion` the dots are static.
+- **Lifecycle:** this is the existing turn `status: "loading"`, with no second loading flag and no timer. The indicator is replaced in place by the answer, an error, a fallback answer, a policy-guard answer, or an ungrounded answer with its warning.
+- **Safety:**
+  - Ask and the preset chips stay disabled while a request is pending, and the input guard ignores scripted submits.
+  - Typing the next question is still allowed, and the typed text survives.
+  - The map and selection stay usable.
+  - The context cell is captured at submit time.
+- **New conversation** now also works while a request is pending: a conversation counter drops the late answer, so no stale indicator or answer appears. The request itself is not aborted (the API has no cancel).
+- **Scrolling:** on submit, the pending turn is scrolled into view with `block: "nearest"`. When the answer arrives, nothing scrolls, so a user reading older turns is not moved.
+- **Accessibility:** one sr-only `role="status"` reads "Preparing your answer…" once, with no per-frame announcements. The dots are `aria-hidden`, the pending turn is `aria-busy`, and focus is never moved.
+
+### J.3 Before / after (1528 × 651 viewport)
+
+| State | Before | After |
+|---|---|---|
+| Filters collapsed | ![](ui_upgrade/final_before/01_sidebar_filters_collapsed.jpg) | ![](ui_upgrade/final_after/01_sidebar_filters_collapsed.jpg) |
+| Filters expanded | ![](ui_upgrade/final_before/02_sidebar_filters_expanded.jpg) | ![](ui_upgrade/final_after/02_sidebar_filters_expanded_list_scrolled.jpg) (list scrolled: sticky header) |
+| Selected target | ![](ui_upgrade/final_before/03_selected_target.jpg) | ![](ui_upgrade/final_after/03_selected_target.jpg) |
+| Ranking method dialog | inline table in sidebar | ![](ui_upgrade/final_after/04_ranking_method_dialog.jpg) |
+| Analyst processing | grey skeleton bar (not captured: the :8081 app uses Groq, so no question was sent there) | ![](ui_upgrade/final_after/05_analyst_processing.jpg) ![](ui_upgrade/final_after/05b_analyst_processing_detail.png) |
+| Analyst completed | n/a | ![](ui_upgrade/final_after/06_analyst_completed.jpg) |
+| Analyst error | n/a | ![](ui_upgrade/final_after/07_analyst_error.jpg) |
+
+### J.4 Tests and verification (executed)
+
+- `npm run test`: **99 / 99 passed** (was 86). `npm run typecheck`: 0 errors. `npm run lint`: 0 problems. `npm run gen:api`: no diff. The frontend Docker image build (typecheck + lint + tests + build) passed. `git status` shows no changes under `src/`, `configs/` or the API types.
+- **New sidebar tests:** row content and reliability dot plus text; 5 / 10 / 20 / 50 targets in API order with the count from the response; selected-row highlight; exact and rounded ties (score not hardcoded); dialog open from the notice, API rule verbatim, tie-break values and cell ids, Escape, Close, focus restoration; no table without exact ties or without API values; loading, empty and error states; filter collapse, short labels, submission and range validation.
+- **New analyst tests** use a deferred fetch, so the indicator follows the real pending request:
+  - the indicator and user message are visible immediately and stay while the request is pending;
+  - duplicates are blocked, but typing is allowed;
+  - the answer replaces the indicator;
+  - API error and network failure;
+  - timeout fallback plus ungrounded, with no success badge;
+  - policy guard;
+  - New conversation while pending drops the late answer;
+  - state survives a tab switch.
+- **Browser (:8082, API with `LLM_PROVIDER=deterministic`; `/api/ask` delayed 5 s or failed by an in-page fetch wrapper only for observation):**
+  - The indicator is visible, animated (`dot-pulse`) and scrolled into view; Ask and chips are disabled.
+  - The answer is grounded with provider deterministic; a tab switch mid-request completes correctly; a simulated network failure shows "The API is unreachable…" and re-enables the chips.
+  - The sidebar, dialog, rail resize and narrow layout were checked as above.
+  - Nothing was sent to Groq or any other external provider.
+
+### J.5 Limitations
+
+- The reduced-motion rule was not toggled in a browser (no OS setting was changed). It is CSS only and is verified by reading the stylesheet.
+- On touch devices there is no hover tooltip, so the one-line reason appears after selecting a target, in the Location inspector.
+- "New conversation" does not abort the in-flight HTTP request; it only discards its result.
+- No screenshot was captured of the narrow layout (the screenshot timed out); its measurements are recorded above.
