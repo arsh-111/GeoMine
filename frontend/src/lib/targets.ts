@@ -25,17 +25,16 @@ export function tieGroups(ts: Target[]): TieGroup[] {
   return out;
 }
 
-/** Plain-language tie note, or null when no two targets display the same score. */
+/** Plain-language tie note, or null when no two targets display the same score. Says "maximum" only when the
+ * tied value is the top of the 0-100 scale; never implies a difference between exactly tied scores. */
 export function tieNote(ts: Target[]): string | null {
   const groups = tieGroups(ts);
   if (groups.length === 0) return null;
-  const parts = groups.map((g) => {
-    const who = g.first === ts[0]!.rank && g.last === ts.at(-1)!.rank && groups.length === 1
-      ? `All ${ts.length} targets`
-      : `Targets ${g.first}–${g.last}`;
-    return g.exact
-      ? `${who} have the same score (${g.label}).`
-      : `${who} show ${g.label} after rounding; their scores differ slightly.`;
-  });
-  return parts.join(" ");
+  return groups.map((g) => {
+    const all = groups.length === 1 && g.first === ts[0]!.rank && g.last === ts.at(-1)!.rank;
+    const who = all ? `All ${ts.length} targets` : `Targets ${g.first}–${g.last}`;
+    if (!g.exact) return `${who} show ${g.label} after rounding; their scores differ slightly.`;
+    const what = g.label === "100.0" ? "the maximum prospectivity score" : "the same score";
+    return `${who} share ${what} (${g.label}). Their order uses secondary ranking criteria.`;
+  }).join(" ");
 }

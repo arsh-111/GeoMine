@@ -1,14 +1,14 @@
 import type { Explanation } from "../../api/client";
 import { COMPONENTS, fmtKm, fmtPointsLost, titleCase } from "../../lib/format";
 
-/** "Inspect evidence": component evidence and points lost in separately labelled columns, the drivers with
- * their original attribution text, coverage layers, distances, criterion identifiers and the cell id. */
+/** "Inspect geological evidence": evidence and points lost in separately labelled columns, the original driver
+ * descriptions with their attribution values, coverage layers, distances and contributing criteria. */
 export function EvidenceDetails({ d }: { d: Explanation }) {
   const cov = d.coverage;
   const criteria = Object.keys(d.decomposition.layer_points);
   return (
     <details className="disclosure">
-      <summary>Inspect evidence</summary>
+      <summary>Inspect geological evidence</summary>
       <table className="evidence-table num">
         <caption className="small">
           Evidence is the component value on a 0–1 scale. Points lost is how far that component pulls the score
@@ -28,12 +28,12 @@ export function EvidenceDetails({ d }: { d: Explanation }) {
         </tbody>
       </table>
 
-      <h4>Drivers with attribution</h4>
+      <h4>Drivers as reported (with attribution points)</h4>
       <ol className="drivers-raw small">
         {d.drivers.map((dr) => <li key={`${dr.kind}-${dr.name}`}>{dr.text}</li>)}
       </ol>
 
-      <h4>Coverage</h4>
+      <h4>Coverage and distances</h4>
       <dl className="kv">
         <dt>Missing layers</dt>
         <dd>{cov.missing_layers.length ? cov.missing_layers.join(", ") : "none"}</dd>
@@ -51,8 +51,6 @@ export function EvidenceDetails({ d }: { d: Explanation }) {
         )}
         <dt>Criteria adding points</dt>
         <dd>{criteria.length ? criteria.join(", ") : "none"}</dd>
-        <dt>Cell</dt>
-        <dd><code>{d.cell_id}</code></dd>
       </dl>
     </details>
   );

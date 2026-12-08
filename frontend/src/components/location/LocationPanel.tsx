@@ -1,25 +1,27 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { errorMessage } from "../../lib/format";
-import type { BaseLayer, ContinuousLegend } from "../../lib/legend";
+import type { BaseLayer } from "../../lib/legend";
 import type { SelectionState } from "../../state/selection";
+import { ComparePredictions } from "./ComparePredictions";
 import { EvidenceDetails } from "./EvidenceDetails";
 import { LocationOverview } from "./LocationOverview";
 import { TechnicalDetails } from "./TechnicalDetails";
 
 export interface LocationPanelProps {
   state: SelectionState;
-  /** Colour ramp of the score layer (from /layers), used for the percentile ruler. */
-  ramp?: ContinuousLegend;
   /** Main map layer, so the panel can say which model the map shows. */
   base?: BaseLayer;
   /** Shown when the user arrived here from an analyst citation. */
   onBackToAnswer?: () => void;
   /** Shown when nothing is selected (onboarding). */
   idle?: ReactNode;
+  /** Opens the analyst with this cell as context. */
+  onAsk?: () => void;
 }
 
-/** Location inspector: overview (always) › "Inspect evidence" › "Technical details" (both collapsed). */
-export function LocationPanel({ state, ramp, base = "score", onBackToAnswer, idle }: LocationPanelProps) {
+/** Location inspector: a short overview, then three collapsed sections (geological evidence, model comparison,
+ * advanced technical details). */
+export function LocationPanel({ state, base = "score", onBackToAnswer, idle, onAsk }: LocationPanelProps) {
   // Following a citation hides the Ask panel that held keyboard focus: move focus to "Back to answer".
   const back = useRef<HTMLButtonElement>(null);
   const hasBack = onBackToAnswer !== undefined;
@@ -29,7 +31,7 @@ export function LocationPanel({ state, ramp, base = "score", onBackToAnswer, idl
   return (
     <section aria-labelledby="explain-h" className="pane explain">
       <div className="pane-head">
-        <h2 id="explain-h">Location</h2>
+        <h2 id="explain-h" className="sr-only">Location</h2>
         {onBackToAnswer && (
           <button ref={back} type="button" className="link" onClick={onBackToAnswer}>Back to answer</button>
         )}
@@ -59,9 +61,12 @@ export function LocationPanel({ state, ramp, base = "score", onBackToAnswer, idl
       )}
       {state.status === "ready" && (
         <>
-          <LocationOverview d={state.data} ramp={ramp} base={base} />
-          <EvidenceDetails d={state.data} />
-          <TechnicalDetails d={state.data} />
+          <LocationOverview d={state.data} base={base} onAsk={onAsk} />
+          <div className="more">
+            <EvidenceDetails d={state.data} />
+            <ComparePredictions d={state.data} />
+            <TechnicalDetails d={state.data} />
+          </div>
         </>
       )}
     </section>

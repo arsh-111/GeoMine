@@ -237,3 +237,54 @@ Not run: a medium-confidence cell was seen in development but not captured, and 
   - `openapi.json` and `schema.d.ts` were regenerated.
 - **Not done:** removing the saturation itself, i.e. a baseline model change. It would change every score and need re-validation.
 - **Stale UI after deploys.** `index.html` was served without `Cache-Control`, so browsers kept an old copy that pointed at old bundles. `nginx.conf` now sends `Cache-Control: no-cache` for `/`; hashed assets stay immutable. Browsers that cached the old page need one hard refresh.
+
+## I. UI Simplification V2: reduce cognitive load
+
+Principle: show what the user needs now, reveal more on request, never hide consequential scientific warnings. Presentation layer only. The backend, API contract, models, target order, tie-break method and analyst are unchanged, and nothing was added to the dependencies.
+
+### I.1 What left the default views, and where it went
+
+| View | Removed from the default view | Now in |
+|---|---|---|
+| Targets | Per-card driver text, per-card tie-break values ("Tie broken by Model A p… · refit spread ±…"), ranking rule, always-open filter form | Reason: row tooltip + accessible description, and in full in the Location inspector. Tie-break values + verbatim API ranking rule: one **"How are they ordered?"** disclosure under a single tie note. Filters: collapsed `<details>` whose summary states the current filter. |
+| Location | Percentile ruler, cell id, model versions, GA values, Model A/B/PU values, decomposition, visible status text | **Inspect geological evidence** (component table, original attribution drivers, missing/thin layers, distances, criteria), **Compare predictions** (Model A, Model B, experimental PU bagging + drivers, refit spread, member disagreement, GA reference, caveats), **Advanced technical details** (decomposition identity, no-evidence floor, layer points, cell id, version hashes, attribution methods). Status text stays in the sr-only `aria-live` region. |
+| Model & validation | Full metric table with CIs, CV parameters, candidate table with failed checks, version hashes | **Compare models** (capture@10 + pooled AUC per method, GA marked \*), **Detailed validation** (definitions of capture@x, pooled AUC, mean-fold AUC = selection metric, worst-fold AUC; button opens the full table in a wide native `<dialog>`), **Model selection and methodology** (CV method, selection metric, rule, candidate gains with CIs and failed checks, versions). |
+
+Still in the default views: rank/score/reliability/distance per target, selected-row state linked to map markers; coordinates, score, regional percentile, reliability badge **with every warning at every confidence level**, 3 drivers (full text, component, direction), 4 evidence bars with values, nearest-deposit distances, "Ask analyst" (switches to the analyst tab with this cell as context), the map-model note; active model, method sentence, capture@10, pooled AUC, deposit and cell counts, why the baseline is served, limitations.
+
+### I.2 Scientific-preservation audit
+
+- **Capture denominator verified** in `src/models/evaluate.py`: the mean over *positive cells* (25), with ties counted at expected value. The V1 caption "share of known deposits" was wrong; it now reads "share of the 25 cells containing known IOCG deposits". The 28 deposits are reported separately.
+- **Baseline vs ML**: the text does not claim the baseline wins. It is generated from `/meta.validation.selection`: "Model B … scored higher on mean-fold AUC (+0.029) but was not selected: no exact layer-level attribution"; Model A and PU bagging "did not improve mean-fold AUC". A test asserts that no "outperforms" wording appears.
+- **Ties**: the tie note says ties exist and that "their order uses secondary ranking criteria". Values are shown only as the API returns them (2 decimals), only for exactly tied targets, and tied scores are never given invented differences. Exact and rounded-only ties stay distinct ("show 98.4 after rounding; their scores differ slightly").
+- **Score 100**: "Top of the 0–100 scale, which other cells can share. A relative ranking, not certainty of a deposit."
+- Kept: the GA caveat, the PU/unlabelled AUC bias, the small-sample limitation, "relative ranking, not probability" (header, legend, inspector), the footer attribution, and the four component toggles.
+
+### I.3 Components touched
+
+`TargetList.tsx` (rewritten), `lib/targets.ts` (`tieNote` wording), `location/{LocationOverview,LocationPanel,ReliabilityBlock,EvidenceDetails,TechnicalDetails}.tsx`, new `location/ComparePredictions.tsx`, `ModelPanel.tsx` (rewritten), `App.tsx` (`onAsk`, unused ramp removed), `styles.css`. Layout fix: `.tabpanel { position: relative }`. Without it, absolutely positioned `.sr-only` text inside an opened disclosure escaped the scroll container and made the whole page scroll (document height 1048 against a 651 viewport; now 651).
+
+### I.4 Before / after (1528 × 651 viewport, same states)
+
+| State | Before | After |
+|---|---|---|
+| Targets idle | ![](ui_upgrade/v2_before/01_targets_idle.jpg) | ![](ui_upgrade/v2_after/01_targets_idle.jpg) |
+| Target 1 location | ![](ui_upgrade/v2_before/02_target1_location.jpg) | ![](ui_upgrade/v2_after/02_target1_location.jpg) |
+| Low-confidence cell | ![](ui_upgrade/v2_before/03_low_confidence_location.jpg) | ![](ui_upgrade/v2_after/03_low_confidence_location.jpg) |
+| Model & validation | ![](ui_upgrade/v2_before/04_model_validation.jpg) | ![](ui_upgrade/v2_after/04_model_validation.jpg) |
+| Full validation dialog | none | ![](ui_upgrade/v2_after/05_full_validation_dialog.jpg) |
+
+Scroll height of the inspector panel (visible height 544 px in the after-measurement): Location high-confidence target 764 → 722 (overview incl. "Ask analyst" ends at 570); low-confidence cell 889 → 808; Model tab 1631 → 779. Targets visible without scrolling: 8 of 10 (V1 cards: 2 full cards plus part of a third).
+
+### I.5 Tests and checks (executed)
+
+- `npx vitest run`: **86 passed / 86** (12 files). New or rewritten tests cover: default target row content and accessible reason; the tie note (exact maximum, exact below maximum, rounded-only); "How are they ordered?" collapsed then visible, with the verbatim rule and per-target values; no disclosure without exact ties or without API values; default Location content; a score of 100 not read as certainty; warnings visible at low and high confidence; each of the three disclosures collapsed then holding its content; "Ask analyst" callback; sr-only live status; model overview (cell denominator, pooled AUC, 28/25); selection wording; limitations; the four metric definitions; dialog open/close with full CIs; methodology and versions; loading/error states.
+- `tsc -b --noEmit`: 0 errors. `eslint .`: 0 problems. `npm run gen:api`: no diff in `openapi.json` / `schema.d.ts` (API contract unchanged).
+- Frontend Docker build (typecheck + lint + tests + build inside the image): passed. **One earlier build attempt failed in the test step and passed unchanged on rerun**: an intermittent test under container load, not investigated further.
+- Browser smoke test on an isolated stack (API with `LLM_PROVIDER=deterministic`, frontend on :8082): targets → map pan + inspector; keyboard Enter on the map; tie disclosure; Model tab; dialog opens as `:modal` at 960 px and closes with Escape; "Ask analyst" switches tab with the cell as context; Q8 answered `grounded`, `provider: deterministic`. No question was sent to an external LLM.
+
+### I.6 Limitations
+
+- Target reasons are reachable by tooltip, screen-reader description and selection, but not shown as text on the row. Touch users see them only after selecting the target.
+- At 651 px height the Location overview still scrolls by about 180 px. Score, percentile, reliability, warnings and drivers are above the fold; the evidence bars and "Ask analyst" are just below.
+- jsdom lacks `HTMLDialogElement.showModal`; the dialog falls back to the `open` attribute there, so the modal behaviour (focus trap, Escape) is verified only in the browser.

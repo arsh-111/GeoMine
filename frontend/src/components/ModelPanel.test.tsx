@@ -33,40 +33,81 @@ describe("parseValidation", () => {
   });
 });
 
-describe("ModelPanel", () => {
-  it("shows the served model, capture@10 and pooled AUC first, with n deposits and the GA caveat", () => {
+describe("ModelPanel (model overview)", () => {
+  it("default view: active model, capture@10 with its cell denominator, pooled AUC, deposits and cells", () => {
     render(<ModelPanel meta={meta} health={health} />);
     expect(screen.getByText("Baseline (label-free)", { selector: "strong" })).toBeVisible();
-    expect(screen.getByText(health.model_versions.baseline!)).toBeVisible();
-    const main = screen.getByRole("table", { name: /Capture@10: share of known deposits/ });
-    const row = within(main).getByRole("row", { name: /^Baseline/ });
+    expect(screen.getByText(/not trained on deposit locations/)).toBeVisible();
+    const stats = document.querySelector(".stats") as HTMLElement;
+    expect(within(stats).getByText("72%")).toBeVisible();
+    // capture is a share of positive CELLS (25), not of deposits (28)
+    expect(within(stats).getByText(/share of the 25 cells containing known IOCG deposits/)).toBeVisible();
+    expect(within(stats).getByText("0.90")).toBeVisible();
+    expect(within(stats).getByText(/pooled spatial ROC-AUC/)).toBeVisible();
+    expect(screen.getByText(/on 28 known IOCG deposits in 25 cells/)).toBeVisible();
+    // detail is out of the default view
+    expect(screen.getByText(health.model_versions.baseline!)).not.toBeVisible();
+    expect(screen.getByRole("table", { name: /Capture@10 and pooled out-of-fold AUC/ })).not.toBeVisible();
+  });
+
+  it("states the selection result accurately: Model B scored higher but lacks layer-level attribution", () => {
+    render(<ModelPanel meta={meta} health={health} />);
+    expect(screen.getByText(/No comparison model met the selection rule/)).toBeVisible();
+    expect(screen.getByText(
+      "Model B (comparison) scored higher on mean-fold AUC (+0.029) but was not selected: no exact layer-level " +
+      "attribution (explanations could not be faithful).")).toBeVisible();
+    expect(screen.getByText(/Model A \(comparison\) and PU bagging \(experimental\) did not improve mean-fold AUC/))
+      .toBeVisible();
+    expect(screen.queryByText(/outperforms/i)).toBeNull();
+  });
+
+  it("keeps the PU, small-sample and GA limitations visible", () => {
+    render(<ModelPanel meta={meta} health={health} />);
+    expect(screen.getByText(/unlabelled, not confirmed barren, so AUC is biased/)).toBeVisible();
+    expect(screen.getByText(/Only 28 known deposits: confidence intervals are wide/)).toBeVisible();
+    expect(screen.getByText(meta.validation.ga_caveat as string)).toBeVisible();
+  });
+
+  it("'Compare models' lists every method with capture@10 and pooled AUC, GA marked", async () => {
+    render(<ModelPanel meta={meta} health={health} />);
+    await userEvent.click(screen.getByText("Compare models"));
+    const t = screen.getByRole("table", { name: /Capture@10 and pooled out-of-fold AUC/ });
+    expect(t).toBeVisible();
+    expect(within(t).getAllByRole("row")).toHaveLength(7);
+    expect(within(t).getByRole("row", { name: /^Model B/ })).toHaveTextContent("76%0.93");
+    expect(within(t).getByRole("row", { name: /GA consistently-mapped assessment \*/ })).toBeVisible();
+  });
+
+  it("'Detailed validation' defines the four metrics and opens the full table in a wider dialog", async () => {
+    render(<ModelPanel meta={meta} health={health} />);
+    await userEvent.click(screen.getByText("Detailed validation"));
+    expect(screen.getByText(/Average of the per-fold AUCs\. The model-selection metric\./)).toBeVisible();
+    expect(screen.getByText(/ROC-AUC over all out-of-fold predictions together/)).toBeVisible();
+    expect(screen.getByText(/The lowest single fold/)).toBeVisible();
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    expect(dialog).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Open full validation table" }));
+    expect(dialog).toBeVisible();
+    const full = within(dialog).getByRole("table", { name: /spatial block cross-validation/ });
+    const row = within(full).getByRole("row", { name: /^Baseline/ });
+    expect(row).toHaveTextContent("25");
+    expect(row).toHaveTextContent("60% [0.23, 0.83]");
     expect(row).toHaveTextContent("72% [0.41, 0.91]");
     expect(row).toHaveTextContent("0.90 [0.80, 0.96]");
-    expect(within(main).getByRole("columnheader", { name: "AUC (pooled)" })).toBeVisible();
-    expect(within(main).getByRole("row", { name: /GA consistently-mapped assessment \*/ })).toBeVisible();
-    expect(screen.getByText(/\* GA maps were built knowing deposit locations/)).toBeVisible();
-    expect(screen.getByText("28", { selector: "dd" })).toBeVisible();
-    expect(screen.getByText(/Results rest on 28 known deposits/)).toBeVisible();
-    expect(screen.getByText(/REPORT\.md/)).toBeVisible();
+    expect(row).toHaveTextContent(/0\.90.*0\.80$/); // mean-fold, worst-fold
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(dialog).not.toBeVisible();
   });
 
-  it("keeps mean-fold and worst-fold AUC apart from the pooled AUC, behind 'More metrics'", async () => {
+  it("'Model selection and methodology' holds the rule, CV parameters, failed checks and versions", async () => {
     render(<ModelPanel meta={meta} health={health} />);
-    const more = screen.getByRole("table", { name: /Mean-fold AUC averages/ });
-    expect(more).not.toBeVisible();
-    await userEvent.click(screen.getByText("More metrics"));
-    expect(more).toBeVisible();
-    expect(within(more).getByRole("columnheader", { name: "Mean-fold AUC" })).toBeVisible();
-    expect(within(more).getByRole("columnheader", { name: "Worst-fold AUC" })).toBeVisible();
-    expect(within(more).getByRole("row", { name: /^Baseline/ })).toHaveTextContent(/60%.*76%.*0\.90.*0\.80/);
-  });
-
-  it("explains why each candidate was not selected, from the metadata", () => {
-    render(<ModelPanel meta={meta} health={health} />);
+    await userEvent.click(screen.getByText("Model selection and methodology"));
+    expect(screen.getByText(meta.validation.method as string)).toBeVisible();
     const sel = screen.getByRole("table", { name: /Gain in mean-fold AUC/ });
     expect(within(sel).getByRole("row", { name: /^Model B/ })).toHaveTextContent(
       "+0.029 [0.015, 0.071]not selected: no exact layer-level attribution");
     expect(within(sel).getByRole("row", { name: /^PU bagging/ })).toHaveTextContent(/-0\.034.*worst fold falls below the guard/);
+    expect(screen.getByText(health.model_versions.baseline!)).toBeVisible();
   });
 
   it("loading and failure states do not pretend to have data", () => {

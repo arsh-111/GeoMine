@@ -24,7 +24,7 @@ import { TargetList, type TargetsState } from "./components/TargetList";
 import { Onboarding } from "./components/location/Onboarding";
 import { RANKING_NOTE, errorMessage } from "./lib/format";
 import { cellRing, parseCellId, parseGrid } from "./lib/grid";
-import { type BaseLayer, type ContinuousLegend, type OverlayLayer, parseLegend } from "./lib/legend";
+import type { BaseLayer, OverlayLayer } from "./lib/legend";
 import { initialSelection, selectionReducer } from "./state/selection";
 
 export default function App() {
@@ -120,14 +120,6 @@ export default function App() {
   const activeOverlays = (Object.keys(overlays) as OverlayLayer[])
     .filter((o) => overlays[o])
     .flatMap((o) => (byName.get(o) ? [byName.get(o)!] : []));
-  let scoreRamp: ContinuousLegend | undefined;
-  try {
-    const l = byName.get("score");
-    const parsed = l ? parseLegend(l) : undefined;
-    scoreRamp = parsed?.type === "continuous" ? parsed : undefined;
-  } catch {
-    scoreRamp = undefined; // the legend shows its own "unavailable" message
-  }
 
   return (
     <div className={railOpen ? "app" : "app rail-closed"}>
@@ -228,7 +220,7 @@ export default function App() {
               panel: (
                 <ExplainPanel
                   state={selection}
-                  ramp={scoreRamp}
+                  onAsk={() => setInspectorTab("ask")}
                   base={base}
                   onBackToAnswer={fromCitation ? () => setInspectorTab("ask") : undefined}
                   idle={<Onboarding meta={meta} />}
