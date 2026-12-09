@@ -25,8 +25,29 @@ Scores are a **relative ranking, not a probability**.
 git clone <repo-url> Geomine; cd Geomine
 docker build --target pipeline -t geomine-pipeline .
 docker run --rm -v "${PWD}:/app" geomine-pipeline python scripts/run_all.py   # step 1: build artefacts
-docker compose up --build                                                     # step 2: API + map UI
-# open http://localhost:8080   (API: http://localhost:8000/docs)
+docker compose up --build                                                   # step 2: API + map UI
+# open http://localhost:8080   
+#(API: http://localhost:8000/docs)
+```
+
+## Local run (no Docker)
+
+Runs the same two steps directly on your machine with [pixi](https://pixi.sh), which installs Python 3.11 and the GDAL ≥ 3.7 stack from the same `pixi.lock` as the Docker image. You also need Node.js LTS for the UI.
+
+```powershell
+git clone <repo-url> Geomine; cd Geomine
+pixi install --locked                 # Python + GDAL/geo stack (one-off)
+pixi run smoke --skip-gdb             # checks GDAL >= 3.7 (geodatabase check needs step 1's download)
+pixi run pipeline                     # step 1: build artefacts into data/ and reports/
+pixi run api                          # step 2a: API on http://localhost:8000 (OpenAPI at /docs)
+```
+
+In a second terminal, start the UI:
+
+```powershell
+cd frontend
+npm ci
+npm run dev                           # step 2b: UI on http://localhost:5173
 ```
 
 - **Step 1** downloads about 100 MB from GA and verifies the size and SHA-256 of each file. It then runs every step: inventory, layer audit, grid, labels, features, baseline, GA reference, training/CV, failure analysis, uncertainty/ablations, explanations and overlays. Outputs go to `data/` (gitignored) and `reports/`.
@@ -39,8 +60,14 @@ docker compose up --build                                                     # 
   - bash: `UI_PORT=8081 docker compose up --build`
   - Use `API_PORT` likewise for the API.
 - **With `make`:** `make all`, `make up`, `make test`, `make eval`.
-- **Windows-native Python** is not used: Smart App Control blocks the unsigned conda-forge DLLs. Docker is the canonical path.
-- **Elsewhere,** `pixi run pipeline | api | test | lint | eval` uses the same `pixi.lock` as the image.
+
+
+
+- The Vite dev server proxies `/api` to `http://localhost:8000`, as nginx does in Docker, so no CORS setup is needed. If the API runs somewhere else, set `GEOMINE_API_URL` before `npm run dev`.
+- Analyst settings are read from environment variables (see the env table below). Default `LLM_PROVIDER=deterministic` needs no setup. For a host Ollama, set `LLM_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://localhost:11434` and `OLLAMA_MODEL`.
+- The API reads artefacts from `data/` in the repo. Set `GEOMINE_DATA_DIR` to use another folder.
+- Tests and checks: `pixi run test`, `pixi run lint`, `pixi run eval`; in `frontend/`: `npm test`, `npm run typecheck`, `npm run lint`.
+- **Windows:** Smart App Control can block the unsigned conda-forge DLLs that pixi installs. If imports fail with a DLL-load error, run the commands in WSL2 or use the Docker quickstart above.
 
 ## Architecture
 ![GeoMine overall system architecture](docs/architecture/01_overall_system.png)
