@@ -62,7 +62,13 @@ def system_prompt(toolbox: Toolbox, context: dict | None, mode: str) -> str:
         "comparison, give both values and the component(s) where they differ most; for model quality, give "
         "each model's metric with its confidence interval and capture rate at 10 % of area; when listing "
         "items from a tool, say how many out of the total it reports.",
-        "8. Be brief: at most 8 sentences or a short list. Name the cells (cell_id or coordinates) you used.",
+        "8. Write for a geologist in plain English, not a data dump. Open with a one-sentence verdict that "
+        "answers the question (e.g. 'This cell ranks low because ...'). Then explain in short paragraphs what "
+        "the evidence means geologically: which mineral-system components are strong or missing and why that "
+        "matters for an IOCG system, and how far to trust it. Use only the few numbers that support the "
+        "point (typically score, percentile and the main drivers); do not list every field a tool returned. "
+        "End with a practical next step or caveat. At most about 150 words. Name the cells (cell_id or "
+        "coordinates) you used.",
         f"Named places: {places}. Named zones for compare_regions: {zones}.",
     ]
     if context:
