@@ -44,25 +44,6 @@ docker compose up --build                                                     # 
 
 ## Architecture
 ![GeoMine overall system architecture](docs/architecture/01_overall_system.png)
-```mermaid
-flowchart LR
-  GA[(GA downloads<br/>IOCG gdb + Appendix A)] --> P
-  subgraph P [Step 1: scripts/run_all.py in geomine-pipeline image]
-    D[download + checksums] --> I[inventory + layer audit] --> G[2 km EPSG:3577 grid] --> L[labels<br/>deposit_classes.yaml]
-    G --> F[features<br/>features.yaml] --> B[label-free baseline]
-    F --> M[PU models A/B, GBDT, PU bagging<br/>spatial block CV + selection rule] --> V[validation, failure analysis,<br/>uncertainty, ablations]
-    B --> E[explanations + reliability flags] --> O[PNG overlays + GeoJSON]
-  end
-  P --> A[(data/outputs + reports/)]
-  A -->|read-only mount| API[FastAPI api<br/>/health /meta /cell /explain<br/>/targets /layers POST /ask]
-  API --> AN[analyst: guard -> provider -> grounding -> fallback]
-  AN -.optional.-> OL[Ollama local LLM]
-  AN -.opt-in.-> GQ[Groq openai/gpt-oss-20b]
-  A -->|read-only mount| MCP[FastMCP server<br/>stdio or HTTP :8001/mcp]
-  MCP --> AN
-  UI[React + MapLibre<br/>nginx frontend] -->|/api proxy| API
-```
-
 | Path | Contents |
 |---|---|
 | `scripts/` | pipeline steps; `run_all.py` is the single entry point |
