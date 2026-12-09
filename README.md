@@ -1,5 +1,5 @@
 # GeoMine: explainable IOCG prospectivity for Tennant Creek – Mount Isa
-![alt text](image.png)
+![alt text](image-1.png)
 **Track: AI/ML.** The work concentrates on modelling, positive–unlabelled (PU) handling, spatial cross-validation, uncertainty, ablations, an honest comparison with GA's maps, exact attributions and a grounded analyst. The map UI is kept simple on purpose.
 
 The prototype ranks 191,718 cells of 2 km (EPSG:3577) across the Tennant Creek – Mount Isa region for iron-oxide copper-gold (IOCG) potential. It uses two Geoscience Australia downloads: the IOCG mineral-potential package and Appendix A of the major mineral deposits list.
