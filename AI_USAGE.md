@@ -1,6 +1,6 @@
 # AI usage log
 
-This file records which AI tools were used, for what, where a human decided or overrode something, and how outputs were checked. Hours are **not estimated by the AI**; the developer fills them in.
+File records which AI tools were used, for what, where a human decided or overrode something, and how outputs were checked. 
 
 ## Tools
 
@@ -9,7 +9,6 @@ This file records which AI tools were used, for what, where a human decided or o
 | **Claude Code** (Anthropic CLI agent; Claude Opus model, `claude-opus-5-5`) | Coding agent. It read data and metadata, proposed a plan for each phase, wrote code, tests and docs after APPROVAL, ran Docker commands | all phases |
 | **Ollama `qwen2.5:1.5b`** (local, CPU) | The LLM *under test* inside the analyst (`LLM_PROVIDER=ollama`). It is not used to write code or documents. | Phase 6 eval |
 | **Groq `openai/gpt-oss-20b`** (hosted, free tier, opt-in) | The LLM *under test* inside the analyst (`LLM_PROVIDER=groq`, CLAUDE.md §1 amendment). It is not used to write code or documents. | Analyst completion and eval (2026-12-07) |
-| Other AI tools used by the developer (for example, for drafting `CLAUDE.md` or prompts) | *To be filled in by developer* | – |
 
 **Working protocol** (`CLAUDE.md`):
 1. A plan was presented for every phase: files, risks, acceptance criteria.
