@@ -150,6 +150,15 @@ class Target(BaseModel):
     model_percentile: float | None = Field(
         default=None, description="regional percentile under the ranking model (when not the baseline)"
     )
+    tiebreak_model_A_percentile: float | None = Field(
+        default=None,
+        description="baseline ranking only: Model A regional percentile, first tie-break key (higher first)",
+    )
+    tiebreak_refit_pct_std: float | None = Field(
+        default=None,
+        description="baseline ranking only: Model A refit spread (percentile points), second tie-break key "
+        "(lower first)",
+    )
 
 
 RankingModel = Literal["baseline", "model_PUBAG"]

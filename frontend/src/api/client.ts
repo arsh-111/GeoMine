@@ -91,3 +91,6 @@ export const askAnalyst = (
 
 /** URL of a pre-rendered overlay PNG (loaded by MapLibre as an image source). */
 export const layerImageUrl = (name: string) => `${API_BASE}/layers/${encodeURIComponent(name)}.png`;
+
+export type Meta = components["schemas"]["Meta"];
+export const getMeta = () => unwrap<Meta>(client.GET("/meta"));
